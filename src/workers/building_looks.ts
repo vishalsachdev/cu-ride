@@ -1,0 +1,56 @@
+/** Facades with a public source. The open data says little about walls, so everything else is generated from a seed; a building is listed here only when a tag or a photograph shows it.
+ * Styles: 0 red brick, 1 dark brick, 2 limestone, 3 lap siding, 4 precast / metal panel, 5 glass, 6 stucco, 7 painted block. Colours are estimates by eye from the picture (weathered wall, neutral light).
+ * "Commons" = a file on Wikimedia Commons, looked at on 2026-12-22 for facts only (storeys, material, colour, window rhythm); no picture is stored or used as a texture. */
+export interface Look {
+  /** a point inside the footprint, world metres; or use the source building id `sid` */ at?: [number, number]; sid?: string;
+  style?: number; /** storeys, ground floor included */ floors?: number; /** wall colour, sRGB hex */ colour?: string; /** window spacing, m */ bay?: number;
+  /** window type: 1 ribbon, 2 single tall sash, 3 pair, 4 wide plate glass, 5 single with a round head, 6 none */ win?: number;
+  /** trim: 1 white or cream terracotta, 2 limestone, 3 dark metal, 4 brick, no pale trim */ trim?: number;
+  name: string; source: string;
+}
+const C = 'Commons: ';
+export const LOOKS: Look[] = [
+  // ---- Green Street, campus end
+  { sid: 'w524297877@4', style: 5, name: 'HERE Champaign (308 E Green)', source: 'internal/findings-check.md L11 (glass tower, photo). Note: a window maker (wincowindow.com, 308 Green Street data sheet) calls the skin prefabricated metal panels with inset windows; glass is kept until a photo settles it.' },
+  { sid: 'w618401365@6', style: 5, name: 'Skyline Tower (Green and Sixth)', source: 'msa-ps.com/our-experience/skyline-tower: glass facade onto Green Street over a concrete frame. ' + C + 'Skyline Tower (1).jpg shows blue glass between cream concrete.' },
+  { sid: 'w265508784@4', style: 4, floors: 8, colour: '#b9afa0', win: 3, bay: 3.6, trim: 1, name: 'Green Street Towers (616 E Green)', source: C + 'Green Street Towers.jpg, Green Street Champaign Illinois.jpg: eight storeys, warm grey and cream precast, grouped windows. OSM building:levels=8. The brick infill of the two-storey base is not modelled.' },
+  { at: [-146, -80], style: 0, floors: 2, colour: '#6e4a3c', win: 3, bay: 3.6, trim: 1, name: 'Block at 604 E Green (Murphy\'s Pub and neighbours)', source: C + 'Campustown Champaign Illinois.jpg, Green Street Champaign Illinois.jpg: two storeys, brown brick, white terracotta trim, wide upper windows.' },
+  { at: [-64, -80], style: 6, floors: 2, colour: '#a5806a', win: 4, bay: 5, trim: 4, name: 'North-west corner of Green and Wright', source: C + 'Corner of Green & Wright Streets Champaign.jpg: two storeys, orange-tan masonry with darker bands, large windows. The glass corner drum is not modelled.' },
+  { at: [-60, -30], style: 2, floors: 3, win: 3, bay: 3.4, trim: 2, name: 'South-west corner of Green and Wright', source: C + 'Corner of Green & Wright Streets Champaign.jpg: three storeys, grey limestone, paired windows, plain cornice. OSM building:levels=3.' },
+  { at: [-144, -10], style: 4, floors: 16, colour: '#c4c4c2', name: 'The Dean', source: 'OSM way 1336915635: building:levels=16, building:colour=lightgray (podium, way 1336286386, black, two levels; not modelled).' },
+  { sid: 'w742693635@10', style: 0, floors: 6, name: 'TownePlace Suites (603 S Sixth)', source: 'OSM way 742693635: building:material=brick, building:levels=6. Colour not known: from the seed.' },
+  { at: [-190, -72], style: 0, name: '528 E Green', source: 'OSM way 742693636: building:material=brick. Rest from the seed.' },
+  { at: [-294, -66], style: 0, floors: 1, name: '502 E Green (locksmith)', source: 'OSM way 304023320: building:material=brick, building:levels=1.' },
+  { at: [-283, -66], style: 0, floors: 1, name: '506 E Green', source: 'OSM way 304025086: building:material=brick, building:levels=1.' },
+  { at: [-576, -66], style: 0, floors: 1, name: 'Station A Post Office (302 E Green)', source: 'OSM way 207772315: building:material=brick, building:levels=1.' },
+  // ---- downtown Champaign
+  { at: [-1200, -690], style: 1, floors: 6, colour: '#a58c62', win: 3, bay: 3.9, trim: 2, name: 'The Inman (17 E University)', source: C + 'Inman Hotel Champaign Illinois 4195.jpg, Exterior inman hotel champaign il us.jpg: six storeys, buff brick, paired sashes, plain brick cornice.' },
+  { at: [-1130, -838], style: 0, floors: 5, colour: '#7b4839', win: 3, bay: 3.7, trim: 2, name: 'Lincoln Building (44 E Main)', source: C + 'Lincoln Building Champaign Illinois 4183.jpg: five storeys, red-brown brick, paired sashes, green metal cornice (cornice colour not modelled).' },
+  { sid: 'r18243721@4', style: 0, floors: 4, colour: '#a8674a', win: 5, bay: 4.2, trim: 2, name: 'One Main (Main and Neil)', source: C + 'Downtown Champaign1.JPG: four storeys, orange-red brick, round-headed windows, stone ground floor. OSM building:levels=4. The ribbon of windows on the top floor is not modelled.' },
+  { at: [-1122, -900], style: 0, floors: 4, colour: '#7d4637', win: 4, bay: 5.4, trim: 2, name: 'Jos. Kuhn & Co. (33 E Main)', source: C + 'Jos. Kuhn & Co. East Main Street Champaign Illinois 20080301 418x.jpg: four storeys, dark red brick, wide windows between brick piers. The three-storey west part has segmental heads (not modelled).' },
+  { at: [-1104, -892], style: 0, floors: 3, colour: '#8a4a36', win: 4, bay: 4.6, trim: 2, name: '39 E Main', source: C + 'East Main Street Champaign Illinois 20080301 4114.jpg: three storeys, red-orange brick, wide windows. Position in the row read from the picture.' },
+  { at: [-1096, -890], style: 2, floors: 3, win: 2, bay: 2.7, trim: 2, name: '41 E Main', source: C + 'East Main Street Champaign Illinois 20080301 4114.jpg: three storeys, light stone front, single sashes. The dark east side wall is not modelled.' },
+  { sid: 'w275859973@11', style: 2, floors: 5, win: 4, bay: 4.2, trim: 2, name: 'First National Bank Building (30 E Main)', source: C + 'First National Bank Building Champaign Illinois from east.jpg: limestone, tall window strips between columns. OSM building:levels=5. The columns are not modelled.' },
+  { at: [-1320, -875.5], style: 0, floors: 3, colour: '#a06b52', win: 5, bay: 2.5, trim: 2, name: 'Neil Street row at Church, north part', source: C + 'Bailey Rug Building Champaign Illinois 4156.jpg, Downtown Champaign1.JPG: three storeys, salmon brick, round and segmental window heads. Match to the footprint read from the street view.' },
+  { at: [-1320, -865], style: 0, floors: 3, colour: '#8d5745', win: 5, bay: 2.5, trim: 2, name: 'Neil Street row at Church, south part', source: C + 'Bailey Rug Building Champaign Illinois 4156.jpg: as above, redder brick.' },
+  { at: [-1226, -763], style: 1, floors: 2, colour: '#bba98c', win: 1, bay: 3.2, trim: 3, name: '105 N Walnut', source: C + 'North Walnut Street Champaign Illinois 20080301 4202.jpg: two storeys, cream glazed brick, a band of dark windows.' },
+  { at: [-1222, -771], style: 1, floors: 3, colour: '#c0b19c', win: 3, bay: 3.1, trim: 3, name: '107 N Walnut', source: C + 'North Walnut Street Champaign Illinois 20080301 4202.jpg: three storeys, cream glazed brick, paired dark windows. OSM building:levels=3.' },
+  { at: [-1212, -808], style: 1, floors: 2, colour: '#5c433c', win: 2, bay: 3.4, trim: 2, name: '119 N Walnut', source: C + 'North Walnut Street Champaign Illinois 20080301 4192.jpg: two storeys, purple-brown brick, four tall sashes with pale hoods. OSM building:material=brick.' },
+  { at: [-1174, -775], style: 0, floors: 2, colour: '#83323a', win: 2, bay: 3.1, trim: 2, name: '116 N Walnut', source: C + 'North Walnut Street Champaign Illinois 20080301 4207.jpg: two storeys, brick painted dark red, five tall windows with stone heads.' },
+  { at: [-1170, -787], style: 0, floors: 3, colour: '#6b3e36', win: 3, bay: 3.3, trim: 2, name: '118 N Walnut', source: C + 'North Walnut Street Champaign Illinois 20080301 4207.jpg: three storeys, dark red-brown brick, paired sashes, brick corbel table.' },
+  { at: [-1148, -776], style: 0, floors: 2, colour: '#87493e', win: 2, bay: 2.3, trim: 2, name: '113 N Market (WEFT)', source: C + 'North Market Street Champaign Illinois 20080301 4170.jpg: two storeys, red brick, three tall windows in one group, stone cornice.' },
+  // ---- downtown Urbana
+  { at: [1768, -315], style: 1, floors: 2, colour: '#a07058', win: 5, bay: 2.3, trim: 2, name: 'North-west corner of Main and Broadway', source: C + 'East Main Street at Broadway Avenue Urbana, IL sunset.jpg: two storeys, salmon brick, tall round-headed windows, bracketed cornice.' },
+  { at: [1758, -315], style: 0, floors: 2, colour: '#80443b', win: 5, bay: 2, trim: 2, name: 'Main Street, second from Broadway', source: C + 'East Main Street at Broadway Avenue Urbana, IL sunset.jpg: as above in red brick. Order of the row read from the picture.' },
+  { at: [1750, -315], style: 1, floors: 2, colour: '#8c8377', win: 5, bay: 2, trim: 2, name: 'Main Street, third from Broadway', source: C + 'East Main Street at Broadway Avenue Urbana, IL sunset.jpg: as above, brick painted grey.' },
+  { at: [1740, -320], style: 1, floors: 2, colour: '#b0a48f', win: 1, bay: 2.4, trim: 1, name: 'Main Street, fourth from Broadway', source: C + 'East Main Street at Broadway Avenue Urbana, IL sunset.jpg: two storeys, cream front with a row of windows.' },
+  { sid: 'w643246733@2', style: 1, floors: 2, colour: '#c9b594', win: 6, trim: 3, name: 'Princess Theater (120 W Main)', source: C + 'Cinema Gallery Urbana Champaign-Urbana area IMG 0975.jpg: cream brick front with upright ribs and no windows above the marquee. Ribs and marquee are not modelled.' },
+  // ---- public buildings that had a broken lidar-grid model before
+  { sid: 'w1112153050@14', style: 0, floors: 4, colour: '#7d4a40', win: 3, bay: 3.8, trim: 2, name: 'Business Instructional Facility', source: C + 'Business Instructional Facility.jpg: dark red brick, stone lintels and bands, grouped windows. OSM building:material=brick, building:levels=4. The metal top storey and the sweeping roofs are not modelled.' },
+  { sid: 'w139208788@17', style: 1, floors: 2, colour: '#7a4438', win: 2, bay: 3.4, trim: 3, name: 'Champaign Public Library', source: C + 'Champaign Public Library.jpg, Champaign Public Library 4079.jpg: red-brown brick, tall narrow glass strips, no pale trim. The glass boxes and the stone reading room are not modelled.' },
+  { sid: 'w236498127@8', style: 2, floors: 2, win: 5, bay: 4.4, trim: 2, name: 'Urbana Free Library (210 W Green)', source: C + 'Urbana Free Library June 2006.jpg, Urbana Free Library entrance.jpg: pale limestone, two storeys, round-headed windows. OSM building:levels=2.' },
+];
+/** Shopfront colours (linear RGB), 16: chosen by the name of the business. Dark and muted for the most part, as painted timber and metal fronts are; read by the worker (boards, columns) and by the shader (piers, frames). */
+export const SHOP_COLOURS: [number, number, number][] = [
+  [.03, .032, .035], [.075, .075, .078], [.03, .055, .04], [.03, .045, .085], [.11, .03, .03], [.52, .48, .39], [.09, .065, .04], [.6, .6, .57],
+  [.17, .13, .095], [.028, .024, .02], [.05, .085, .09], [.24, .23, .21], [.14, .055, .03], [.04, .04, .06], [.33, .29, .22], [.07, .085, .06]];

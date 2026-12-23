@@ -1,0 +1,31 @@
+# Counts votes and witnesses once a day (GitHub sends no event for a thumbs-up). Run it by hand after a busy day. "labels" makes the labels once.
+name: Votes
+on:
+  schedule:
+    - cron: '23 11 * * *'
+  workflow_dispatch:
+    inputs:
+      job:
+        type: choice
+        options: [votes, labels]
+        default: votes
+permissions:
+  contents: read
+  issues: write
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/triage.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node tools/triage.mjs "$JOB"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          JOB: ${{ inputs.job || 'votes' }}

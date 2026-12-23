@@ -1,0 +1,64 @@
+{
+ "name": "McFarland Memorial Bell Tower",
+ "x": 103.1,
+ "z": 779.4,
+ "y": 227.62,
+ "yaw": 0,
+ "radius": 11.3,
+ "hide": {
+  "names": [
+   "McFarland Memorial Bell Tower"
+  ],
+  "ring": [
+   103.17,
+   784.65,
+   108.36,
+   779.33,
+   103.02,
+   774.15,
+   97.83,
+   779.45
+  ],
+  "pad": 1.5
+ },
+ "collide": [
+  [
+   103.17,
+   784.65,
+   108.36,
+   779.33,
+   103.02,
+   774.15,
+   97.83,
+   779.45
+  ]
+ ],
+ "source": "core_outlines.json",
+ "model": "mcfarland.bin",
+ "skip": [
+  "McFarland Memorial Bell Tower",
+  "McFarland Carillon Bell Tower",
+  "McFarland Carillon"
+ ],
+ "lod": [
+  110,
+  360,
+  3500
+ ],
+ "flood": [
+  {
+   "pos": [
+    0,
+    1.0,
+    13.0
+   ],
+   "aim": [
+    0,
+    18.0,
+    0
+   ],
+   "power": 1.6,
+   "cone": 22
+  }
+ ]
+}

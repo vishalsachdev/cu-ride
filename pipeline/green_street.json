@@ -1,0 +1,5229 @@
+{
+ "about": "Shops and storeys of East Green Street, Champaign, First to Wright, and corners. x0 and x1 are world metres along the street (west to east). Widths are read from mapped positions and street videos, by eye. A unit with no name has no proven tenant.",
+ "updated": "2026-12-23",
+ "units": [
+  {
+   "side": "N",
+   "address": "60 E Green St",
+   "x0": -927.2,
+   "x1": -917.4,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Bonchon \"coming soon, opening January 13, 2027\" (own locator page, read 2026-12-22): not open yet, unit unknown",
+   "T": 4.4,
+   "front": {
+    "pat": "D g4",
+    "pr": {
+     "m": "brick",
+     "c": "#6d4436",
+     "w": 0.5
+    },
+    "fr": "#1b1b1c",
+    "fa": {
+     "c": "#2c2d2f",
+     "h": 0.8
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "60 E Green St",
+   "x0": -917.4,
+   "x1": -907.5,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Fat Sandwich Company hopes to open here in January 2027 (WCIA, 2026-12-08): not open yet, unit unknown",
+   "T": 4.4,
+   "front": {
+    "pat": "g4 D",
+    "pr": {
+     "m": "brick",
+     "c": "#6d4436",
+     "w": 0.5
+    },
+    "fr": "#1b1b1c",
+    "fa": {
+     "c": "#2c2d2f",
+     "h": 0.8
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "60 E Green St",
+   "x0": -907.5,
+   "x1": -897.7,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.4,
+   "front": {
+    "pat": "g2 D g2",
+    "pr": {
+     "m": "brick",
+     "c": "#6d4436",
+     "w": 0.5
+    },
+    "fr": "#1b1b1c",
+    "fa": {
+     "c": "#2c2d2f",
+     "h": 0.8
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "102 E Green St",
+   "x0": -859.9,
+   "x1": -852.9,
+   "name": "NuEra",
+   "kind": "retail",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2025-11",
+   "date": "2026-07",
+   "front": {
+    "bs": {
+     "h": 0.5,
+     "c": "#33363a"
+    },
+    "pat": "g2 D g1",
+    "bd": [
+     0.9,
+     3
+    ],
+    "fa": {
+     "c": "#19191b",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#c9793a"
+    },
+    "pr": {
+     "m": "stone",
+     "c": "#a89878",
+     "w": 0.7
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "102 E Green St",
+   "x0": -852.8,
+   "x1": -841.5,
+   "name": "KAMS",
+   "kind": "bar",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2025",
+   "date": "2026-07",
+   "T": 4,
+   "front": {
+    "pat": "D w4",
+    "fr": "#151516",
+    "bs": {
+     "h": 0.9,
+     "m": "stone",
+     "c": "#a08f72"
+    },
+    "pr": {
+     "c": "#17171a",
+     "w": 0.45,
+     "n": 0.12
+    },
+    "fa": {
+     "c": "#1b1c20",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#c9602c",
+     "h": 0.55,
+     "T": "h|KAMS"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.8,
+     "c": "#1b1c20",
+     "T": "h|KAMS"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "102 E Green St",
+   "x0": -841.5,
+   "x1": -831,
+   "name": null,
+   "kind": "bar",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "second half of the KAMS front",
+   "T": 4,
+   "front": {
+    "pat": "w5",
+    "fr": "#151516",
+    "bs": {
+     "h": 0.9,
+     "m": "stone",
+     "c": "#a08f72"
+    },
+    "pr": {
+     "c": "#17171a",
+     "w": 0.45,
+     "n": 0.12
+    },
+    "fa": {
+     "c": "#1b1c20",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "106 E Green St",
+   "x0": -830.3,
+   "x1": -814.4,
+   "name": "Papa Johns",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); OpenStreetMap, live 2026-12-23, element last checked or edited 2025-04",
+   "date": "2026-12",
+   "front": {
+    "pat": "g3 d g3",
+    "bs": {
+     "h": 0.7,
+     "m": "stone",
+     "c": "#8f8c84"
+    },
+    "pr": {
+     "c": "#ddd3bc",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#d9d2c2",
+     "h": 1
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#e8e2d2",
+     "c": "#2c4a38"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#33463c",
+     "d": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "112 E Green St",
+   "x0": -805.4,
+   "x1": -797,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.2,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#8c5e49",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#2b2927",
+     "h": 0.75
+    },
+    "pat": "g2 D g2",
+    "bd": [
+     1,
+     3
+    ]
+   }
+  },
+  {
+   "side": "N",
+   "address": "112 E Green St",
+   "x0": -797,
+   "x1": -774,
+   "name": null,
+   "kind": "restaurant",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Tanaka Ramen and Izakaya in the 2024 video and in Overture (no date); not on the July 2026 visitor map",
+   "T": 4.2,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#8c5e49",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#2b2927",
+     "h": 0.75
+    },
+    "pat": "g5 D g5",
+    "fr": "#1b1b1c"
+   }
+  },
+  {
+   "side": "N",
+   "address": "112 E Green St",
+   "x0": -774,
+   "x1": -765,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "entrance",
+   "T": 4.2,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#8c5e49",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#2b2927",
+     "h": 0.75
+    },
+    "pat": "g1 D g1",
+    "rd": 1,
+    "aw": {
+     "t": "flat",
+     "c": "#e4e2dc",
+     "d": 1.3,
+     "y": 3.4
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "112 E Green St",
+   "x0": -765,
+   "x1": -748.1,
+   "name": "Campus Pantry",
+   "kind": "convenience",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); OpenStreetMap, live 2026-12-23, element last checked or edited 2019; sign seen in street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only",
+   "date": "2026-12",
+   "T": 4.2,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#8c5e49",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#cfc6b2",
+     "h": 0.75
+    },
+    "pat": "g3 g3 D",
+    "po": 5,
+    "sg": {
+     "t": "raise",
+     "c": "#2f4f86"
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#c9692f",
+     "d": 1,
+     "y": 3.3
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.1,
+     "c": "#24476e"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "202 E Green St",
+   "x0": -726.8,
+   "x1": -717.3,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Chopstix is closed (OpenStreetMap note, 2026-10-18)",
+   "front": {
+    "bd": [
+     0,
+     0
+    ],
+    "pat": "g3 D g1",
+    "pr": {
+     "m": "stone",
+     "c": "#c9c0ad",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#3a3532",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "202 E Green St",
+   "x0": -717.3,
+   "x1": -708.2,
+   "name": "Moment Bakery",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2025-04",
+   "date": "2026-07",
+   "front": {
+    "pat": "d g4",
+    "pr": {
+     "m": "stone",
+     "c": "#c9c0ad",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#d8c79a",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#4a3426",
+     "T": "s|Moment Bakery"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.85,
+     "c": "#e4d9c4",
+     "T": "s|Moment/Bakery"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "202 E Green St",
+   "x0": -708.2,
+   "x1": -702.2,
+   "name": "Simplified Computers",
+   "kind": "retail",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-10-17",
+   "date": "2026-10",
+   "front": {
+    "pat": "g2 d g1",
+    "pr": {
+     "m": "stone",
+     "c": "#c9c0ad",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#2c4256",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "box",
+     "c": "#24384a"
+    },
+    "po": 3
+   }
+  },
+  {
+   "side": "N",
+   "address": "202 E Green St",
+   "x0": -702.2,
+   "x1": -695,
+   "name": "Elite",
+   "kind": "restaurant",
+   "confidence": "medium",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-03-06",
+   "date": "2026-07",
+   "front": {
+    "pat": "g2 D g1",
+    "pr": {
+     "m": "stone",
+     "c": "#c9c0ad",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#1f1f22",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e8d9a8"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "202 E Green St",
+   "x0": -695,
+   "x1": -688.8,
+   "name": null,
+   "kind": "salon",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "All Star Kutz (Overture) or Groom Culture (2024 video): the two sources disagree",
+   "front": {
+    "pat": "d g3",
+    "pr": {
+     "m": "stone",
+     "c": "#c9c0ad",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#6d2424",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "212 E Green St",
+   "x0": -688.1,
+   "x1": -675,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "leasing office of 212 East",
+   "T": 4.3,
+   "front": {
+    "pr": {
+     "m": "dark",
+     "c": "#4a3f3b",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#33322f",
+     "h": 0.85
+    },
+    "pat": "g3 D g2",
+    "bd": [
+     0.2,
+     1
+    ]
+   }
+  },
+  {
+   "side": "N",
+   "address": "212 E Green St",
+   "x0": -675,
+   "x1": -655,
+   "name": "Shiquan Wonton",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2025",
+   "date": "2026-07",
+   "T": 4.3,
+   "front": {
+    "pr": {
+     "m": "dark",
+     "c": "#4a3f3b",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#33322f",
+     "h": 0.85
+    },
+    "pat": "g3 g3 D",
+    "fr": "#1b1b1c",
+    "po": 5,
+    "sg": {
+     "t": "raise",
+     "c": "#e9c75a",
+     "T": "s|Shiquan Wonton"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.2,
+     "c": "#7c2a1e",
+     "i": "#f0dfae",
+     "T": "s|Shiquan Wonton"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "N",
+   "address": "212 E Green St",
+   "x0": -655,
+   "x1": -638,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.3,
+   "front": {
+    "pr": {
+     "m": "dark",
+     "c": "#4a3f3b",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#33322f",
+     "h": 0.85
+    },
+    "pat": "g3 D g3 p g2",
+    "bd": [
+     0.4,
+     1
+    ]
+   }
+  },
+  {
+   "side": "N",
+   "address": "212 E Green St",
+   "x0": -638,
+   "x1": -622,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.3,
+   "front": {
+    "pr": {
+     "m": "dark",
+     "c": "#4a3f3b",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#33322f",
+     "h": 0.85
+    },
+    "pat": "g4 D g3",
+    "fr": "#1b1b1c",
+    "bd": [
+     0.3,
+     1
+    ],
+    "aw": {
+     "t": "flat",
+     "c": "#e4e2dc",
+     "d": 1.1,
+     "y": 3.3
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "212 E Green St",
+   "x0": -622,
+   "x1": -606.6,
+   "name": "Naya Indian Cuisine",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-23",
+   "date": "2026-07",
+   "T": 4.3,
+   "front": {
+    "pr": {
+     "m": "dark",
+     "c": "#4a3f3b",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#33322f",
+     "h": 0.85
+    },
+    "pat": "g4 D g3",
+    "sg": {
+     "t": "raise",
+     "c": "#f3d68c",
+     "T": "s|Naya Indian Cuisine"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.85,
+     "c": "#5b2340",
+     "i": "#f3d68c",
+     "T": "s|Naya Indian Cuisine"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "N",
+   "address": "302 E Green St",
+   "x0": -580,
+   "x1": -572.2,
+   "name": "United States Post Office",
+   "kind": "office",
+   "confidence": "high",
+   "source": "USPS locator, read 2026-12-22; OpenStreetMap building",
+   "date": "2026-12",
+   "T": 3.7,
+   "front": {
+    "pat": "w1 D w1",
+    "pr": {
+     "m": "brick",
+     "c": "#8b4f3d",
+     "w": 0.5
+    },
+    "bs": {
+     "h": 1,
+     "m": "brick",
+     "c": "#8b4f3d"
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#8b4f3d",
+     "h": 0.9,
+     "n": 0.02,
+     "cap": "#cfc8b8"
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e3dfd4",
+     "h": 0.42
+    },
+    "bd": [
+     0.6,
+     2
+    ]
+   }
+  },
+  {
+   "side": "N",
+   "address": "306 E Green St",
+   "x0": -521.7,
+   "x1": -509.6,
+   "name": "Evergreen Tobacco",
+   "kind": "retail",
+   "confidence": "medium",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-03; Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-11",
+   "T": 3.3,
+   "front": {
+    "pat": "g2 d g3",
+    "bs": {
+     "h": 0.6,
+     "m": "dark",
+     "c": "#4a352c"
+    },
+    "pr": {
+     "m": "dark",
+     "c": "#4a352c",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#28402f",
+     "h": 0.8
+    },
+    "sg": {
+     "t": "box",
+     "c": "#23402b"
+    },
+    "po": 4
+   }
+  },
+  {
+   "side": "N",
+   "address": "308 E Green St",
+   "x0": -476,
+   "x1": -453.1,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "entrance of the HERE apartment tower",
+   "T": 5,
+   "front": {
+    "pat": "g4 D g4",
+    "fr": "#1b1b1c",
+    "rd": 0.9,
+    "pr": {
+     "c": "#2a2c2f",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#3a3d40",
+     "h": 0.9
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#1d1e20",
+     "d": 1.4,
+     "y": 3.6
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "308 E Green St",
+   "x0": -488,
+   "x1": -476,
+   "name": "Sushi Man",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-12",
+   "T": 5,
+   "front": {
+    "pat": "g3 D g3",
+    "fr": "#1b1b1c",
+    "pr": {
+     "c": "#2a2c2f",
+     "w": 0.5
+    },
+    "fa": {
+     "m": "wood",
+     "c": "#6e4a2e",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e9e5da"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.12,
+     "c": "#22201e",
+     "i": "#d99a4a"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "308 E Green St",
+   "x0": -504.9,
+   "x1": -488,
+   "name": null,
+   "kind": "convenience",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Green St. Pantry in the 2024 video; no source of 2026",
+   "T": 5,
+   "front": {
+    "pat": "g6 D",
+    "po": 8,
+    "fr": "#1b1b1c",
+    "pr": {
+     "c": "#2a2c2f",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#3a3d40",
+     "h": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "402 E Green St",
+   "x0": -427.4,
+   "x1": -420.4,
+   "name": "Dim Sum House",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2024-09; sign seen August 2026 (youtube VigzKeJA3EQ, 11:42), partly read",
+   "date": "2026-08",
+   "note": "the August 2026 video shows a dark brown front with a white house mark, name not read; The Empanadas House (404) is the other candidate",
+   "front": {
+    "pat": "g2 d g1",
+    "bs": {
+     "h": 0.7,
+     "c": "#33261f"
+    },
+    "pr": {
+     "c": "#33261f",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#33261f",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ece6da",
+     "h": 0.5,
+     "T": "s|Dim Sum House"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.62,
+     "c": "#33261f",
+     "i": "#ece6da",
+     "T": "s|Dim Sum House"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "404 E Green St",
+   "x0": -420.4,
+   "x1": -414.8,
+   "name": "Northern Cuisine",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "second bay; sign seen August 2026 (youtube VigzKeJA3EQ, 11:41); street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only",
+   "date": "2026-08",
+   "note": "second bay of Northern Cuisine",
+   "front": {
+    "pat": "g3",
+    "fr": "#1b1b1c",
+    "fa": {
+     "c": "#dedad0",
+     "h": 1
+    },
+    "sg": {
+     "t": "none",
+     "T": "c|Northern Cuisine"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#6b4a3a"
+    },
+    "bs": {
+     "c": "#dedad0"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#5e211c",
+     "d": 1
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.56,
+     "c": "#ece8de",
+     "i": "#1b1a19",
+     "T": "c|Northern/Cuisine"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "404 E Green St",
+   "x0": -414.8,
+   "x1": -409.7,
+   "name": "Northern Cuisine",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-24; sign seen August 2026 (youtube VigzKeJA3EQ, 11:40)",
+   "date": "2026-08",
+   "front": {
+    "pat": "g2 d",
+    "fa": {
+     "c": "#dedad0",
+     "h": 1
+    },
+    "sg": {
+     "t": "flat",
+     "c": "#1b1a19",
+     "h": 0.5,
+     "T": "c|Northern Cuisine"
+    },
+    "pr": {
+     "c": "#dedad0"
+    },
+    "bs": {
+     "c": "#dedad0"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#5e211c",
+     "d": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "404 E Green St",
+   "x0": -409.4,
+   "x1": -399.6,
+   "name": "Jurassic Grill",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-24",
+   "date": "2026-07",
+   "front": {
+    "pat": "g2 d g3",
+    "fa": {
+     "c": "#b79a72",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#e6dfc4",
+     "c": "#33482b",
+     "h": 0.5,
+     "T": "h|Jurassic Grill"
+    },
+    "pr": {
+     "c": "#b79a72"
+    },
+    "bs": {
+     "c": "#a58a66"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.8,
+     "c": "#3d5a34",
+     "T": "h|Jurassic/Grill"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "404 E Green St",
+   "x0": -399.6,
+   "x1": -391.8,
+   "name": "NewLife Tattoos",
+   "kind": "salon",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11; sign seen August 2026 (youtube VigzKeJA3EQ, 11:38)",
+   "date": "2026-08",
+   "front": {
+    "pat": "d g2",
+    "fa": {
+     "c": "#17171a",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#d9d4c8",
+     "T": "s|NewLife Tattoos"
+    },
+    "pr": {
+     "c": "#3b3a38"
+    },
+    "po": 4,
+    "bs": {
+     "c": "#6a1f1c"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#17171a",
+     "d": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "406 E Green St",
+   "x0": -391.6,
+   "x1": -376.3,
+   "name": "Bankier Apartments",
+   "kind": "office",
+   "confidence": "medium",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2024; Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-12",
+   "T": 3.2,
+   "front": {
+    "pat": "w2 d w3",
+    "bd": [
+     0.45,
+     2
+    ],
+    "bs": {
+     "h": 0.9,
+     "c": "#dcd8cd"
+    },
+    "pr": {
+     "c": "#dcd8cd",
+     "w": 0.5
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#d8d0bd",
+     "d": 1.1,
+     "each": 1
+    },
+    "fa": {
+     "c": "#e2dccd",
+     "h": 0.6
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#2a3b52",
+     "h": 0.34
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "408 E Green St",
+   "x0": -373,
+   "x1": -355.7,
+   "name": "Burrito King",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11; sign seen August 2026 (youtube VigzKeJA3EQ, 11:36)",
+   "date": "2026-08",
+   "T": 4,
+   "front": {
+    "pat": "g3 d g4",
+    "bs": {
+     "h": 0.6,
+     "m": "brick",
+     "c": "#6d4a3a"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#6d4a3a",
+     "w": 0.6
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#6d4a3a",
+     "h": 1.1
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#1e1b19",
+     "c": "#e9c25a",
+     "h": 0.62,
+     "T": "h|Burrito King"
+    },
+    "vi": 1,
+    "bl": {
+     "t": "round",
+     "at": 0.92,
+     "c": "#1e1b19",
+     "i": "#e9c25a",
+     "T": "h|Burrito/King"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "410 E Green St",
+   "x0": -355.5,
+   "x1": -350.4,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Laundry Room (OpenStreetMap, no date)",
+   "T": 3.9,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#5d3328",
+     "w": 0.5
+    },
+    "pat": "d g2",
+    "bd": [
+     0.5,
+     1
+    ],
+    "aw": {
+     "t": "round",
+     "c": "#1b1b1d",
+     "d": 1.1,
+     "each": 1
+    },
+    "fa": {
+     "c": "#4a4744",
+     "h": 0.8
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "410 E Green St",
+   "x0": -350.4,
+   "x1": -343,
+   "name": "Top Hair Salon",
+   "kind": "salon",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11",
+   "date": "2026-08",
+   "T": 3.9,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#5d3328",
+     "w": 0.5
+    },
+    "pat": "g2 d g1",
+    "sg": {
+     "t": "raise",
+     "c": "#e9e5da"
+    },
+    "fa": {
+     "c": "#40313f",
+     "h": 0.8
+    },
+    "aw": {
+     "t": "round",
+     "c": "#1b1b1d",
+     "d": 1.1,
+     "each": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "410 E Green St",
+   "x0": -343,
+   "x1": -334,
+   "name": "Bangkok Thai & Pho 911",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11",
+   "date": "2026-08",
+   "T": 3.9,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#5d3328",
+     "w": 0.5
+    },
+    "pat": "g3 D g1",
+    "sg": {
+     "t": "box",
+     "c": "#6b2b18"
+    },
+    "fa": {
+     "c": "#6a4a2a",
+     "h": 0.8
+    },
+    "me": 1,
+    "bl": {
+     "t": "rect",
+     "at": 0.76,
+     "c": "#e7b84a",
+     "i": "#4a1f12",
+     "T": "c|Bangkok/Thai & Pho"
+    },
+    "aw": {
+     "t": "round",
+     "c": "#1b1b1d",
+     "d": 1.1,
+     "each": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "410 E Green St",
+   "x0": -334,
+   "x1": -321.3,
+   "name": "C-U La La Noodle",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11",
+   "date": "2026-08",
+   "T": 3.9,
+   "front": {
+    "pr": {
+     "m": "brick",
+     "c": "#5d3328",
+     "w": 0.5
+    },
+    "pat": "g2 D g3",
+    "sg": {
+     "t": "raise",
+     "c": "#f5e6c4"
+    },
+    "fa": {
+     "c": "#9a2f23",
+     "h": 0.8
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.32,
+     "c": "#9a2f23",
+     "i": "#f5e6c4",
+     "T": "La La/Noodle"
+    },
+    "aw": {
+     "t": "round",
+     "c": "#1b1b1d",
+     "d": 1.1,
+     "each": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "502 E Green St",
+   "x0": -301.2,
+   "x1": -287.2,
+   "name": "Ron's Campus Locksmith",
+   "kind": "retail",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; sign seen August 2026 (youtube VigzKeJA3EQ, 11:28)",
+   "date": "2026-08",
+   "front": {
+    "pat": "w2 d g2",
+    "bs": {
+     "h": 0.9,
+     "m": "brick",
+     "c": "#7f4d3c"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#7f4d3c",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#e6e2d8",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "flat",
+     "c": "#1c1c1c",
+     "h": 0.45,
+     "T": "h|Ron's Campus Locksmith"
+    },
+    "po": 3
+   }
+  },
+  {
+   "side": "N",
+   "address": "504 E Green St",
+   "x0": -287,
+   "x1": -283.7,
+   "name": "G & R Hair",
+   "kind": "salon",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 11:26)",
+   "date": "2026-12",
+   "front": {
+    "pat": "d g1",
+    "bs": {
+     "h": 0.8,
+     "m": "brick",
+     "c": "#8a5644"
+    },
+    "fa": {
+     "c": "#d9bb4a",
+     "h": 0.75
+    },
+    "sg": {
+     "t": "flat",
+     "c": "#2a2119",
+     "h": 0.32
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "506 E Green St",
+   "x0": -283.7,
+   "x1": -280.4,
+   "name": "Rkooa Hair Design",
+   "kind": "salon",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 11:25)",
+   "date": "2026-12",
+   "front": {
+    "pat": "g1 d",
+    "bs": {
+     "h": 0.8,
+     "m": "brick",
+     "c": "#8a5644"
+    },
+    "fa": {
+     "c": "#e9e6de",
+     "h": 0.75
+    },
+    "sg": {
+     "t": "flat",
+     "c": "#96271f",
+     "h": 0.3
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "508 E Green St",
+   "x0": -280.2,
+   "x1": -272.2,
+   "name": "Royal BBQ",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; sign seen August 2026 (youtube VigzKeJA3EQ, 11:25)",
+   "date": "2026-08",
+   "T": 3.8,
+   "front": {
+    "pat": "g2 D g2",
+    "bs": {
+     "h": 0.5,
+     "c": "#2a1c18"
+    },
+    "fa": {
+     "c": "#e5dfd1",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#c23a28",
+     "h": 0.5,
+     "T": "s|Royal BBQ"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.08,
+     "c": "#3a1512",
+     "i": "#f0c46a",
+     "T": "s|Royal BBQ"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "512 E Green St",
+   "x0": -262.6,
+   "x1": -260,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "entrance of the flats",
+   "T": 4.2,
+   "front": {
+    "pat": "d",
+    "rd": 0.9,
+    "pr": {
+     "m": "brick",
+     "c": "#7d5344",
+     "w": 0.3
+    },
+    "aw": {
+     "t": "round",
+     "c": "#1b1b1d",
+     "d": 0.9
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "512 E Green St",
+   "x0": -260,
+   "x1": -252.5,
+   "name": "Taco Bell",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-03; sign seen August 2026 (youtube VigzKeJA3EQ, 11:21)",
+   "date": "2026-12",
+   "T": 4.2,
+   "front": {
+    "pat": "g3 D g1",
+    "pr": {
+     "m": "brick",
+     "c": "#7d5344",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#3f3a45",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#efe9f2",
+     "T": "h|Taco Bell"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.9,
+     "c": "#4a3a5c",
+     "T": "h|Taco Bell"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "512 E Green St",
+   "x0": -268.3,
+   "x1": -262.6,
+   "name": "Underground Printing",
+   "kind": "clothing",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 11:23)",
+   "date": "2026-12",
+   "T": 4.2,
+   "front": {
+    "pat": "g2 d",
+    "pr": {
+     "m": "brick",
+     "c": "#7d5344",
+     "w": 0.5
+    },
+    "bs": {
+     "c": "#19191b"
+    },
+    "fa": {
+     "c": "#19191b",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ece8df",
+     "T": "s|Underground Printing"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.1,
+     "c": "#19191b",
+     "T": "s|Underground/Printing"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "522 E Green St",
+   "x0": -252.3,
+   "x1": -246.2,
+   "name": "Wild Cloud Smoke Shop",
+   "kind": "retail",
+   "confidence": "medium",
+   "source": "one source of 2026; sign seen August 2026 (youtube VigzKeJA3EQ, 11:20)",
+   "date": "2026-08",
+   "front": {
+    "pat": "g2 d",
+    "fr": "#22304c",
+    "bs": {
+     "h": 0.8,
+     "c": "#8f9192"
+    },
+    "pr": {
+     "c": "#8f9192",
+     "w": 0.5,
+     "n": 0.06
+    },
+    "fa": {
+     "c": "#18181a",
+     "h": 0.9,
+     "cap": "#8a2622"
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ece8df",
+     "T": "s|Wild Cloud"
+    },
+    "po": 4
+   }
+  },
+  {
+   "side": "N",
+   "address": "522 E Green St",
+   "x0": -246.2,
+   "x1": -231.3,
+   "name": "Legends",
+   "kind": "bar",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-03-01; sign seen August 2026 (youtube VigzKeJA3EQ, 11:18)",
+   "date": "2026-07",
+   "front": {
+    "pat": "g2 p D p g3",
+    "fr": "#22304c",
+    "rd": 0.9,
+    "bs": {
+     "h": 0.8,
+     "c": "#26365a"
+    },
+    "pr": {
+     "c": "#b0562c",
+     "w": 0.4,
+     "n": 0.09
+    },
+    "fa": {
+     "c": "#1f2c4a",
+     "h": 0.8
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#c8452f",
+     "h": 0.55,
+     "T": "s|Legends"
+    },
+    "aw": {
+     "t": "stripe",
+     "c": "#22304c",
+     "c2": "#c98276",
+     "d": 1.3
+    },
+    "rail": {
+     "d": 2.1
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.94,
+     "c": "#22406e",
+     "i": "#e9e4d6",
+     "T": "s|Legends"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "524 E Green St",
+   "x0": -229.6,
+   "x1": -219.5,
+   "name": "Ebisu",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-09-10; sign seen August 2026 (youtube VigzKeJA3EQ, 11:17), partly read",
+   "date": "2026-09",
+   "T": 5.2,
+   "front": {
+    "pat": "D g4",
+    "pr": {
+     "m": "brick",
+     "c": "#6b3f33",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#1b1a1a",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ece4d6",
+     "T": "h|Ebisu"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.12,
+     "c": "#8c2a22",
+     "T": "h|Ebisu"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "524 E Green St",
+   "x0": -206.6,
+   "x1": -202.5,
+   "name": "TownePlace Suites",
+   "kind": "office",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026; Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 11:15)",
+   "date": "2026-12",
+   "note": "hotel entrance; postal address 603 S Sixth",
+   "T": 5.2,
+   "front": {
+    "pat": "g1 D g1",
+    "rd": 0.8,
+    "pr": {
+     "m": "brick",
+     "c": "#6b3f33",
+     "w": 0.3
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#6b3f33",
+     "h": 1
+    },
+    "sg": {
+     "t": "flat",
+     "c": "#ece8df",
+     "h": 0.26,
+     "T": "h|TownePlace/Suites"
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#1b1b1d",
+     "d": 1.5,
+     "y": 3.4
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "524 E Green St",
+   "x0": -219.5,
+   "x1": -206.6,
+   "name": "Caffe Bene",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; a coffee and waffle shop with a black blade sign seen here in August 2026 (street drive of August 2026 (youtube VigzKeJA3EQ))",
+   "date": "2026-08",
+   "T": 5.2,
+   "front": {
+    "pat": "g3 D g3",
+    "pr": {
+     "m": "brick",
+     "c": "#6b3f33",
+     "w": 0.6
+    },
+    "fa": {
+     "m": "wood",
+     "c": "#5a3a26",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f1e6cf",
+     "T": "s|Caffe Bene"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.93,
+     "c": "#4a2f20",
+     "T": "s|Caffe/Bene"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#1b1b1d",
+     "d": 1.1,
+     "each": 1
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "528 E Green St",
+   "x0": -200.1,
+   "x1": -197.5,
+   "name": "JSM Student Center",
+   "kind": "office",
+   "confidence": "medium",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-09",
+   "date": "2026-09",
+   "T": 4.2,
+   "front": {
+    "pat": "d",
+    "pr": {
+     "m": "brick",
+     "c": "#84503f",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#2d3e55",
+     "h": 0.85
+    },
+    "sg": {
+     "t": "flat",
+     "c": "#e9e5da",
+     "h": 0.2,
+     "T": "JSM Student/Center"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "528 E Green St",
+   "x0": -197.5,
+   "x1": -190.4,
+   "name": "Chipotle",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-05-22; sign seen August 2026 (youtube VigzKeJA3EQ, 11:13); Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-05",
+   "T": 4.2,
+   "front": {
+    "pat": "g2 D g1",
+    "pr": {
+     "m": "brick",
+     "c": "#84503f",
+     "w": 0.4
+    },
+    "fa": {
+     "c": "#3b2a22",
+     "h": 0.85
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e9ddcb",
+     "T": "h|Chipotle"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.12,
+     "c": "#4a1d14",
+     "T": "h|Chipotle"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#1b1b1d",
+     "d": 0.9
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "528 E Green St",
+   "x0": -190.4,
+   "x1": -184.4,
+   "name": "Noodles & Company",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-03-01; sign seen August 2026 (youtube VigzKeJA3EQ, 11:12)",
+   "date": "2026-07",
+   "note": "the real door cuts the corner of Sixth",
+   "T": 4.2,
+   "front": {
+    "pat": "g2 D",
+    "pr": {
+     "m": "brick",
+     "c": "#84503f",
+     "w": 0.25
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#84503f",
+     "h": 0.85
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#1b1b1d",
+     "d": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "T": "Noodles/& Company",
+     "c": "#e6e0d0",
+     "h": 0.24
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "604 E Green St",
+   "x0": -160.9,
+   "x1": -144,
+   "name": "Murphy's Pub",
+   "kind": "bar",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2025; sign seen August 2026 (youtube VigzKeJA3EQ, 11:08)",
+   "date": "2026-07",
+   "T": 4.4,
+   "front": {
+    "pat": "w3 D w3",
+    "fr": "#23302a",
+    "bs": {
+     "h": 1,
+     "c": "#23352c"
+    },
+    "pr": {
+     "c": "#dad7cd",
+     "w": 0.6,
+     "n": 0.1
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#dedbd2",
+     "d": 1.2,
+     "y": 3.35
+    },
+    "fa": {
+     "c": "#1e2f27",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e7cf8d",
+     "h": 0.55,
+     "T": "s|Murphy's Pub"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.12,
+     "c": "#1e2f27",
+     "i": "#e7cf8d",
+     "T": "s|Murphy's/Pub"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "608 E Green St",
+   "x0": -144,
+   "x1": -131.2,
+   "name": "Yogi Korean Restaurant",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026; sign seen August 2026 (youtube VigzKeJA3EQ, 11:06)",
+   "date": "2026-07",
+   "T": 4.4,
+   "front": {
+    "pat": "g3 D g2",
+    "fr": "#1b1b1c",
+    "bs": {
+     "h": 0.4,
+     "c": "#262626"
+    },
+    "pr": {
+     "c": "#dcd8ce",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#dcd8ce",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#1b1b1c",
+     "c": "#efe9dc",
+     "T": "Yogi",
+     "h": 0.55
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.9,
+     "c": "#262626",
+     "T": "Yogi"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "N",
+   "address": "616 E Green St",
+   "x0": -131,
+   "x1": -124.5,
+   "name": "Campus Mobile Solutions",
+   "kind": "retail",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 11:05)",
+   "date": "2026-12",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 d",
+    "fa": {
+     "c": "#6f7376",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "none"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#8a5a48",
+     "w": 0.7
+    },
+    "bs": {
+     "h": 0.5,
+     "m": "stone",
+     "c": "#b9ab95"
+    },
+    "mq": {
+     "w": 5.9,
+     "d": 1.1,
+     "h": 0.85,
+     "c": "#6f7376",
+     "bg": "#6f7376",
+     "ink": "#f2f1ec"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "616 E Green St",
+   "x0": -124.5,
+   "x1": -111.5,
+   "name": "McDonald's",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 11:02)",
+   "date": "2026-12",
+   "T": 4.6,
+   "front": {
+    "pat": "g3 D g3",
+    "fa": {
+     "c": "#2b2826",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f0ead8",
+     "T": "h|McDonald's"
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#242221",
+     "d": 1.2,
+     "y": 3.35
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.9,
+     "c": "#7d2620",
+     "i": "#f0dfa4",
+     "T": "h|McDonald's"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#8a5a48",
+     "w": 0.7
+    },
+    "bs": {
+     "h": 0.5,
+     "m": "stone",
+     "c": "#b9ab95"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "616 E Green St",
+   "x0": -111.5,
+   "x1": -103,
+   "name": "University of Illinois",
+   "kind": "office",
+   "confidence": "medium",
+   "source": "one source of 2026; sign seen August 2026 (youtube VigzKeJA3EQ, 10:59); Technology Plaza in OpenStreetMap",
+   "date": "2026-08",
+   "note": "an Illinois office with a white sign box; the unit it uses is not known",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 D g1",
+    "bd": [
+     0.4,
+     1
+    ],
+    "pr": {
+     "m": "stone",
+     "c": "#d8d3c6",
+     "w": 0.6,
+     "n": 0.22
+    },
+    "fa": {
+     "c": "#cfc4ae",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#ece9e1",
+     "c": "#22314d",
+     "h": 0.42
+    },
+    "bs": {
+     "h": 0.5,
+     "m": "stone",
+     "c": "#b9ab95"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "616 E Green St",
+   "x0": -103,
+   "x1": -94.5,
+   "name": "Subway",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 10:59)",
+   "date": "2026-08",
+   "T": 4.6,
+   "front": {
+    "pat": "D g3",
+    "pr": {
+     "m": "stone",
+     "c": "#d8d3c6",
+     "w": 0.6,
+     "n": 0.22
+    },
+    "fa": {
+     "c": "#e2ddd0",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#2f6a3f",
+     "T": "h|Subway"
+    },
+    "bs": {
+     "h": 0.5,
+     "m": "stone",
+     "c": "#b9ab95"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "616 E Green St",
+   "x0": -94.5,
+   "x1": -86,
+   "name": "Spoon House",
+   "kind": "restaurant",
+   "confidence": "medium",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); Overture places 2026-12-16 (open; Meta record 2026-12-07); a shop with a dark sign seen here in August 2026",
+   "date": "2026-12",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 D g1",
+    "pr": {
+     "m": "stone",
+     "c": "#d8d3c6",
+     "w": 0.6,
+     "n": 0.22
+    },
+    "fa": {
+     "c": "#242120",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f2e3c4"
+    },
+    "me": 1,
+    "bs": {
+     "h": 0.5,
+     "m": "stone",
+     "c": "#b9ab95"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "616 E Green St",
+   "x0": -86,
+   "x1": -74.9,
+   "name": "Green Street Towers",
+   "kind": "office",
+   "confidence": "high",
+   "source": "youtube VigzKeJA3EQ, August 2026, 10:55",
+   "date": "2026-08",
+   "note": "leasing office",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 D g3",
+    "fr": "#141415",
+    "pr": {
+     "c": "#1f2021",
+     "w": 0.5
+    },
+    "bs": {
+     "h": 0.3,
+     "c": "#8fae3c"
+    },
+    "fa": {
+     "c": "#1f2021",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e8e6df",
+     "h": 0.42
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#dedcd5",
+     "d": 1.3,
+     "y": 3.35
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.1,
+     "c": "#8fae3c",
+     "i": "#1b2410",
+     "T": "h|Leasing"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "622 E Green St",
+   "x0": -74.7,
+   "x1": -66.5,
+   "name": "Atomic Wings",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 10:54)",
+   "date": "2026-07",
+   "T": 4.4,
+   "front": {
+    "pat": "g2 D g2",
+    "pr": {
+     "m": "brick",
+     "c": "#b08a68",
+     "w": 0.4
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#b08a68",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#b3291f",
+     "h": 0.55,
+     "T": "h|Atomic Wings"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.15,
+     "c": "#26221f",
+     "i": "#e6dccb",
+     "T": "h|Atomic/Wings"
+    }
+   }
+  },
+  {
+   "side": "N",
+   "address": "624 E Green St",
+   "x0": -66.5,
+   "x1": -55.2,
+   "name": "Panda Express",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 10:50)",
+   "date": "2026-12",
+   "note": "address 627 S Wright; front on Green",
+   "T": 4.4,
+   "front": {
+    "pat": "g3 D g2",
+    "pr": {
+     "c": "#a5806a",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#7a4131",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f0dcc0",
+     "T": "s|Panda Express"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.12,
+     "c": "#6b231c",
+     "T": "s|Panda/Express"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "51 E Green St",
+   "x0": -998.1,
+   "x1": -989.2,
+   "name": "Domino's",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); OpenStreetMap, live 2026-12-23, element last checked or edited 2025-04",
+   "date": "2026-12",
+   "T": 4.1,
+   "front": {
+    "pat": "g2 D g2",
+    "fa": {
+     "c": "#2b3d57",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e9e5da",
+     "T": "h|Domino's"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.1,
+     "c": "#2b3d57",
+     "T": "h|Domino's"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "55 E Green St",
+   "x0": -989,
+   "x1": -978,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.1,
+   "front": {
+    "pat": "g3 D g2",
+    "fa": {
+     "c": "#3d3a38",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "55 E Green St",
+   "x0": -977.8,
+   "x1": -967.1,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.1,
+   "front": {
+    "pat": "D g4",
+    "fa": {
+     "c": "#3d3a38",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "211 E Green St",
+   "x0": -628.1,
+   "x1": -611.1,
+   "name": "The Red Lion",
+   "kind": "bar",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2025",
+   "date": "2026-07",
+   "z": -23,
+   "front": {
+    "pat": "w3 D w4",
+    "fr": "#2a1a16",
+    "bs": {
+     "h": 1,
+     "c": "#dcd8cd"
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#3a2a20",
+     "d": 1.4,
+     "y": 3.1
+    },
+    "pr": {
+     "c": "#dcd8cd",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#5b1d1b",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ecd294",
+     "h": 0.6,
+     "T": "s|The Red Lion"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.9,
+     "c": "#5b1d1b",
+     "i": "#ecd294",
+     "T": "s|Red/Lion"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "301 E Green St",
+   "x0": -582.7,
+   "x1": -569.2,
+   "name": "NYC Halal Bros",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-09-03; C-U Public Health inspection, February 2026",
+   "date": "2026-09",
+   "z": -17.6,
+   "front": {
+    "pat": "g3 D g3",
+    "bs": {
+     "h": 0.6,
+     "c": "#8b8d8f"
+    },
+    "pr": {
+     "c": "#8b8d8f",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#2b2b2c",
+     "h": 1.1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f3c851",
+     "h": 0.55,
+     "T": "h|NYC Halal Bros"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "303 E Green St",
+   "x0": -567.4,
+   "x1": -558.1,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Campus Property Management office in OpenStreetMap, last checked 2018",
+   "T": 3.4,
+   "z": -34.2,
+   "front": {
+    "pat": "s1 g2 d s1",
+    "bd": [
+     0.5,
+     2
+    ],
+    "bs": {
+     "h": 0.8,
+     "m": "brick",
+     "c": "#7d5a48"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#7d5a48",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#cfc6b4",
+     "h": 0.6
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "303 E Green St",
+   "x0": -557.9,
+   "x1": -547.3,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Campus Property Management office in OpenStreetMap, last checked 2018",
+   "T": 3.4,
+   "z": -34.2,
+   "front": {
+    "pat": "s1 g2 s1 g1",
+    "bd": [
+     0.5,
+     2
+    ],
+    "bs": {
+     "h": 0.8,
+     "m": "brick",
+     "c": "#7d5a48"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#7d5a48",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#cfc6b4",
+     "h": 0.6
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "309 E Green St",
+   "x0": -526.4,
+   "x1": -510.8,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.6,
+   "z": -34.5,
+   "front": {
+    "bd": [
+     0,
+     0
+    ],
+    "pat": "g3 p g2 D g2 p g3",
+    "fa": {
+     "c": "#2d2f31",
+     "h": 0.9
+    },
+    "pr": {
+     "m": "stone",
+     "c": "#b8b2a6",
+     "w": 0.5
+    },
+    "tr": 2.75,
+    "set": 0.35,
+    "rd": 0.6
+   }
+  },
+  {
+   "side": "S",
+   "address": "309 E Green St",
+   "x0": -510.6,
+   "x1": -506.1,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "entrance of the apartment tower",
+   "T": 4.6,
+   "z": -34.5,
+   "front": {
+    "pat": "D g1",
+    "rd": 0.9,
+    "aw": {
+     "t": "flat",
+     "c": "#1f2022",
+     "d": 1.4,
+     "y": 3.4
+    },
+    "fa": {
+     "c": "#2d2f31",
+     "h": 0.9
+    },
+    "pr": {
+     "m": "stone",
+     "c": "#b8b2a6",
+     "w": 0.5
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "309 E Green St",
+   "x0": -505.9,
+   "x1": -487.6,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 4.6,
+   "z": -34.5,
+   "front": {
+    "bd": [
+     0,
+     0
+    ],
+    "pat": "D p g3 p g3 p g3 p g2",
+    "fa": {
+     "c": "#2d2f31",
+     "h": 0.9
+    },
+    "pr": {
+     "m": "stone",
+     "c": "#b8b2a6",
+     "w": 0.5
+    },
+    "tr": 2.75,
+    "set": 0.35,
+    "rd": 0.6
+   }
+  },
+  {
+   "side": "NW",
+   "address": "401 E Green St",
+   "x0": -425,
+   "x1": -415,
+   "name": "MOVOC China Malatang",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11",
+   "date": "2026-08",
+   "note": "on the cut corner towards Fourth",
+   "z": -29.2,
+   "front": {
+    "pat": "g2 D g3",
+    "fa": {
+     "c": "#a3261f",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f7e3b0",
+     "T": "c|MOVOC Malatang"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.85,
+     "c": "#a3261f",
+     "i": "#f7e3b0",
+     "T": "c|MOVOC/Malatang"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "S",
+   "address": "401 E Green St",
+   "x0": -413.9,
+   "x1": -405.7,
+   "name": "Yummy Future Matcha House",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11; sign seen August 2026 (youtube VigzKeJA3EQ, 11:41)",
+   "date": "2026-08",
+   "front": {
+    "pat": "g3 d g1",
+    "fa": {
+     "c": "#6d8296",
+     "h": 1
+    },
+    "pr": {
+     "c": "#d6d8d8"
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f4f0e0",
+     "T": "Yummy Future"
+    },
+    "aw": {
+     "t": "round",
+     "c": "#7d92a6",
+     "d": 1.1
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.15,
+     "c": "#6d8296",
+     "T": "Matcha/House"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "403 E Green St",
+   "x0": -405.5,
+   "x1": -397.9,
+   "name": "Sakanaya",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11",
+   "date": "2026-08",
+   "T": 3.8,
+   "front": {
+    "pat": "g2 d g2",
+    "fr": "#3b2a20",
+    "aw": {
+     "t": "slope",
+     "c": "#232021",
+     "d": 1
+    },
+    "bs": {
+     "h": 0.7,
+     "m": "wood",
+     "c": "#5b3b26"
+    },
+    "pr": {
+     "m": "wood",
+     "c": "#4b2f1e",
+     "w": 0.3
+    },
+    "fa": {
+     "c": "#9a5a34",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f2e4c8",
+     "h": 0.5,
+     "T": "s|Sakanaya"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.34,
+     "c": "#efe6d2",
+     "i": "#2a1c14",
+     "T": "s|Sakanaya"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "403 1/2 E Green St",
+   "x0": -397.7,
+   "x1": -390.6,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Sticky Rice: on the 2025 visitor map, not on the July 2026 one; its order page takes no orders",
+   "T": 3.8,
+   "front": {
+    "pat": "g2 d g1",
+    "fa": {
+     "c": "#5a4638",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "405 E Green St",
+   "x0": -390.6,
+   "x1": -383.4,
+   "name": null,
+   "kind": "empty",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "T": 3.8,
+   "front": {
+    "pat": "d g3",
+    "fa": {
+     "c": "#3f4a52",
+     "h": 0.9
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "407 E Green St",
+   "x0": -383.2,
+   "x1": -357.2,
+   "name": "Walgreens",
+   "kind": "convenience",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-11; sign seen August 2026 (youtube VigzKeJA3EQ, 11:34)",
+   "date": "2026-08",
+   "T": 5.2,
+   "front": {
+    "pat": "w2 D w8",
+    "fr": "#8d8f90",
+    "bs": {
+     "h": 0.5,
+     "m": "brick",
+     "c": "#a8896a"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#a8896a",
+     "w": 1
+    },
+    "fa": {
+     "c": "#e2d8bf",
+     "h": 1.4
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#a32a28",
+     "h": 0.8,
+     "T": "s|Walgreens"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.05,
+     "c": "#e6e0d2",
+     "i": "#a32a28",
+     "w": 1.3,
+     "T": "s|Walgreens"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "411 E Green St",
+   "x0": -340,
+   "x1": -321.4,
+   "name": "Raising Cane's",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-10-17; sign seen August 2026 (youtube VigzKeJA3EQ, 11:28); Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-12",
+   "T": 4.6,
+   "front": {
+    "pat": "g3 D g4",
+    "bs": {
+     "h": 0.6,
+     "m": "stone",
+     "c": "#ddd3bd"
+    },
+    "pr": {
+     "m": "stone",
+     "c": "#ddd3bd",
+     "w": 0.7
+    },
+    "fa": {
+     "c": "#2a2523",
+     "h": 1.1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f2ebdc",
+     "h": 0.6,
+     "T": "h|Raising Cane's"
+    },
+    "rail": {
+     "d": 2
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.06,
+     "c": "#2a2523",
+     "T": "h|Raising/Cane's"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "501 E Green St",
+   "x0": -300.6,
+   "x1": -293,
+   "name": "Potbelly",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-28; sign seen August 2026 (youtube VigzKeJA3EQ, 11:27); corner seen in street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only",
+   "date": "2026-08",
+   "front": {
+    "pat": "g2 D g2",
+    "fr": "#221a15",
+    "bs": {
+     "h": 0.6,
+     "m": "wood",
+     "c": "#3a2920"
+    },
+    "pr": {
+     "m": "wood",
+     "c": "#33241b",
+     "w": 0.45
+    },
+    "fa": {
+     "m": "wood",
+     "c": "#33241b",
+     "h": 1.1
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#241a15",
+     "c": "#e0a53c",
+     "h": 0.5,
+     "T": "s|Potbelly"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.92,
+     "c": "#33241b",
+     "i": "#e0a53c",
+     "T": "s|Potbelly"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "501 E Green St",
+   "x0": -293,
+   "x1": -290.3,
+   "name": null,
+   "kind": "bank",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "cash machine door with a small blue awning (Chase in the 2024 video)",
+   "front": {
+    "pat": "d",
+    "pr": {
+     "m": "brick",
+     "c": "#6b4a3a",
+     "w": 0.3
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#2f4f86",
+     "d": 0.8
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#6b4a3a",
+     "h": 1
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "503 E Green St",
+   "x0": -290.1,
+   "x1": -278.9,
+   "name": "Forage Kitchen",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026; sign seen August 2026 (youtube VigzKeJA3EQ, 11:25)",
+   "date": "2026-07",
+   "front": {
+    "po": 0,
+    "pat": "D f6",
+    "fr": "#1b1b1c",
+    "bs": {
+     "h": 0.4,
+     "m": "brick",
+     "c": "#6b4a3a"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#6b4a3a",
+     "w": 0.5
+    },
+    "fa": {
+     "m": "brick",
+     "c": "#6b4a3a",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#efeadd",
+     "h": 0.52
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.1,
+     "c": "#e8e3d5",
+     "T": "Forage/Kitchen"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "505 E Green St",
+   "x0": -276.8,
+   "x1": -258.6,
+   "name": "Police",
+   "kind": "office",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08 (campus police substation); dark blue Illinois blade sign, street drive of August 2026 (youtube VigzKeJA3EQ)",
+   "date": "2026-08",
+   "T": 3.9,
+   "front": {
+    "pat": "g3 D g2 p g2",
+    "bd": [
+     0.55,
+     2
+    ],
+    "pr": {
+     "m": "stone",
+     "c": "#a5a49e",
+     "w": 0.7
+    },
+    "bs": {
+     "h": 0.9,
+     "m": "stone",
+     "c": "#a5a49e"
+    },
+    "fa": {
+     "c": "#cfc8b9",
+     "h": 0.85
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#22314d",
+     "T": "Illinois Public Safety"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.1,
+     "c": "#22314d",
+     "T": "Illinois"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "505 E Green St",
+   "x0": -256.7,
+   "x1": -251.2,
+   "name": "Moge Tee",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026",
+   "date": "2026-07",
+   "T": 3.9,
+   "z": -31.8,
+   "front": {
+    "pat": "g2 d",
+    "fa": {
+     "c": "#efe9db",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#7a3a2b"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.15,
+     "c": "#efe9db",
+     "T": "Moge/Tee"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "505 E Green St",
+   "x0": -251.2,
+   "x1": -245.4,
+   "name": "Signature Grill",
+   "kind": "restaurant",
+   "confidence": "medium",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026; red awning seen, street drive of August 2026 (youtube VigzKeJA3EQ)",
+   "date": "2026-07",
+   "T": 3.9,
+   "z": -31.8,
+   "front": {
+    "pat": "d g2",
+    "fa": {
+     "c": "#26201d",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e9c274",
+     "T": "s|Signature Grill"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#8a2a22",
+     "d": 1.1
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.85,
+     "c": "#26201d",
+     "i": "#e9c274",
+     "T": "s|Signature/Grill"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "507 E Green St",
+   "x0": -241.1,
+   "x1": -228.7,
+   "name": null,
+   "kind": "office",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "dark glass front without a sign; Graduate College offices in OpenStreetMap",
+   "T": 4.4,
+   "front": {
+    "pat": "g3 D g4",
+    "fr": "#1b1b1c",
+    "bd": [
+     0.35,
+     1
+    ],
+    "pr": {
+     "c": "#2a2c2f",
+     "w": 0.4
+    },
+    "fa": {
+     "c": "#2a2c2f",
+     "h": 0.8
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "507 E Green St",
+   "x0": -228.7,
+   "x1": -221.7,
+   "name": "Skyline West",
+   "kind": "office",
+   "confidence": "high",
+   "source": "youtube VigzKeJA3EQ, August 2026, 11:17; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only",
+   "date": "2026-08",
+   "note": "covered drive",
+   "T": 4.4,
+   "front": {
+    "pat": "g1 D g1",
+    "rd": 1,
+    "pr": {
+     "m": "brick",
+     "c": "#9a5a44",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#22314d",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#eae6dc"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "509 E Green St",
+   "x0": -213,
+   "x1": -201.1,
+   "name": "Cotti Coffee",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-07; sign seen August 2026 (youtube VigzKeJA3EQ, 11:14)",
+   "date": "2026-08",
+   "T": 4.6,
+   "front": {
+    "pat": "g3 D g2",
+    "fr": "#1b1b1c",
+    "pr": {
+     "m": "stone",
+     "c": "#97989a",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#1a1a1b",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f4efe6",
+     "T": "h|Cotti Coffee"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.9,
+     "c": "#1a1a1b",
+     "T": "h|Cotti/Coffee"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "509 E Green St",
+   "x0": -221.5,
+   "x1": -217.2,
+   "name": "Smoke Station",
+   "kind": "retail",
+   "confidence": "medium",
+   "source": "Overture places (no date); street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only; same purple window lights in August 2026",
+   "date": "2026-08",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 d",
+    "fr": "#6f4fa0",
+    "pr": {
+     "m": "stone",
+     "c": "#97989a",
+     "w": 0.4
+    },
+    "fa": {
+     "c": "#22222a",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#c9d2ea",
+     "h": 0.34,
+     "T": "h|Smoke Station"
+    },
+    "po": 3
+   }
+  },
+  {
+   "side": "S",
+   "address": "509 E Green St",
+   "x0": -217.2,
+   "x1": -213,
+   "name": "Hometown Pantry",
+   "kind": "convenience",
+   "confidence": "high",
+   "source": "Overture places (Meta record 2026-11-02); street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only; round red blade sign in August 2026",
+   "date": "2026-11",
+   "T": 4.6,
+   "front": {
+    "pat": "d g2",
+    "fr": "#1b1b1c",
+    "pr": {
+     "m": "stone",
+     "c": "#97989a",
+     "w": 0.4
+    },
+    "fa": {
+     "c": "#6e7174",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "box",
+     "c": "#8a3a1c",
+     "h": 0.34
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.85,
+     "c": "#8e2b22",
+     "T": "Hometown/Pantry"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "519 E Green St",
+   "x0": -200.8,
+   "x1": -194.6,
+   "name": "Skyline Tower",
+   "kind": "office",
+   "confidence": "high",
+   "source": "youtube VigzKeJA3EQ, August 2026, 11:14 (last word read); OpenStreetMap",
+   "date": "2026-08",
+   "note": "entrance of the tower",
+   "T": 4.6,
+   "front": {
+    "pat": "g1 D g1",
+    "rd": 0.9,
+    "fr": "#1b1b1c",
+    "pr": {
+     "m": "stone",
+     "c": "#97989a",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#6e7174",
+     "h": 1
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#22314d",
+     "c": "#ece8df",
+     "h": 0.4
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "519 E Green St",
+   "x0": -194.6,
+   "x1": -181.4,
+   "name": "Gameday Spirit",
+   "kind": "clothing",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-06; sign seen August 2026 (youtube VigzKeJA3EQ, 11:10)",
+   "date": "2026-08",
+   "T": 4.6,
+   "front": {
+    "pat": "g3 D g3",
+    "fr": "#c9cccd",
+    "pr": {
+     "m": "stone",
+     "c": "#97989a",
+     "w": 0.6
+    },
+    "fa": {
+     "c": "#c3c6c8",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#1c222e",
+     "h": 0.6,
+     "T": "h|Gameday Spirit"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.06,
+     "c": "#b9562a",
+     "i": "#f5f1e6",
+     "T": "h|Gameday/Spirit"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "601 E Green St",
+   "x0": -160.3,
+   "x1": -153.8,
+   "name": "Jimmy John's",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 11:08)",
+   "date": "2026-06",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 D g1",
+    "fr": "#141415",
+    "pr": {
+     "m": "dark",
+     "c": "#2b2a2b",
+     "w": 0.7
+    },
+    "bs": {
+     "h": 0.6,
+     "m": "dark",
+     "c": "#2b2a2b"
+    },
+    "fa": {
+     "m": "dark",
+     "c": "#2b2a2b",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f1eee6",
+     "T": "h|Jimmy John's"
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#161617",
+     "d": 1.3,
+     "y": 3.3
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.15,
+     "c": "#161617",
+     "T": "h|Jimmy/John's"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "603 E Green St",
+   "x0": -153.8,
+   "x1": -140,
+   "name": "Target",
+   "kind": "retail",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 11:06)",
+   "date": "2026-06",
+   "T": 4.6,
+   "front": {
+    "pat": "g4 D g2",
+    "fr": "#141415",
+    "pr": {
+     "m": "dark",
+     "c": "#2b2a2b",
+     "w": 0.7
+    },
+    "bs": {
+     "h": 0.3,
+     "c": "#1c1c1d"
+    },
+    "fa": {
+     "c": "#1f1f20",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e9e6df",
+     "h": 0.6,
+     "T": "h|Target"
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#161617",
+     "d": 1.3,
+     "y": 3.3
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.08,
+     "c": "#8f2320",
+     "i": "#f4f0ea",
+     "T": "h|Target"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "607 E Green St",
+   "x0": -139.8,
+   "x1": -133.4,
+   "name": "Dunkin'",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 11:06); Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-12",
+   "front": {
+    "pat": "g2 D g1",
+    "fa": {
+     "c": "#efe8da",
+     "h": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#b8552a",
+     "h": 0.55,
+     "T": "h|Dunkin'"
+    },
+    "bs": {
+     "h": 0.4,
+     "c": "#5a4a40"
+    },
+    "pr": {
+     "c": "#5a4a40",
+     "w": 0.3
+    },
+    "aw": {
+     "t": "flat",
+     "c": "#a9582f",
+     "d": 1.1,
+     "y": 3
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.14,
+     "c": "#efe8da",
+     "i": "#b8552a",
+     "T": "h|Dunkin'"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "609 E Green St",
+   "x0": -133.4,
+   "x1": -126.4,
+   "name": "Yummy Future",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; sign seen August 2026 (youtube VigzKeJA3EQ, 11:04)",
+   "date": "2026-08",
+   "front": {
+    "pat": "g3 d",
+    "fa": {
+     "c": "#e9ecef",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#24456e"
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#2f5f9a",
+     "d": 1.4
+    },
+    "pr": {
+     "c": "#e3e5e6",
+     "w": 0.3
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.1,
+     "c": "#2f5f9a",
+     "T": "Yummy/Future"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "611 E Green St",
+   "x0": -126.2,
+   "x1": -119.9,
+   "name": "YGF Malatang",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026; sign seen August 2026 (youtube VigzKeJA3EQ, 11:04), partly read",
+   "date": "2026-07",
+   "T": 3.9,
+   "front": {
+    "pat": "g2 d g1",
+    "fa": {
+     "c": "#c3a982",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#321a10",
+     "T": "h|YGF Malatang"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#8b5a47",
+     "w": 0.4
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.12,
+     "c": "#c3a982",
+     "i": "#321a10",
+     "T": "h|YGF/Malatang"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "S",
+   "address": "611 E Green St Unit B",
+   "x0": -119.9,
+   "x1": -113.6,
+   "name": "Thai Fusion",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 11:02)",
+   "date": "2026-07",
+   "T": 3.9,
+   "front": {
+    "pat": "d g3",
+    "fa": {
+     "c": "#1d1c1d",
+     "h": 0.9
+    },
+    "aw": {
+     "t": "round",
+     "c": "#1d1c1d",
+     "d": 1
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ece8df",
+     "T": "s|Thai Fusion"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#8b5a47",
+     "w": 0.4
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.88,
+     "c": "#1d1c1d",
+     "i": "#ece8df",
+     "T": "s|Thai/Fusion"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "617 E Green St",
+   "x0": -113.4,
+   "x1": -106.7,
+   "name": "Kajiken",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; sign seen August 2026 (youtube VigzKeJA3EQ, 11:01); three names on one fascia: Kyo Matcha, Kajiken, Teamo",
+   "date": "2026-08",
+   "T": 3.8,
+   "front": {
+    "pat": "d g3",
+    "fr": "#141415",
+    "fa": {
+     "m": "wood",
+     "c": "#2c211b",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f1ead9",
+     "h": 0.4,
+     "T": "Kyo Matcha  Kajiken  Teamo"
+    },
+    "pr": {
+     "m": "wood",
+     "c": "#2c211b",
+     "w": 0.35
+    },
+    "bs": {
+     "h": 0.7,
+     "m": "wood",
+     "c": "#2c211b"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.08,
+     "c": "#eee6d6",
+     "i": "#22150f",
+     "T": "h|Kajiken"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "619 E Green St",
+   "x0": -106.7,
+   "x1": -100,
+   "name": "Cracked",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-06-05; sign seen August 2026 (youtube VigzKeJA3EQ, 11:00)",
+   "date": "2026-07",
+   "T": 3.8,
+   "front": {
+    "pat": "g3 d",
+    "fr": "#c9a02c",
+    "fa": {
+     "c": "#b89a72",
+     "h": 0.9
+    },
+    "bs": {
+     "c": "#b89a72"
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f2eee4",
+     "h": 0.6,
+     "T": "h|Cracked"
+    },
+    "pr": {
+     "c": "#b89a72",
+     "w": 0.35
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.15,
+     "c": "#e3b53f",
+     "i": "#201c18",
+     "T": "h|Cracked"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "621 E Green St",
+   "x0": -99.8,
+   "x1": -93.3,
+   "name": "Susuru Ramen",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; sign seen August 2026 (youtube VigzKeJA3EQ, 10:58)",
+   "date": "2026-08",
+   "T": 4,
+   "front": {
+    "pat": "g2 d",
+    "fr": "#3b2a20",
+    "fa": {
+     "c": "#3a3330",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#ebe7dd",
+     "c": "#1b1a19",
+     "h": 0.5,
+     "T": "c|Susuru Ramen"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#7a5142",
+     "w": 0.45
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.1,
+     "c": "#9c2f27",
+     "i": "#f6ead2",
+     "T": "c|Susuru Ramen"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "S",
+   "address": "623 E Green St",
+   "x0": -93.3,
+   "x1": -86.8,
+   "name": "Mid Summer Lounge",
+   "kind": "bar",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02",
+   "date": "2026-08",
+   "T": 4,
+   "front": {
+    "pat": "d g2",
+    "fa": {
+     "c": "#1f3a3a",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ecd9a6",
+     "T": "s|Mid Summer Lounge"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#7a5142",
+     "w": 0.45
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#19191a",
+     "d": 1
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.85,
+     "c": "#1f3a3a",
+     "i": "#ecd9a6",
+     "T": "s|Mid Summer/Lounge"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "625 E Green St",
+   "x0": -86.6,
+   "x1": -80.2,
+   "name": "Teamoji",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026; sign seen August 2026 (youtube VigzKeJA3EQ, 10:55)",
+   "date": "2026-07",
+   "T": 3.9,
+   "front": {
+    "pat": "g2 d",
+    "fa": {
+     "c": "#e9e4da",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#8a5530",
+     "h": 0.52,
+     "T": "h|Teamoji"
+    },
+    "pr": {
+     "c": "#d8d2c6",
+     "w": 0.35
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#ddd6c4",
+     "d": 1
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.12,
+     "c": "#c98a4a",
+     "i": "#2a1a10",
+     "T": "h|Teamoji"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "627 E Green St",
+   "x0": -80.2,
+   "x1": -73.8,
+   "name": "Shawarma Joint",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; sign seen August 2026 (youtube VigzKeJA3EQ, 10:55)",
+   "date": "2026-08",
+   "T": 3.9,
+   "front": {
+    "pat": "d g2",
+    "fa": {
+     "c": "#232323",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "box",
+     "bg": "#ebe8df",
+     "c": "#1f1e1c",
+     "h": 0.42,
+     "T": "c|Shawarma Joint"
+    },
+    "pr": {
+     "c": "#232323",
+     "w": 0.35
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.88,
+     "c": "#232323",
+     "i": "#f3e4bb",
+     "T": "c|Shawarma/Joint"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "629 E Green St",
+   "x0": -73.8,
+   "x1": -67.2,
+   "name": "Mia Za's",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 10:54)",
+   "date": "2026-12",
+   "T": 3.9,
+   "front": {
+    "pat": "f3 d",
+    "fa": {
+     "c": "#1d1c1c",
+     "h": 0.9
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#e4c16a",
+     "h": 0.55,
+     "T": "s|Mia Za's"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#8b5b48",
+     "w": 0.4
+    },
+    "aw": {
+     "t": "slope",
+     "c": "#1d1c1c",
+     "d": 1
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.12,
+     "c": "#1d1c1c",
+     "i": "#e4c16a",
+     "T": "s|Mia Za's"
+    }
+   }
+  },
+  {
+   "side": "S",
+   "address": "631 E Green St",
+   "x0": -67,
+   "x1": -54,
+   "name": "CampusTown Urgent Care",
+   "kind": "clinic",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-06; sign seen August 2026 (youtube VigzKeJA3EQ, 10:50)",
+   "date": "2026-08",
+   "T": 4.6,
+   "front": {
+    "pat": "g2 p D p g2",
+    "rd": 0.5,
+    "fr": "#2a2c2e",
+    "pr": {
+     "m": "stone",
+     "c": "#b0a897",
+     "w": 0.9,
+     "n": 0.12
+    },
+    "bs": {
+     "h": 0.9,
+     "m": "stone",
+     "c": "#b0a897"
+    },
+    "fa": {
+     "m": "stone",
+     "c": "#b0a897",
+     "h": 0.95,
+     "cap": "#c9c6bc"
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#8a2824",
+     "h": 0.45,
+     "T": "s|CampusTown Urgent Care"
+    },
+    "bl": {
+     "t": "tall",
+     "at": 0.08,
+     "c": "#8a2824",
+     "T": "Walk in"
+    }
+   }
+  },
+  {
+   "side": "W",
+   "address": "627 S Wright St",
+   "x0": -71.4,
+   "x1": -60.1,
+   "name": "Panda Express",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "Overture places 2026-12-16 (open; Meta record 2026-12-07); sign seen August 2026 (youtube VigzKeJA3EQ, 10:50)",
+   "date": "2026-12",
+   "T": 4.4,
+   "z": -55.3,
+   "front": {
+    "pat": "g3 D g1",
+    "pr": {
+     "c": "#a5806a",
+     "w": 0.5
+    },
+    "fa": {
+     "c": "#7a4131",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#f0dcc0",
+     "T": "s|Panda Express"
+    },
+    "me": 1
+   }
+  },
+  {
+   "side": "W",
+   "address": "621 S Wright St",
+   "x0": -79,
+   "x1": -71.4,
+   "name": "Digiso",
+   "kind": "retail",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-10-17; sign seen August 2026 (youtube VigzKeJA3EQ, 10:50)",
+   "date": "2026-10",
+   "note": "shop in the basement; OpenStreetMap gives 621, the owner page 627",
+   "T": 4.4,
+   "z": -55.3,
+   "front": {
+    "pat": "g2 d",
+    "pr": {
+     "c": "#a5806a",
+     "w": 0.5
+    },
+    "fr": "#c0608a",
+    "fa": {
+     "c": "#ece6e2",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#b8447a",
+     "h": 0.5,
+     "T": "h|Digiso"
+    }
+   }
+  },
+  {
+   "side": "W",
+   "address": "631 E Green St",
+   "x0": -39.9,
+   "x1": -21.6,
+   "name": null,
+   "kind": "clinic",
+   "confidence": "",
+   "source": "",
+   "date": "",
+   "note": "Wright side of the clinic",
+   "T": 4.6,
+   "z": -54,
+   "front": {
+    "pat": "g3 p g3 p g3 p g2",
+    "bd": [
+     0.6,
+     1
+    ],
+    "fr": "#2a2c2e",
+    "pr": {
+     "m": "stone",
+     "c": "#b0a897",
+     "w": 0.7
+    },
+    "bs": {
+     "h": 0.9,
+     "m": "stone",
+     "c": "#b0a897"
+    },
+    "fa": {
+     "m": "stone",
+     "c": "#b0a897",
+     "h": 0.95
+    }
+   }
+  },
+  {
+   "side": "W",
+   "address": "709 S Wright St",
+   "x0": -21.2,
+   "x1": -10.3,
+   "name": "Cocomero",
+   "kind": "cafe",
+   "confidence": "high",
+   "source": "Experience CU illustrated map, July 2026 (experiencecu.org); OpenStreetMap, live 2026-12-23, element last checked or edited 2026-08-02; Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-12",
+   "T": 4.2,
+   "z": -54.1,
+   "front": {
+    "pat": "g2 D g2",
+    "fa": {
+     "c": "#e8e3d6",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#a8385a",
+     "T": "h|Cocomero"
+    },
+    "bl": {
+     "t": "round",
+     "at": 0.1,
+     "c": "#e8e3d6",
+     "i": "#a8385a",
+     "T": "h|Cocomero"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#8b5b48",
+     "w": 0.5
+    }
+   }
+  },
+  {
+   "side": "W",
+   "address": "711 S Wright St",
+   "x0": -10.1,
+   "x1": -2.5,
+   "name": "Qdoba",
+   "kind": "restaurant",
+   "confidence": "high",
+   "source": "OpenStreetMap, live 2026-12-23, element last checked or edited 2026-07-04; Overture places 2026-12-16 (open; Meta record 2026-12-07)",
+   "date": "2026-12",
+   "T": 4.2,
+   "z": -54,
+   "front": {
+    "pat": "d g3",
+    "fa": {
+     "c": "#2b2624",
+     "h": 0.95
+    },
+    "sg": {
+     "t": "raise",
+     "c": "#ece3d2",
+     "T": "h|Qdoba"
+    },
+    "bl": {
+     "t": "rect",
+     "at": 0.88,
+     "c": "#7b2c24",
+     "T": "h|Qdoba"
+    },
+    "pr": {
+     "m": "brick",
+     "c": "#7d5748",
+     "w": 0.5
+    }
+   }
+  }
+ ],
+ "buildings": [
+  {
+   "at": [
+    -912,
+    -60
+   ],
+   "name": "60 E Green",
+   "ground_floor": 4.4,
+   "bands": [
+    {
+     "rows": 3,
+     "cls": 2,
+     "st": 0,
+     "c": "#6d4436",
+     "win": 3,
+     "bay": 3.4,
+     "trim": 3,
+     "bal": 3,
+     "to": 14.4
+    },
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 4,
+     "c": "#8e9193",
+     "win": 3,
+     "bay": 3.4,
+     "trim": 3
+    }
+   ],
+   "source": "Five storeys with shops below: News-Gazette, 2026. Materials not found: chosen by kind"
+  },
+  {
+   "at": [
+    -856,
+    -60
+   ],
+   "name": "102 (NuEra)",
+   "ground_floor": 5,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#a89878",
+     "win": 6
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: tan stone walls"
+  },
+  {
+   "at": [
+    -842,
+    -60
+   ],
+   "name": "KAMS",
+   "ground_floor": 4,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 4,
+     "c": "#1f1f21",
+     "win": 1,
+     "bay": 3.6,
+     "trim": 3
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: black steel frame two floors high, band of dark windows"
+  },
+  {
+   "at": [
+    -822,
+    -58
+   ],
+   "name": "Papa Johns",
+   "ground_floor": 4,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 6,
+     "c": "#ddd3bc",
+     "win": 6
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: one floor, cream render, grey base"
+  },
+  {
+   "at": [
+    -776,
+    -62
+   ],
+   "name": "112 E Green",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 0,
+     "c": "#9c5a3c",
+     "win": 3,
+     "bay": 3.8,
+     "trim": 2,
+     "co": "#d3cab6",
+     "chk": [
+      "#2f5f9a",
+      "#c9692f",
+      "#d6b13f",
+      "#c77a92",
+      "#6a4f8a"
+     ],
+     "chr": [
+      0.35,
+      0.68
+     ],
+     "to": 11.2
+    },
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 4,
+     "c": "#cfc8b4",
+     "win": 3,
+     "bay": 3.8,
+     "co": "#d3cab6"
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: floors 1 to 3 orange-red brick with pale stone bands and a mural in the middle, floors 4 and 5 cream metal (set back in reality)"
+  },
+  {
+   "at": [
+    -708,
+    -62
+   ],
+   "name": "Park Place Tower",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 7,
+     "cls": 2,
+     "st": 0,
+     "c": "#a5644a",
+     "win": 3,
+     "bay": 3.7,
+     "trim": 2,
+     "bal": 2,
+     "balc": "#3f8f8c",
+     "to": 25.6
+    },
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#a5644a",
+     "win": 3,
+     "bay": 3.7,
+     "trim": 2,
+     "co": "#6fa3a0"
+    }
+   ],
+   "source": "OpenStreetMap: building:material brick, levels 9; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: orange-brown brick, teal balconies, blue-green bands"
+  },
+  {
+   "at": [
+    -650,
+    -62
+   ],
+   "name": "The Rive",
+   "ground_floor": 4.3,
+   "bands": [
+    {
+     "rows": 5,
+     "cls": 2,
+     "st": 4,
+     "c": "#b9bcc0",
+     "win": 3,
+     "bay": 4,
+     "trim": 3,
+     "bal": 4,
+     "balc": "#2a2b2d",
+     "chk": [
+      "#2b6550",
+      "#4f8674",
+      "#4a805a",
+      "#d6d7d5",
+      "#54575c"
+     ]
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: six floors, black brick base, light grey siding with a checker of greens",
+   "ground": {
+    "st": 1,
+    "c": "#3a3a3e",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -576,
+    -66
+   ],
+   "name": "Station A Post Office",
+   "ground_floor": 3.7,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#8b4f3d",
+     "win": 6
+    }
+   ],
+   "source": "OpenStreetMap: brick, 1 level"
+  },
+  {
+   "at": [
+    -515,
+    -68
+   ],
+   "name": "306 E Green",
+   "ground_floor": 3.3,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 1,
+     "st": 1,
+     "c": "#4a352c",
+     "win": 3,
+     "bay": 3.2,
+     "bal": 1,
+     "balc": "#8a4a32"
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: three floors over parking, dark brown brick, full-width balconies with red-brown timber slats (the open parking level is not modelled)"
+  },
+  {
+   "at": [
+    -478,
+    -90
+   ],
+   "name": "HERE Champaign",
+   "ground_floor": 5,
+   "bands": [
+    {
+     "rows": 24,
+     "cls": 6,
+     "st": 5
+    }
+   ],
+   "source": "OpenStreetMap; glass tower on public photographs (building_looks.ts)"
+  },
+  {
+   "at": [
+    -418,
+    -66
+   ],
+   "name": "402 E Green",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#8c5a44",
+     "win": 6
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building",
+   "ground": {
+    "st": 0,
+    "c": "#8c5a44",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -400,
+    -66
+   ],
+   "name": "404 E Green",
+   "ground_floor": 4.1,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#b8ac98",
+     "win": 6
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  },
+  {
+   "at": [
+    -384,
+    -66
+   ],
+   "name": "406 E Green",
+   "ground_floor": 3.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#dcd8cd",
+     "win": 2,
+     "bay": 3
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): white-painted, two storeys, sloped off-white awnings"
+  },
+  {
+   "at": [
+    -364,
+    -68
+   ],
+   "name": "Burrito King",
+   "ground_floor": 4,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#6d4a3a",
+     "win": 3,
+     "bay": 4.3,
+     "trim": 1
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): painted brown brick, black oval sign"
+  },
+  {
+   "at": [
+    -338,
+    -68
+   ],
+   "name": "410 E Green",
+   "ground_floor": 3.9,
+   "bands": [
+    {
+     "rows": 3,
+     "cls": 2,
+     "st": 0,
+     "c": "#6e4238",
+     "win": 3,
+     "bay": 4.2,
+     "trim": 2,
+     "bal": 2,
+     "to": 15
+    },
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#6e4238",
+     "win": 3,
+     "bay": 4.2,
+     "co": "#cfc4ae"
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): dark red-brown brick, round black awnings, arched entrance"
+  },
+  {
+   "at": [
+    -294,
+    -66
+   ],
+   "name": "502 E Green",
+   "ground_floor": 3.9,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#7f4d3c",
+     "win": 6
+    }
+   ],
+   "source": "OpenStreetMap: brick, 1 level"
+  },
+  {
+   "at": [
+    -283,
+    -66
+   ],
+   "name": "504-506 E Green",
+   "ground_floor": 3.8,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#8a5644",
+     "win": 6
+    }
+   ],
+   "source": "OpenStreetMap: brick, 1 level"
+  },
+  {
+   "at": [
+    -276,
+    -68
+   ],
+   "name": "508 E Green",
+   "ground_floor": 3.8,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 0,
+     "c": "#a78766",
+     "win": 2,
+     "bay": 2.6,
+     "trim": 1
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): three storeys, tan brick"
+  },
+  {
+   "at": [
+    -260,
+    -68
+   ],
+   "name": "512 E Green",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 3,
+     "cls": 2,
+     "st": 0,
+     "c": "#7d5344",
+     "win": 3,
+     "bay": 3.8,
+     "trim": 2,
+     "to": 14.2
+    },
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 4,
+     "c": "#8f9294",
+     "win": 3,
+     "bay": 3.8,
+     "trim": 3,
+     "co": "#8f9294"
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: four storeys of brick with a grey metal top, west of Legends"
+  },
+  {
+   "at": [
+    -242,
+    -66
+   ],
+   "name": "Legends",
+   "ground_floor": 4.3,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#8f9192",
+     "win": 6
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: low, navy and orange striped awning, painted columns, railing"
+  },
+  {
+   "at": [
+    -216,
+    -64
+   ],
+   "name": "TownePlace Suites",
+   "ground_floor": 5.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#a8583f",
+     "win": 6,
+     "to": 6.9
+    },
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#a8583f",
+     "win": 5,
+     "bay": 3.7,
+     "trim": 2,
+     "co": "#d3c7ae",
+     "to": 10.6
+    },
+    {
+     "rows": 4,
+     "cls": 2,
+     "st": 0,
+     "c": "#a8583f",
+     "win": 3,
+     "bay": 3.7,
+     "trim": 2,
+     "co": "#d3c7ae"
+    }
+   ],
+   "source": "OpenStreetMap: brick, 6 levels; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: orange-red brick, cream bands, arched windows on the second floor",
+   "ground": {
+    "st": 0,
+    "c": "#7a4335",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -190,
+    -72
+   ],
+   "name": "528 E Green",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#84503f",
+     "win": 5,
+     "bay": 4.6,
+     "trim": 2,
+     "to": 8.2
+    },
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#84503f",
+     "win": 3,
+     "bay": 4.6,
+     "trim": 2
+    }
+   ],
+   "source": "OpenStreetMap: brick; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: arched windows",
+   "ground": {
+    "st": 0,
+    "c": "#84503f",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -146,
+    -80
+   ],
+   "name": "604-608 E Green",
+   "ground_floor": 4.4,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#6e4a3c",
+     "win": 5,
+     "bay": 3.6,
+     "trim": 1,
+     "co": "#d6cbb6"
+    }
+   ],
+   "source": "Wikimedia Commons, see src/workers/building_looks.ts; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: arched windows, white stone trim",
+   "ground": {
+    "st": 0,
+    "c": "#6e4a3c",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -100,
+    -80
+   ],
+   "name": "Green Street Towers",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#8a5a48",
+     "win": 4,
+     "bay": 4.2,
+     "trim": 2,
+     "co": "#cdbfa6",
+     "to": 8.2
+    },
+    {
+     "rows": 6,
+     "cls": 2,
+     "st": 4,
+     "c": "#c9bda9",
+     "win": 3,
+     "bay": 3.6,
+     "trim": 1,
+     "co": "#cdbfa6"
+    }
+   ],
+   "source": "Wikimedia Commons, see src/workers/building_looks.ts; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: cream tower on a brick and stone base two storeys high"
+  },
+  {
+   "at": [
+    -64,
+    -80
+   ],
+   "name": "Green and Wright, north-west",
+   "ground_floor": 4.4,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 6,
+     "c": "#b08a6c",
+     "win": 4,
+     "bay": 5,
+     "trim": 4,
+     "co": "#7a4131"
+    }
+   ],
+   "source": "Wikimedia Commons, see src/workers/building_looks.ts; street drive of August 2026 (youtube VigzKeJA3EQ): tan and red-brown horizontal stripes",
+   "ground": {
+    "st": 6,
+    "c": "#a5806a",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -985,
+    -25
+   ],
+   "name": "51-55 E Green",
+   "ground_floor": 4.1,
+   "bands": [
+    {
+     "rows": 3,
+     "cls": 2,
+     "st": 0,
+     "c": "#8a5b49",
+     "win": 3,
+     "bay": 3.6,
+     "trim": 2,
+     "bal": 3
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  },
+  {
+   "at": [
+    -850,
+    -25
+   ],
+   "name": "101-103 E Green",
+   "ground_floor": 3.6,
+   "bands": [
+    {
+     "rows": 3,
+     "cls": 1,
+     "st": 1,
+     "c": "#5a4034",
+     "win": 3,
+     "bay": 3.8,
+     "trim": 2,
+     "bal": 2
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: dark brown brick flats with balconies, no shops",
+   "ground": {
+    "st": 1,
+    "c": "#5a4034",
+    "win": 3,
+    "bay": 3.8
+   }
+  },
+  {
+   "at": [
+    -616,
+    -15
+   ],
+   "name": "The Red Lion",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#dcd8cd",
+     "win": 6
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: low, white-painted, dark timber canopy"
+  },
+  {
+   "at": [
+    -576,
+    -10
+   ],
+   "name": "301 E Green",
+   "ground_floor": 4.4,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#8b8d8f",
+     "win": 6
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: a low grey shop behind a parking lot"
+  },
+  {
+   "at": [
+    -557,
+    -25
+   ],
+   "name": "303 E Green",
+   "ground_floor": 3.4,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 1,
+     "st": 7,
+     "c": "#a89f8e",
+     "win": 3,
+     "bay": 3.4
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: three to four floors of grey-tan split block"
+  },
+  {
+   "at": [
+    -507,
+    -20
+   ],
+   "name": "309 E Green",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 2,
+     "c": "#b8b2a6",
+     "win": 4,
+     "bay": 4.2,
+     "trim": 3,
+     "to": 11.5
+    },
+    {
+     "rows": 21,
+     "cls": 6,
+     "st": 5
+    }
+   ],
+   "source": "OpenStreetMap: 24 levels"
+  },
+  {
+   "at": [
+    -410,
+    -30
+   ],
+   "name": "401 E Green",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#a59c8c",
+     "win": 6
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): the shop beside the car park"
+  },
+  {
+   "at": [
+    -402,
+    -30
+   ],
+   "name": "403 E Green",
+   "ground_floor": 3.8,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#9a5f42",
+     "win": 2,
+     "bay": 2.6
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): orange-brown front with a dark awning"
+  },
+  {
+   "at": [
+    -390,
+    -30
+   ],
+   "name": "403 1/2 - 405 E Green",
+   "ground_floor": 3.8,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 6,
+     "c": "#a39c8e",
+     "win": 3,
+     "bay": 3.5
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): two storeys, grey-tan"
+  },
+  {
+   "at": [
+    -370,
+    -25
+   ],
+   "name": "Walgreens",
+   "ground_floor": 5.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#a8896a",
+     "win": 6
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): one storey, tan brick, cream upper band"
+  },
+  {
+   "at": [
+    -331,
+    -30
+   ],
+   "name": "Raising Cane's",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 2,
+     "c": "#ddd3bd",
+     "win": 6
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): cream block with a dark panel"
+  },
+  {
+   "at": [
+    -295,
+    -30
+   ],
+   "name": "501 E Green",
+   "ground_floor": 4.3,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#6b4a3a",
+     "win": 6
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: brown brick with a dark timber and glass shop front with a lit wall sign",
+   "ground": {
+    "st": 0,
+    "c": "#6b4a3a",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -284,
+    -30
+   ],
+   "name": "503 E Green",
+   "ground_floor": 4.3,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#6b4a3a",
+     "win": 6
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): one storey, brown brick"
+  },
+  {
+   "at": [
+    -265,
+    -28
+   ],
+   "name": "505 E Green",
+   "ground_floor": 3.9,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 2,
+     "c": "#cdc4ae",
+     "win": 2,
+     "bay": 7.5
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): large blank cream concrete panels over red brick, raised terrace (terrace and the brick and white part of Moge Tee not modelled)"
+  },
+  {
+   "at": [
+    -232,
+    -30
+   ],
+   "name": "507 E Green",
+   "ground_floor": 4.4,
+   "bands": [
+    {
+     "rows": 4,
+     "cls": 2,
+     "st": 0,
+     "c": "#9a5a44",
+     "win": 3,
+     "bay": 3.6,
+     "trim": 2,
+     "to": 20
+    },
+    {
+     "rows": 4,
+     "cls": 2,
+     "st": 6,
+     "c": "#c2ad8c",
+     "win": 3,
+     "bay": 3.6
+    }
+   ],
+   "source": "street drive of August 2026 (youtube VigzKeJA3EQ): tan and red brick"
+  },
+  {
+   "at": [
+    -211,
+    -30
+   ],
+   "name": "Skyline Tower",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 13,
+     "cls": 6,
+     "st": 5
+    }
+   ],
+   "source": "msa-ps.com, glass over a concrete frame; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: blue glass tower with a grey shop base",
+   "ground": {
+    "st": 4,
+    "c": "#97989a",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -191,
+    -30
+   ],
+   "name": "Skyline Tower, east part",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 13,
+     "cls": 6,
+     "st": 5
+    }
+   ],
+   "source": "as above"
+  },
+  {
+   "at": [
+    -150,
+    -32
+   ],
+   "name": "The Dean, podium",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 1,
+     "c": "#2b2a2b",
+     "win": 4,
+     "bay": 4,
+     "trim": 3,
+     "to": 9
+    },
+    {
+     "rows": 14,
+     "cls": 6,
+     "st": 4,
+     "c": "#707377",
+     "chk": [
+      "#6e5b4e",
+      "#787b7f",
+      "#686b6f"
+     ],
+     "bay": 3.8,
+     "win": 3
+    }
+   ],
+   "source": "OpenStreetMap: podium black, 2 levels, tower 16 levels light grey, but dark grey in the August 2026 video; street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: black brick corner with a black steel canopy",
+   "ground": {
+    "st": 1,
+    "c": "#2b2a2b",
+    "win": 4,
+    "bay": 4
+   }
+  },
+  {
+   "at": [
+    -133,
+    -30
+   ],
+   "name": "607-609 E Green",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 7,
+     "c": "#cfcac0",
+     "win": 6
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  },
+  {
+   "at": [
+    -120,
+    -30
+   ],
+   "name": "611 E Green",
+   "ground_floor": 3.9,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 0,
+     "c": "#8b5a47",
+     "win": 2,
+     "bay": 2.6,
+     "trim": 2,
+     "co": "#cbbfa8"
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  },
+  {
+   "at": [
+    -107,
+    -30
+   ],
+   "name": "617-619 E Green",
+   "ground_floor": 3.8,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 0,
+     "c": "#5b3a30",
+     "win": 2,
+     "bay": 2.4,
+     "trim": 4
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: dark brown brick row near Wright"
+  },
+  {
+   "at": [
+    -93,
+    -30
+   ],
+   "name": "621-623 E Green",
+   "ground_floor": 4,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 1,
+     "c": "#5a4238",
+     "win": 3,
+     "bay": 3.3,
+     "trim": 2,
+     "bal": 2
+    }
+   ],
+   "source": "street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: dark brown brick row near Wright"
+  },
+  {
+   "at": [
+    -77,
+    -30
+   ],
+   "name": "625-629 E Green",
+   "ground_floor": 3.9,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 0,
+     "c": "#8b5b48",
+     "win": 2,
+     "bay": 2.8,
+     "trim": 1
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  },
+  {
+   "at": [
+    -60,
+    -30
+   ],
+   "name": "631 E Green",
+   "ground_floor": 4.6,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 2,
+     "win": 3,
+     "bay": 3.4,
+     "trim": 2
+    }
+   ],
+   "source": "Wikimedia Commons, see src/workers/building_looks.ts (three storeys of grey limestone); street video of 18 May 2024 (youtube 9qkFpoAwplU), seen by the coordinator, looks only: grey stone, classical, like a bank"
+  },
+  {
+   "at": [
+    -60,
+    -16
+   ],
+   "name": "709 S Wright",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 2,
+     "cls": 2,
+     "st": 0,
+     "c": "#8b5b48",
+     "win": 2,
+     "bay": 2.8,
+     "trim": 2
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  },
+  {
+   "at": [
+    -60,
+    -6
+   ],
+   "name": "711 S Wright",
+   "ground_floor": 4.2,
+   "bands": [
+    {
+     "rows": 1,
+     "cls": 2,
+     "st": 0,
+     "c": "#7d5748",
+     "win": 3,
+     "bay": 3.6,
+     "trim": 2
+    }
+   ],
+   "source": "No description found; height and outline from the map, wall and windows from the kind of building"
+  }
+ ],
+ "removed": [
+  {
+   "name": "FedEx Office",
+   "reason": "the August 2026 video shows Ebisu in its unit; the FedEx store page still lists 524 E Green"
+  },
+  {
+   "name": "FedEx Office Print & Ship Center",
+   "reason": "as above"
+  },
+  {
+   "name": "Tiger Sugar",
+   "reason": "now Cotti Coffee"
+  },
+  {
+   "name": "Golden Wheat",
+   "reason": "now YGF Malatang"
+  },
+  {
+   "name": "Chopstix",
+   "reason": "no longer there: OpenStreetMap note, 2026-10-18"
+  },
+  {
+   "name": "White Horse Inn",
+   "reason": "closed 2010"
+  },
+  {
+   "name": "Mandarin Wok",
+   "reason": "marked permanently closed; absent from the July 2026 map"
+  },
+  {
+   "name": "Conrad's Grill",
+   "reason": "301 E Green is NYC Halal Bros since 2026"
+  },
+  {
+   "name": "Wingin Out",
+   "reason": "301 E Green is NYC Halal Bros since 2026"
+  },
+  {
+   "name": "Four Breakfast & More",
+   "reason": "401 E Green is MOVOC"
+  },
+  {
+   "name": "Pizza Hut",
+   "reason": "411 E Green is Raising Cane's"
+  },
+  {
+   "name": "It's Brothers",
+   "reason": "moved to 601 S First"
+  },
+  {
+   "name": "Sticky Rice",
+   "reason": "on the 2025 map, absent from July 2026; takes no orders"
+  },
+  {
+   "name": "Apricot Lane",
+   "reason": "seen in 2024; no source of 2026"
+  }
+ ]
+}

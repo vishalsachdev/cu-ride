@@ -1,0 +1,19 @@
+name: I cannot use a part of it
+description: With a keyboard, a screen reader, touch, low vision, motion sickness or anything else.
+labels: [access]
+body:
+  - type: textarea
+    id: barrier
+    attributes:
+      label: What stops you?
+      description: You do not have to say anything about yourself.
+    validations:
+      required: true
+  - type: textarea
+    id: help
+    attributes:
+      label: What would help?
+  - type: input
+    id: setup
+    attributes:
+      label: Browser, device and any assistive tool

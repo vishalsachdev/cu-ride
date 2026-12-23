@@ -1,0 +1,29 @@
+# Checks a new or changed report with the rules in tools/triage.mjs. The text of a report is only read, never run.
+name: Reports
+on:
+  issues:
+    types: [opened, edited, reopened]
+  issue_comment:   # somebody posts the link to a corrected map
+    types: [created]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: report-${{ github.event.issue.number }}
+jobs:
+  check:
+    if: github.event.issue.user.type == 'User' && !github.event.issue.pull_request && (github.event_name == 'issues' || github.event.comment.user.type == 'User')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/triage.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: node tools/triage.mjs issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

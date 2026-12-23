@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Ride a bicycle through a 3D model of Champaign-Urbana, Illinois, built from open maps, height data and aerial photos. Unofficial fan project.">
+<meta name="theme-color" content="#12171d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg fill='none' stroke='%23e84a27' stroke-width='2.5'%3E%3Ccircle cx='8' cy='21' r='6'/%3E%3Ccircle cx='24' cy='21' r='6'/%3E%3Cpath d='M8 21l5-10h8l3 10M13 11l4 10h-9'/%3E%3C/g%3E%3C/svg%3E">
+<title>CU Ride: bike Champaign-Urbana</title>
+<link rel="stylesheet" href="/src/ui.css">
+<script>
+/* Runs even if the application module never arrives. */
+(function () {
+  var bytes = 0, seen = {};
+  window.__boot = { bytes: function () { return bytes; }, error: null };
+  try {
+    var count = function (list) { list.forEach(function (e) { if (!seen[e.name]) { seen[e.name] = 1; bytes += e.encodedBodySize || e.transferSize || 0; } }); };
+    count(performance.getEntriesByType('resource'));
+    new PerformanceObserver(function (l) { count(l.getEntries()); }).observe({ type: 'resource', buffered: true });
+  } catch (e) { /* old browser */ }
+  var tick = setInterval(function () {
+    var n = document.getElementById('boot-status'); if (!n || window.__boot.running) { clearInterval(tick); return; }
+    if (!window.__boot.error) n.textContent = 'Loading the app and map data: ' + (bytes / 1048576).toFixed(1) + ' MB received';
+  }, 250);
+  // browser extensions run their own scripts in every page: their errors are not ours and must not look like a failed load
+  function foreign(file, err, msg) {
+    var st = String(err && err.stack || ''); if (/-extension:\/\//.test((file || '') + st)) return true;
+    if (file && file.indexOf(location.origin) !== 0 && file.indexOf('blob:') !== 0) return true;
+    return /redefine property: (ethereum|solana|tron\w*|phantom|web3)|\b(ethereum|MetaMask|solana)\b/i.test(msg || '');
+  }
+  // Drawing can be suspended while hidden. Charge only visible time.
+  var deadline, since, remaining = 45000;
+  function clock() { return globalThis.performance?.now() ?? Date.now(); }
+  function visibility() {
+    if (deadline != null) {
+      clearTimeout(deadline);
+      deadline = null;
+      remaining -= clock() - since;
+    }
+    if (document.hidden) return;
+    since = clock();
+    deadline = setTimeout(function () {
+      if (!document.hidden) fail('The city is taking too long to load. Check your connection and try again.');
+    }, Math.max(0, remaining));
+  }
+  function stopDeadline() {
+    clearTimeout(deadline);
+    document.removeEventListener?.('visibilitychange', visibility);
+  }
+  document.addEventListener?.('visibilitychange', visibility);
+  visibility();
+  function fail(message, resume) {
+    if (window.__boot.error) return;
+    stopDeadline();
+    window.__boot.error = message;
+    function show() {
+      var dialog = document.getElementById('ride-error'), button = document.getElementById('ride-retry');
+      var status = document.getElementById('boot-status');
+      status.textContent = message;
+      status.className = 'bad';
+      document.getElementById('ride-message').textContent = message;
+      button.textContent = resume ? 'Reload ride' : 'Retry';
+      button.onclick = function () { if (resume) location.replace(resume); else location.reload(); };
+      dialog.oncancel = function (e) { e.preventDefault(); };
+      dialog.showModal();
+    }
+    if (document.getElementById('ride-retry')) show();
+    else addEventListener('DOMContentLoaded', show, { once: true });
+  }
+  window.__boot.fail = fail;
+  window.__boot.ready = function () { stopDeadline(); window.__boot.loaded = true; };
+  function loadError() { if (!window.__boot.loaded) fail('Something went wrong while loading the city. Please try again.'); }
+  addEventListener('error', function (ev) {
+    if (!foreign(ev.filename, ev.error, ev.message)) loadError();
+  });
+  addEventListener('unhandledrejection', function (ev) {
+    if (!window.__boot.initializing && !foreign('', ev.reason, String(ev.reason && ev.reason.message || ev.reason))) loadError();
+  });
+})();
+</script>
+</head>
+<body>
+<canvas id="view" aria-label="3D view of Champaign-Urbana from a bicycle"></canvas>
+<main>
+<div id="ui"><h1 class="sr" tabindex="-1">CU Ride</h1><div id="ride-live" class="sr" aria-live="polite" aria-relevant="additions"></div></div>
+<dialog id="ride-error" aria-labelledby="ride-message" style="background:#12171d;color:white;border:0;border-radius:12px;max-width:min(90vw,420px)">
+  <p id="ride-message" role="alert"></p>
+  <button id="ride-retry" class="btn primary" type="button">Retry</button>
+</dialog>
+
+<!-- Title and loading screen. Static markup so it paints before any script runs; src/ui/boot.ts drives it. -->
+<div id="boot" role="dialog" aria-modal="true" aria-labelledby="boot-title">
+  <div class="boot-card">
+    <p class="eyebrow">Unofficial &middot; built from open data</p>
+    <h1 id="boot-title">CU Ride</h1>
+    <p class="lede">Ride a bicycle through Champaign&#8209;Urbana, Illinois. We used maps from OpenStreetMap and Overture Maps. USGS surveys gave us ground heights.</p>
+    <div class="boot-bar" role="progressbar" aria-label="Loading the city" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="boot-fill"></span></div>
+    <div id="boot-live" class="sr" aria-live="polite" aria-relevant="additions"></div>
+    <p id="boot-status">Loading the app&hellip;</p>
+    <div class="boot-actions">
+      <button id="boot-go" class="btn primary" type="button" disabled>Start riding</button>
+      <button id="boot-resume" class="btn" type="button" hidden>Continue ride</button>
+    </div>
+    <div class="boot-keys">
+      <h2>Controls</h2>
+      <dl>
+        <dt><kbd>W</kbd> <kbd>&uarr;</kbd></dt><dd>Pedal</dd>
+        <dt><kbd>A</kbd> <kbd>D</kbd> <kbd>&larr;</kbd> <kbd>&rarr;</kbd></dt><dd>Steer</dd>
+        <dt><kbd>S</kbd> <kbd>&darr;</kbd> <kbd>Space</kbd></dt><dd>Brake</dd>
+        <dt><kbd>Shift</kbd></dt><dd>Sprint</dd>
+        <dt><kbd>F</kbd></dt><dd>Map</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Menu</dd>
+        <dt><kbd>H</kbd></dt><dd>Controls and help</dd>
+      </dl>
+      <p class="touch-note">Drag on the left to steer. Hold the right side to pedal.</p>
+    </div>
+    <p class="legal"><a href="build/">How it was built, and how you can help</a></p>
+    <p class="legal">An independent fan project. Not affiliated with or endorsed by the University of Illinois, the City of Champaign or the City of Urbana. Map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+  </div>
+</div>
+</main>
+<noscript><p class="noscript">CU Ride needs JavaScript and WebGL 2 to draw the city. Map data &copy; OpenStreetMap contributors.</p></noscript>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+ "h_brickbuff": "brick_wall_12",
+ "h_rockface": "old_stone_wall",
+ "h_sandstone": "old_sandstone_02",
+ "h_clay": "clay_roof_tiles_03",
+ "h_slate": "grey_roof_tiles_02",
+ "h_painted": "exterior_wall_cladding_03",
+ "h_board": "concrete_slab_wall_02"
+}

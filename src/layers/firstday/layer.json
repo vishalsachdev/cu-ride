@@ -1,0 +1,9 @@
+{
+  "id": "firstday",
+  "title": "Ten Boxes",
+  "description": "A story in ten short chapters. Your aunt posted ten boxes to a town you do not know yet. Ride out and find who has them.",
+  "author": "CU Ride",
+  "licence": "MIT (code, story and drawings), ODbL 1.0 (street data)",
+  "sources": ["discover.json including the source link for each place", "OpenStreetMap contributors via graph.cut"],
+  "default": false
+}

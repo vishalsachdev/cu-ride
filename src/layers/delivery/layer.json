@@ -1,0 +1,9 @@
+{
+  "id": "delivery",
+  "title": "Handle with care",
+  "description": "Collect a parcel on Wright beside Lincoln Hall. Reach Alma Mater in 90 seconds. Each bump costs ten points.",
+  "author": "CU Ride",
+  "licence": "MIT (code), ODbL 1.0 (street data)",
+  "sources": ["discover.json", "OpenStreetMap contributors via graph.cut"],
+  "default": false
+}

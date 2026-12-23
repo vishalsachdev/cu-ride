@@ -1,0 +1,21 @@
+name: A problem with the ride
+description: It does not start, it stops, you get stuck, or a control does not work.
+labels: [ride]
+body:
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we repeat it?
+      description: What you did, what you expected and what happened. Leave out private details.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Ride link, if it happens at one place
+  - type: input
+    id: setup
+    attributes:
+      label: Browser, computer or phone, and quality setting
+    validations:
+      required: true

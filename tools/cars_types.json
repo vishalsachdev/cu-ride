@@ -1,0 +1,611 @@
+{
+ "types": [
+  {
+   "id": "tucson",
+   "name": "compact suv",
+   "uid": "7674a3bd",
+   "L": 4.48,
+   "fwd": "-y",
+   "rules": [
+    [
+     "glass",
+     null,
+     null,
+     "glass"
+    ],
+    [
+     "varnish",
+     null,
+     null,
+     "paint"
+    ],
+    [
+     "wheel_rubber",
+     null,
+     null,
+     "tyre"
+    ],
+    [
+     "^metal_dark",
+     null,
+     "(y<0.75)&(ax>0.5)",
+     "rim"
+    ],
+    [
+     "^metal",
+     null,
+     "(y<0.75)&(ax>0.5)",
+     "rim"
+    ],
+    [
+     "^metal",
+     null,
+     null,
+     "chrome"
+    ],
+    [
+     "brakelights_red",
+     null,
+     null,
+     "tail"
+    ],
+    [
+     "rearlights_white|front_lamps",
+     null,
+     null,
+     "head"
+    ],
+    [
+     "blinker|back_blink",
+     null,
+     null,
+     "amber"
+    ],
+    [
+     "sits_leather|interior|panel",
+     null,
+     null,
+     "drop"
+    ],
+    [
+     "^brakes",
+     null,
+     null,
+     "caliper"
+    ],
+    [
+     "chrome",
+     null,
+     null,
+     "chrome"
+    ],
+    [
+     "mirror",
+     null,
+     null,
+     "paint"
+    ]
+   ],
+   "weight": 3.0,
+   "accel": 2.4,
+   "vmax": 1,
+   "wheel_from": "tucson",
+   "wstyle": "A",
+   "faces": {
+    "head": {
+     "style": "blade"
+    },
+    "tail": {
+     "style": "bar"
+    },
+    "clear": [
+     {
+      "end": "r",
+      "absx": [
+       0,
+       0.2
+      ],
+      "y": [
+       1.0,
+       1.15
+      ]
+     },
+     {
+      "end": "r",
+      "absx": [
+       0,
+       0.45
+      ],
+      "y": [
+       0.65,
+       0.97
+      ],
+      "aggr": true
+     },
+     {
+      "end": "f",
+      "absx": [
+       0.4,
+       0.95
+      ],
+      "y": [
+       0.42,
+       0.68
+      ]
+     },
+     {
+      "end": "f",
+      "absx": [
+       0,
+       0.5
+      ],
+      "y": [
+       0.28,
+       0.52
+      ]
+     }
+    ],
+    "grille": {
+     "style": "slab",
+     "cy": 0.7,
+     "hw": 0.46,
+     "hh": 0.095,
+     "slats": 3,
+     "clear": [
+      [
+       0,
+       0.62
+      ],
+      [
+       0.5,
+       0.92
+      ]
+     ]
+    },
+    "intakes": [
+     {
+      "end": "f",
+      "style": "trap",
+      "cx": 0,
+      "cy": 0.4,
+      "hw": 0.3,
+      "hh": 0.06
+     },
+     {
+      "end": "f",
+      "style": "slant",
+      "cx": 0.68,
+      "cy": 0.55,
+      "hw": 0.15,
+      "hh": 0.045,
+      "pair": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "q7",
+   "name": "large suv",
+   "uid": "65917c52",
+   "L": 5.06,
+   "fwd": "-y",
+   "rules": [
+    [
+     "glass",
+     null,
+     null,
+     "glass"
+    ],
+    [
+     "varnish",
+     null,
+     null,
+     "paint"
+    ],
+    [
+     "wheel_rubber",
+     null,
+     null,
+     "tyre"
+    ],
+    [
+     "^metal_dark",
+     null,
+     "(y<0.75)&(ax>0.5)",
+     "rim"
+    ],
+    [
+     "^metal",
+     null,
+     "(y<0.75)&(ax>0.5)",
+     "rim"
+    ],
+    [
+     "^metal",
+     null,
+     null,
+     "chrome"
+    ],
+    [
+     "brakelights_red",
+     null,
+     null,
+     "tail"
+    ],
+    [
+     "rearlights_white|front_lamps",
+     null,
+     null,
+     "head"
+    ],
+    [
+     "blinker|back_blink",
+     null,
+     null,
+     "amber"
+    ],
+    [
+     "sits_leather|interior|panel",
+     null,
+     null,
+     "drop"
+    ],
+    [
+     "^brakes",
+     null,
+     null,
+     "caliper"
+    ],
+    [
+     "chrome",
+     null,
+     null,
+     "chrome"
+    ],
+    [
+     "mirror",
+     null,
+     null,
+     "paint"
+    ]
+   ],
+   "weight": 1.6,
+   "accel": 2.1,
+   "vmax": 1,
+   "wheel_from": "q7",
+   "wstyle": "B",
+   "faces": {
+    "head": {
+     "style": "wedge"
+    },
+    "tail": {
+     "style": "step"
+    },
+    "clear": [
+     {
+      "end": "r",
+      "absx": [
+       0,
+       0.22
+      ],
+      "y": [
+       0.98,
+       1.18
+      ]
+     },
+     {
+      "end": "r",
+      "absx": [
+       0,
+       0.42
+      ],
+      "y": [
+       0.72,
+       1.0
+      ],
+      "aggr": true
+     },
+     {
+      "end": "f",
+      "absx": [
+       0.4,
+       0.95
+      ],
+      "y": [
+       0.42,
+       0.7
+      ]
+     },
+     {
+      "end": "f",
+      "absx": [
+       0,
+       0.58
+      ],
+      "y": [
+       0.28,
+       0.48
+      ]
+     }
+    ],
+    "grille": {
+     "style": "trap",
+     "cy": 0.77,
+     "hw": 0.5,
+     "hh": 0.15,
+     "slats": 4,
+     "clear": [
+      [
+       0,
+       0.62
+      ],
+      [
+       0.5,
+       1.05
+      ]
+     ]
+    },
+    "intakes": [
+     {
+      "end": "f",
+      "style": "trap",
+      "cx": 0,
+      "cy": 0.38,
+      "hw": 0.42,
+      "hh": 0.05
+     },
+     {
+      "end": "f",
+      "style": "slant",
+      "cx": 0.68,
+      "cy": 0.55,
+      "hw": 0.16,
+      "hh": 0.05,
+      "pair": true
+     }
+    ]
+   }
+  },
+  {
+   "id": "ducato",
+   "name": "delivery van",
+   "uid": "8a651ad1",
+   "L": 5.41,
+   "fwd": "-y",
+   "rules": [
+    [
+     "glass",
+     null,
+     null,
+     "glass"
+    ],
+    [
+     "varnish",
+     null,
+     null,
+     "paint"
+    ],
+    [
+     "wheel_rubber",
+     null,
+     null,
+     "tyre"
+    ],
+    [
+     "^metal_dark",
+     null,
+     "(y<0.75)&(ax>0.5)",
+     "rim"
+    ],
+    [
+     "^metal",
+     null,
+     "(y<0.75)&(ax>0.5)",
+     "rim"
+    ],
+    [
+     "^metal",
+     null,
+     null,
+     "chrome"
+    ],
+    [
+     "brakelights_red",
+     null,
+     null,
+     "tail"
+    ],
+    [
+     "rearlights_white|front_lamps",
+     null,
+     null,
+     "head"
+    ],
+    [
+     "blinker|back_blink",
+     null,
+     null,
+     "amber"
+    ],
+    [
+     "sits_leather|interior|panel",
+     null,
+     null,
+     "drop"
+    ],
+    [
+     "^brakes",
+     null,
+     null,
+     "caliper"
+    ],
+    [
+     "chrome",
+     null,
+     null,
+     "chrome"
+    ],
+    [
+     "mirror",
+     null,
+     null,
+     "paint"
+    ]
+   ],
+   "sx": 0.9,
+   "weight": 0.7,
+   "accel": 1.9,
+   "vmax": 0.95,
+   "wheel_from": "ducato",
+   "wstyle": "S",
+   "rear_seat": false,
+   "faces": {
+    "glass_ymax": 1.55,
+    "head": {
+     "style": "slab"
+    },
+    "tail": {
+     "style": "tall"
+    },
+    "clear": [
+     {
+      "end": "r",
+      "absx": [
+       0,
+       0.86
+      ],
+      "y": [
+       0.78,
+       1.52
+      ],
+      "aggr": true
+     },
+     {
+      "end": "f",
+      "absx": [
+       0,
+       0.72
+      ],
+      "y": [
+       0.5,
+       0.74
+      ]
+     }
+    ],
+    "grille": {
+     "style": "slab",
+     "cy": 0.93,
+     "hw": 0.5,
+     "hh": 0.13,
+     "slats": 4,
+     "clear": [
+      [
+       0,
+       0.66
+      ],
+      [
+       0.76,
+       1.14
+      ]
+     ]
+    },
+    "intakes": [
+     {
+      "end": "f",
+      "style": "trap",
+      "cx": 0,
+      "cy": 0.42,
+      "hw": 0.42,
+      "hh": 0.05
+     }
+    ]
+   }
+  },
+  {
+   "id": "hatch",
+   "name": "hatchback",
+   "uid": "055ff8a2",
+   "L": 4.04,
+   "fwd": "-x",
+   "rules": [
+    [
+     "GLASS",
+     null,
+     null,
+     "glass"
+    ],
+    [
+     "INTERIOR",
+     null,
+     null,
+     "drop"
+    ],
+    [
+     null,
+     "^wheel_",
+     "v<0.12",
+     "tyre"
+    ],
+    [
+     null,
+     "^wheel_",
+     null,
+     "rim"
+    ],
+    [
+     null,
+     "headlights",
+     null,
+     "head"
+    ],
+    [
+     null,
+     null,
+     "(s>0.2) | (v>0.5)",
+     "paint"
+    ],
+    [
+     null,
+     null,
+     null,
+     "plastic"
+    ]
+   ],
+   "weight": 1.4,
+   "accel": 2.4,
+   "vmax": 1,
+   "wheel_from": "hatch",
+   "wheels": {
+    "zf": -1.15,
+    "zr": 1.39,
+    "x": 0.74,
+    "R": 0.308
+   },
+   "wheel_objs": "^wheel_",
+   "wstyle": "S",
+   "rim": 0.6,
+   "faces": {
+    "head": {
+     "style": "wedge"
+    },
+    "tail": {
+     "style": "step"
+    },
+    "clear": [
+     {
+      "end": "r",
+      "absx": [
+       0,
+       0.45
+      ],
+      "y": [
+       0.72,
+       1.18
+      ],
+      "aggr": true
+     }
+    ]
+   }
+  }
+ ]
+}

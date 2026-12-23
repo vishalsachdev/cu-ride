@@ -1,0 +1,9 @@
+{
+  "id": "stories",
+  "title": "In passing",
+  "description": "Read a short story as you pass a landmark. Each card links to its source.",
+  "author": "CU Ride",
+  "licence": "MIT (code), see CREDITS.md for discovery data",
+  "sources": ["discover.json including the source link for each place"],
+  "default": false
+}

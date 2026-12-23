@@ -1,0 +1,9 @@
+// node tools/tri.mjs label [extra params]  -> triangles, calls and frame time over 60 frames at fixed views (shadow and non-shadow frames both counted), plus a picture of each
+import { open } from './lib.mjs'; import { mkdirSync, writeFileSync } from 'node:fs'; mkdirSync('shots', { recursive: true });
+const [label = 'now', extra = ''] = process.argv.slice(2), V = { quad: 'x=100&z=130&a=180', quad1: 'x=100&z=130&a=180&v=first', alma: 'x=-14&z=-42&a=160', westpark: 'x=-1700&z=-800&a=90', crystal: 'x=1480&z=-1100&a=0', house: 'x=-2200&z=600&a=0' };
+const { browser, page, errors } = await open(V.quad + '&' + extra, { timeout: 30000 }), out = {};
+for (const [k, p] of Object.entries(V)) { if (process.env.VIEWS && !process.env.VIEWS.split(',').includes(k)) continue; const q = new URLSearchParams(p);
+  await page.evaluate(([x, z, a, f]) => { CU.bike.view = f ? 'first' : 'chase'; CU.goto(x, z, a); }, [+q.get('x'), +q.get('z'), +q.get('a'), q.get('v')]); await page.waitForTimeout(600); await page.waitForFunction(() => CU.ready, null, { timeout: 12000 }).catch(() => errors.push(k + ' not ready')); await page.waitForTimeout(1200);
+  out[k] = await page.evaluate(() => new Promise((r) => { const t = [], c = [], d = []; let l = performance.now(); const f = (n) => { t.push(CU.stats.tris); c.push(CU.stats.calls); d.push(n - l); l = n; if (t.length < 60) requestAnimationFrame(f); else { d.sort((a, b) => a - b); const M = (a) => +(a / 1e6).toFixed(2); r({ trisMaxM: M(Math.max(...t)), trisMeanM: M(t.reduce((a, b) => a + b) / 60), callsMax: Math.max(...c), msP50: +d[30].toFixed(1), msP95: +d[57].toFixed(1) }); } }; requestAnimationFrame(f); }));
+  await page.screenshot({ path: `shots/tri_${label}_${k}.jpg`, type: 'jpeg', quality: 88 }); console.log(k, JSON.stringify(out[k])); }
+writeFileSync(`shots/tri_${label}.json`, JSON.stringify(out, null, 1)); if (errors.length) console.log([...new Set(errors)].slice(0, 5)); await browser.close();

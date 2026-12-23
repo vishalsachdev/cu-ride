@@ -1,0 +1,39 @@
+name: A shop or business is wrong
+description: It moved, closed, has a new name, or an owner wants it changed or removed.
+labels: [shop]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: Ride link
+      description: "In the ride, stop at the place and copy the link from the menu. It looks like https://cu-ride.illinihunt.org/?x=0&z=40&a=0"
+      placeholder: https://cu-ride.illinihunt.org/?x=0&z=40&a=0
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: Street address
+    validations:
+      required: true
+  - type: textarea
+    id: should
+    attributes:
+      label: What should be there?
+      description: The name as plain words, and the kind of business. Logos cannot be used.
+    validations:
+      required: true
+  - type: textarea
+    id: know
+    attributes:
+      label: How do you know?
+      description: "A link to OpenStreetMap or a public office, or your own photo (write \"my own photo\" and drop it here). Please do not use Google Maps, Street View or other commercial maps: their terms do not allow it. No source? Say how you know the place. Three other local people can confirm it with a thumbs-up."
+    validations:
+      required: true
+  - type: checkboxes
+    id: agree
+    attributes:
+      label: Before you send
+      options:
+        - label: I wrote this myself, and there are no private details or faces in it.
+          required: true

@@ -1,0 +1,9 @@
+node_modules/
+dist/
+raw/
+.venv/
+*.log
+.DS_Store
+shots/
+internal/
+__pycache__/

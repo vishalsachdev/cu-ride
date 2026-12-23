@@ -1,0 +1,26 @@
+name: An idea for the city
+description: A new activity, a building that deserves more care, a tour, a sound. People vote on ideas.
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would a rider see or do?
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who in Champaign-Urbana would enjoy it, and why here?
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: How would you like to take part?
+      options: [I only have the idea, I know the place and can help with facts, I can build it, My group or business wants to help]
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: "Vote for ideas with a thumbs-up on the first message. Ten votes in 60 days put an idea on the maintainer's list. Votes set the order. They do not decide."

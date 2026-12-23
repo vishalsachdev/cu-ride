@@ -1,0 +1,362 @@
+[
+{
+"id": "n634161668",
+"name": "Alma Mater",
+"cat": "Sculpture",
+"x": 0.2,
+"z": -7.3,
+"r": 34,
+"fact": "Look behind the empty chair: Learning and Labor are shaking hands across it. Lorado Taft’s bronze group was unveiled in June 1929 and stood behind the Auditorium until 1962.",
+"src": "https://en.wikipedia.org/wiki/Alma_Mater_(Illinois_sculpture)"
+},
+{
+"id": "w220347991",
+"name": "Altgeld Hall",
+"cat": "Campus",
+"x": 0.9,
+"z": 59.3,
+"r": 40,
+"fact": "Finished in 1897 as the university library, this tower later belonged to the law school and, from 1955, to the mathematicians. Its chime of 15 bells, 7.5 tons in all, was first installed in 1920.",
+"src": "https://en.wikipedia.org/wiki/Altgeld_Hall"
+},
+{
+"id": "w137475374",
+"name": "Illini Union",
+"cat": "Campus",
+"x": 97.6,
+"z": 49.9,
+"r": 50,
+"fact": "A federal grant and a loan, paid back out of student fees, built this union. It was dedicated on 1 November 1941, five weeks before the attack on Pearl Harbor.",
+"src": "https://en.wikipedia.org/wiki/Illini_Union"
+},
+{
+"id": "w49898803",
+"name": "Foellinger Auditorium",
+"cat": "Campus",
+"x": 100.8,
+"z": 432.9,
+"r": 40,
+"fact": "When the round hall opened in 1907, a fierce echo spoiled its first concerts. Physicists from the university took the problem on, at a time when the science of room sound had hardly begun.",
+"src": "https://en.wikipedia.org/wiki/Foellinger_Auditorium"
+},
+{
+"id": "r12906059",
+"name": "Morrow Plots",
+"cat": "Research",
+"x": 193.3,
+"z": 578.7,
+"r": 45,
+"fact": "Crops have been under test in this small patch since 1876, longer than in any other experimental field in the country. Only three of the original plots are left, and since 1968 they have been a National Historic Landmark.",
+"src": "https://en.wikipedia.org/wiki/Morrow_Plots"
+},
+{
+"id": "r11741953",
+"name": "Lincoln Hall",
+"cat": "Campus",
+"x": 18.7,
+"z": 359.5,
+"r": 40,
+"fact": "Scan the walls for owls: there are 69 of them, along with terra cotta scenes from Abraham Lincoln’s life. The hall was ready in 1911 and dedicated on Lincoln’s birthday in 1913.",
+"src": "https://en.wikipedia.org/wiki/Lincoln_Hall_(University_of_Illinois_Urbana-Champaign)"
+},
+{
+"id": "w138183447",
+"name": "Main Quad",
+"cat": "Campus",
+"x": 100.7,
+"z": 255.6,
+"r": 60,
+"fact": "The long lawn at the heart of campus. Foellinger Auditorium closes its south end, the Illini Union its north, and Lincoln Hall holds the southwest corner.",
+"src": "https://en.wikipedia.org/wiki/Lincoln_Hall_(University_of_Illinois_Urbana-Champaign)"
+},
+{
+"id": "w137475347",
+"name": "Natural History Building",
+"cat": "Campus",
+"x": 202.0,
+"z": 39.7,
+"r": 40,
+"fact": "Behind Nathan Ricker’s Victorian Gothic front of 1892 there was once a museum of natural history. Age had weakened the structure, so the inside was renewed before the doors opened again in 2017.",
+"src": "https://en.wikipedia.org/wiki/Natural_History_Building"
+},
+{
+"id": "w137490830",
+"name": "Noyes Laboratory",
+"cat": "Science",
+"x": 196.8,
+"z": 157.1,
+"r": 40,
+"fact": "It opened in 1902 as the New Chemical Laboratory, and a 1916 addition made it home to the largest chemistry department in the country at the time. In 1939 it took the name of the chemist William A. Noyes.",
+"src": "https://en.wikipedia.org/wiki/Noyes_Laboratory_of_Chemistry"
+},
+{
+"id": "w60921443",
+"name": "Harker Hall",
+"cat": "Campus",
+"x": 147.5,
+"z": 72.2,
+"r": 30,
+"fact": "This 1870s chemistry laboratory lost its mansard roof to a lightning fire in 1896 and was given a hip roof instead. Its present name honours Oliver Harker, once dean of the law school.",
+"src": "https://en.wikipedia.org/wiki/Harker_Hall"
+},
+{
+"id": "w137624122",
+"name": "Engineering Hall",
+"cat": "Engineering",
+"x": 121.0,
+"z": -117.4,
+"r": 40,
+"fact": "Orange brick under a dark blue roof: these were the walls of the first campus building made for one college alone. It was completed in November 1894.",
+"src": "https://en.wikipedia.org/wiki/Engineering_Hall_(University_of_Illinois_Urbana-Champaign)"
+},
+{
+"id": "w138183426",
+"name": "John Bardeen Engineering Quadrangle",
+"cat": "Engineering",
+"x": 111.4,
+"z": -229.8,
+"r": 50,
+"fact": "The engineers’ lawn is named for John Bardeen, the only person with two Nobel Prizes in Physics: in 1956 for the transistor and in 1972 for explaining superconductivity.",
+"src": "https://en.wikipedia.org/wiki/John_Bardeen"
+},
+{
+"id": "w137624140",
+"name": "Grainger Engineering Library",
+"cat": "Engineering",
+"x": 131.2,
+"z": -287.9,
+"r": 45,
+"fact": "At the dedication in October 1994 nobody cut a real ribbon. A touch on a computer screen turned a digital one into fireworks, and the country had its largest engineering library of the day.",
+"src": "https://en.wikipedia.org/wiki/Grainger_Engineering_Library"
+},
+{
+"id": "w138520025",
+"name": "Beckman Institute",
+"cat": "Science",
+"x": 74.1,
+"z": -649.6,
+"r": 60,
+"fact": "Arnold Beckman, a graduate of this university, and his wife Mabel gave $40 million, and the state added $10 million, to put scientists of many fields in one building. It opened in 1989.",
+"src": "https://en.wikipedia.org/wiki/Beckman_Institute_for_Advanced_Science_and_Technology"
+},
+{
+"id": "w138519998",
+"name": "Siebel Center for Computer Science",
+"cat": "Engineering",
+"x": 305.4,
+"z": -464.2,
+"r": 60,
+"fact": "Bohlin Cywinski Jackson planned these 225,000 square feet as a “computing habitat”, fitted with technology that responds to the people inside. A gift from Thomas Siebel paid for part of it.",
+"src": "https://en.wikipedia.org/wiki/Thomas_M._Siebel_Center_for_Computer_Science"
+},
+{
+"id": "w899034633",
+"name": "State Farm Center",
+"cat": "Sport",
+"x": -639.9,
+"z": 1505.6,
+"r": 80,
+"fact": "Some 614 miles of steel wire, wound tight around the rim, hold this concrete dome together. It opened in March 1963 as the Assembly Hall, to a design by Illinois graduate Max Abramovitz.",
+"src": "https://en.wikipedia.org/wiki/State_Farm_Center"
+},
+{
+"id": "w144183176",
+"name": "Gies Memorial Stadium",
+"cat": "Sport",
+"x": -644.6,
+"z": 1175.3,
+"r": 110,
+"fact": "Two hundred columns line the east and west sides, and most of them carry the name of someone from Illinois who died in the First World War. The stadium was dedicated at the Michigan game of 18 October 1924 and took the Gies name in 2025.",
+"src": "https://en.wikipedia.org/wiki/Gies_Memorial_Stadium"
+},
+{
+"id": "w137367434",
+"name": "Huff Hall",
+"cat": "Sport",
+"x": -371.9,
+"z": 697.5,
+"r": 50,
+"fact": "Basketball crowds filled this hall from 1925, when it was simply the New Gymnasium, until the team left for the Assembly Hall in 1963. It was renamed in 1937 for George Huff, the longtime athletic director.",
+"src": "https://en.wikipedia.org/wiki/Huff_Hall"
+},
+{
+"id": "n368074521",
+"name": "Krannert Art Museum",
+"cat": "Art",
+"x": -212.1,
+"z": 848.7,
+"r": 45,
+"fact": "Ambrose Richardson designed the museum, which opened in 1961. The Kinkead Pavilion of 1988 brought in ornament borrowed from ancient Egypt.",
+"src": "https://en.wikipedia.org/wiki/Krannert_Art_Museum"
+},
+{
+"id": "w138183445",
+"name": "Krannert Center for the Performing Arts",
+"cat": "Art",
+"x": 482.0,
+"z": 203.0,
+"r": 70,
+"fact": "Quiet mattered so much here that the air-conditioning plant was first put on the roof of another building. The centre opened in 1969; its architect, Max Abramovitz, also drew the domed arena across campus.",
+"src": "https://en.wikipedia.org/wiki/Krannert_Center_for_the_Performing_Arts"
+},
+{
+"id": "w175637436",
+"name": "Spurlock Museum",
+"cat": "Museum",
+"x": 649.2,
+"z": 247.0,
+"r": 40,
+"fact": "The museum began in 1911 on the fourth floor of Lincoln Hall. Before it could open here in 2002, 35 students packed some 30,000 pieces for the move.",
+"src": "https://en.wikipedia.org/wiki/Spurlock_Museum"
+},
+{
+"id": "w137475345",
+"name": "McFarland Carillon Bell Tower",
+"cat": "Campus",
+"x": 103.1,
+"z": 779.4,
+"r": 35,
+"fact": "Dick McFarland gave $1.5 million for this 185-foot bell tower in memory of his wife Sally. It has stood over the South Quad since the end of the 2000s.",
+"src": "https://en.wikipedia.org/wiki/McFarland_Memorial_Bell_Tower"
+},
+{
+"id": "w137475356",
+"name": "University of Illinois Observatory",
+"cat": "Science",
+"x": 200.0,
+"z": 518.1,
+"r": 35,
+"fact": "In this small observatory of 1896 Joel Stebbins began, in 1907, to measure starlight with electricity instead of by eye. It changed the way astronomers judge how bright a star is.",
+"src": "https://en.wikipedia.org/wiki/Astronomical_Observatory_(University_of_Illinois_Urbana-Champaign)"
+},
+{
+"id": "r1860882",
+"name": "Main Library",
+"cat": "Library",
+"x": -50.3,
+"z": 569.7,
+"r": 55,
+"fact": "The collection began with about a thousand volumes, and moved here from Altgeld Hall in the 1920s. The library as a whole now counts its volumes in the millions.",
+"src": "https://en.wikipedia.org/wiki/University_Library_(University_of_Illinois_Urbana-Champaign)"
+},
+{
+"id": "w138260130",
+"name": "Japan House",
+"cat": "Garden",
+"x": 891.8,
+"z": 1893.6,
+"r": 45,
+"fact": "Shozo Sato began teaching Japanese arts here in 1964 and later turned an old Victorian house into the first Japan House. The present one, with three tea rooms, was dedicated in June 1998.",
+"src": "https://en.wikipedia.org/wiki/Japan_House"
+},
+{
+"id": "w164298046",
+"name": "Experimental Round Barns",
+"cat": "History",
+"x": 359.5,
+"z": 1779.0,
+"r": 130,
+"fact": "Three round barns went up here in the years before the First World War for the university’s experimental dairy farm. The first has a silo at its centre, with everything else arranged around it.",
+"src": "https://en.wikipedia.org/wiki/University_of_Illinois_round_barns"
+},
+{
+"id": "w139332491",
+"name": "University of Illinois Arboretum",
+"cat": "Park",
+"x": 1084.3,
+"z": 2103.1,
+"r": 200,
+"fact": "The arboretum got going with the Hartley garden of 1994. Close by is the Idea Garden, six small plots with ideas for your own yard.",
+"src": "https://en.wikipedia.org/wiki/University_of_Illinois_Arboretum"
+},
+{
+"id": "w139208786",
+"name": "Illinois Terminal",
+"cat": "Transit",
+"x": -1086.4,
+"z": -661.2,
+"r": 50,
+"fact": "Trains, city buses and long-distance coaches have shared this one address in downtown Champaign since 1999.",
+"src": "https://en.wikipedia.org/wiki/Illinois_Terminal"
+},
+{
+"id": "w139208788",
+"name": "Champaign Public Library",
+"cat": "Library",
+"x": -1492.9,
+"z": -160.9,
+"r": 55,
+"fact": "It started in 1868 as one reading room, about 300 books and some 40 paying members. The city opened it to everyone in 1876; the present building, by Ross Barney Architects, dates from 2008.",
+"src": "https://en.wikipedia.org/wiki/Champaign_Public_Library"
+},
+{
+"id": "w233563948",
+"name": "Lincoln Square",
+"cat": "Downtown",
+"x": 1810.6,
+"z": -87.3,
+"r": 80,
+"fact": "Victor Gruen, a pioneer of the American shopping mall, planned this one in the middle of town. It opened in 1964, joined to a Tudor-style hotel of the 1920s.",
+"src": "https://en.wikipedia.org/wiki/Urbana-Lincoln_Hotel-Lincoln_Square_Mall"
+},
+{
+"id": "w49897803",
+"name": "Hessel Park",
+"cat": "Park",
+"x": -1884.6,
+"z": 1128.2,
+"r": 140,
+"fact": "Hessel Park is mapped in OpenStreetMap with a start date of 1918 and now holds a splash pad, pavilion and playground.",
+"src": "https://www.openstreetmap.org/way/49897803"
+},
+{
+"id": "w140569213",
+"name": "Crystal Lake Park",
+"cat": "Park",
+"x": 1480.1,
+"z": -1391.4,
+"r": 200,
+"fact": "Crystal Lake Park in Urbana contains Crystal Lake, which OpenStreetMap shows as water about 430 m across.",
+"src": "https://www.openstreetmap.org/relation/1911010"
+},
+{
+"id": "r20223101",
+"name": "Meadowbrook Park",
+"cat": "Park",
+"x": 2033.0,
+"z": 3302.9,
+"r": 250,
+"fact": "Meadowbrook Park on the south side of Urbana is mapped in OpenStreetMap as parkland about 800 m across.",
+"src": "https://www.openstreetmap.org/relation/20223101"
+},
+{
+"id": "w24985035",
+"name": "West Side Park",
+"cat": "Park",
+"x": -1712.3,
+"z": -822.4,
+"r": 130,
+"fact": "West Side Park is a downtown Champaign green space mapped at about 270 by 210 m in OpenStreetMap.",
+"src": "https://www.openstreetmap.org/way/24985035"
+},
+{
+"id": "w138183432",
+"name": "Armory",
+"cat": "Campus",
+"x": -302.9,
+"z": 565.0,
+"r": 60,
+"fact": "OpenStreetMap records the brick Armory, four storeys tall, as dating from 1926.",
+"src": "https://www.openstreetmap.org/way/138183432"
+},
+{
+"id": "n13527471858",
+"name": "Parkland College Library",
+"cat": "Library",
+"x": -5275.3,
+"z": -2462.7,
+"r": 60,
+"fact": "Parkland held its first classes in September 1967, before it had a home of its own. The permanent campus here opened in autumn 1973.",
+"src": "https://en.wikipedia.org/wiki/Parkland_College_(United_States)"
+}
+]

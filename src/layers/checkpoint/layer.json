@@ -1,0 +1,9 @@
+{
+  "id": "checkpoint",
+  "title": "Wright Street dash",
+  "description": "Face north in a start ring on Wright. Pass Altgeld Hall and finish beside Alma Mater.",
+  "author": "CU Ride",
+  "licence": "MIT (code), ODbL 1.0 (street data)",
+  "sources": ["OpenStreetMap contributors via graph.cut", "discover.json"],
+  "default": false
+}

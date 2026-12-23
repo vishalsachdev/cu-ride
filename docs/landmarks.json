@@ -1,0 +1,1232 @@
+[
+{
+"id": "n13527471858",
+"n": "Parkland College Library",
+"x": -5275.3,
+"z": -2462.7,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n12271440857",
+"n": "Little Free Library",
+"x": -2537.7,
+"z": 2244.8,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n12358273511",
+"n": "Little Free Library",
+"x": -2603.7,
+"z": 1323.8,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n2465910029",
+"n": "The Library Café",
+"x": -1476.9,
+"z": -165.0,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n7027252261",
+"n": "Illinois Terminal",
+"x": -1091.7,
+"z": -657.0,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n1759494534",
+"n": "Dairy Experimental Round Barns",
+"x": 384.1,
+"z": 1748.7,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n5830250141",
+"n": "Little Free Library",
+"x": 844.6,
+"z": 1506.1,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n11901175726",
+"n": "Little Free Library",
+"x": 2393.0,
+"z": 2807.6,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n368074521",
+"n": "Krannert Art Museum",
+"x": -212.1,
+"z": 848.7,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n8416457136",
+"n": "UI Armory",
+"x": -306.9,
+"z": 563.0,
+"size": [
+0,
+0
+],
+"tags": {
+"leisure": "track"
+}
+},
+{
+"id": "n634161668",
+"n": "Alma Mater",
+"x": 0.2,
+"z": -7.3,
+"size": [
+0,
+0
+],
+"tags": {
+"material": "bronze",
+"start_date": "1929-06-11"
+}
+},
+{
+"id": "n8889327695",
+"n": "Mathematics Library",
+"x": 1.2,
+"z": 39.2,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n2880771709",
+"n": "Gun Armory",
+"x": 596.5,
+"z": -769.5,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n5825897926",
+"n": "Little Free Library",
+"x": 1622.5,
+"z": -82.8,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "n2620403111",
+"n": "People's Public Library",
+"x": 2384.9,
+"z": -116.4,
+"size": [
+0,
+0
+],
+"tags": {}
+},
+{
+"id": "w49897803",
+"n": "Hessel Park",
+"x": -1884.6,
+"z": 1128.2,
+"size": [
+274,
+334
+],
+"tags": {
+"leisure": "park",
+"start_date": "1918"
+}
+},
+{
+"id": "w850641104",
+"n": "Hessel Park Family Dentistry",
+"x": -1707.6,
+"z": 1283.9,
+"size": [
+26,
+20
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w450294790",
+"n": "Hessel on the Park",
+"x": -1781.7,
+"z": 1509.2,
+"size": [
+203,
+391
+],
+"tags": {}
+},
+{
+"id": "w221920988",
+"n": "Round Barn Manor",
+"x": -4409.6,
+"z": -7.7,
+"size": [
+192,
+134
+],
+"tags": {}
+},
+{
+"id": "w178413119",
+"n": "Hessel Park Volleyball Court",
+"x": -1955.8,
+"z": 1095.8,
+"size": [
+9,
+18
+],
+"tags": {
+"leisure": "pitch"
+}
+},
+{
+"id": "w850641100",
+"n": "Hessel Park Church",
+"x": -2178.7,
+"z": 1264.7,
+"size": [
+23,
+23
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w1346972402",
+"n": "Hessel Park Volleyball Court",
+"x": -1949.5,
+"z": 1096.2,
+"size": [
+24,
+23
+],
+"tags": {}
+},
+{
+"id": "w264546018",
+"n": "Hessel Pavilion",
+"x": -1884.9,
+"z": 1059.5,
+"size": [
+20,
+11
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w563976856",
+"n": "Hessel Park Splash Pad",
+"x": -1815.6,
+"z": 1142.4,
+"size": [
+25,
+21
+],
+"tags": {
+"leisure": "water_park"
+}
+},
+{
+"id": "w139208788",
+"n": "Champaign Public Library",
+"x": -1492.9,
+"z": -160.9,
+"size": [
+88,
+56
+],
+"tags": {
+"building": "civic",
+"building:levels": "3",
+"roof:levels": "0"
+}
+},
+{
+"id": "w235244486",
+"n": "First & Armory Residences",
+"x": -854.8,
+"z": 466.5,
+"size": [
+14,
+26
+],
+"tags": {
+"building": "apartments"
+}
+},
+{
+"id": "w235244487",
+"n": "First & Armory Residences",
+"x": -841.2,
+"z": 432.1,
+"size": [
+21,
+11
+],
+"tags": {
+"building": "apartments"
+}
+},
+{
+"id": "w620963181",
+"n": "Oak Street Library Facility",
+"x": -1158.1,
+"z": 165.8,
+"size": [
+42,
+86
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w139208786",
+"n": "Illinois Terminal",
+"x": -1086.4,
+"z": -661.2,
+"size": [
+38,
+63
+],
+"tags": {
+"building": "train_station",
+"building:levels": "3"
+}
+},
+{
+"id": "w24985035",
+"n": "West Side Park",
+"x": -1712.3,
+"z": -822.4,
+"size": [
+271,
+213
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "w284332670",
+"n": "Champaign Armory",
+"x": -780.6,
+"z": -797.7,
+"size": [
+59,
+40
+],
+"tags": {
+"building": "barracks"
+}
+},
+{
+"id": "w139332491",
+"n": "University of Illinois Arboretum",
+"x": 1084.3,
+"z": 2103.1,
+"size": [
+565,
+1617
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "w1106209522",
+"n": "Southern Arboretum Woodlands",
+"x": 1015.7,
+"z": 2767.4,
+"size": [
+368,
+272
+],
+"tags": {
+"natural": "wood"
+}
+},
+{
+"id": "w164298046",
+"n": "Experimental Round Barns",
+"x": 359.5,
+"z": 1779.0,
+"size": [
+159,
+155
+],
+"tags": {
+"historic": "yes"
+}
+},
+{
+"id": "w293308318",
+"n": "Lauritsen/Wohlers Outdoor Practice Facility",
+"x": 176.1,
+"z": 1849.1,
+"size": [
+382,
+285
+],
+"tags": {
+"leisure": "sports_centre"
+}
+},
+{
+"id": "w402079643",
+"n": "Dairy Experimental Round Barns",
+"x": 343.5,
+"z": 1800.8,
+"size": [
+36,
+31
+],
+"tags": {
+"building": "yes",
+"historic": "yes"
+}
+},
+{
+"id": "w899034633",
+"n": "State Farm Center",
+"x": -639.9,
+"z": 1505.6,
+"size": [
+161,
+139
+],
+"tags": {
+"architect": "Harrison & Abramovitz",
+"building": "stadium",
+"building:levels": "1",
+"building:levels:underground": "1"
+}
+},
+{
+"id": "w402079646",
+"n": "Dairy Experimental Round Barns",
+"x": 302.8,
+"z": 1767.7,
+"size": [
+25,
+25
+],
+"tags": {
+"building": "barn",
+"historic": "yes"
+}
+},
+{
+"id": "w138260130",
+"n": "Japan House",
+"x": 891.8,
+"z": 1893.6,
+"size": [
+26,
+32
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w402079644",
+"n": "Dairy Experimental Round Barns",
+"x": 362.9,
+"z": 1784.8,
+"size": [
+20,
+20
+],
+"tags": {
+"building": "barn",
+"historic": "yes"
+}
+},
+{
+"id": "w402079645",
+"n": "Dairy Experimental Round Barns",
+"x": 418.3,
+"z": 1765.2,
+"size": [
+20,
+20
+],
+"tags": {
+"building": "barn",
+"historic": "yes"
+}
+},
+{
+"id": "w137367434",
+"n": "Huff Hall",
+"x": -371.9,
+"z": 697.5,
+"size": [
+62,
+91
+],
+"tags": {
+"building": "stadium",
+"building:levels": "4",
+"building:material": "brick"
+}
+},
+{
+"id": "w144183176",
+"n": "Gies Memorial Stadium",
+"x": -644.6,
+"z": 1175.3,
+"size": [
+198,
+208
+],
+"tags": {
+"leisure": "stadium"
+}
+},
+{
+"id": "w900185291",
+"n": "Siebel Center for Design",
+"x": -347.9,
+"z": 789.9,
+"size": [
+101,
+49
+],
+"tags": {
+"building": "university",
+"building:levels": "1",
+"building:levels:underground": "1"
+}
+},
+{
+"id": "w60961625",
+"n": "Wohlers Hall",
+"x": -114.3,
+"z": 693.7,
+"size": [
+41,
+94
+],
+"tags": {
+"building": "university",
+"building:levels": "3",
+"roof:levels": "1"
+}
+},
+{
+"id": "w83023679",
+"n": "Funk Library",
+"x": 278.6,
+"z": 778.9,
+"size": [
+41,
+41
+],
+"tags": {
+"building": "yes",
+"height": "35 m"
+}
+},
+{
+"id": "w137475345",
+"n": "McFarland Carillon Bell Tower",
+"x": 103.1,
+"z": 779.4,
+"size": [
+11,
+11
+],
+"tags": {
+"building": "yes",
+"height": "56",
+"man_made": "tower"
+}
+},
+{
+"id": "w137475372",
+"n": "Mumford Hall",
+"x": 208.3,
+"z": 690.8,
+"size": [
+32,
+94
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137475377",
+"n": "Mumford House",
+"x": 63.3,
+"z": 791.8,
+"size": [
+12,
+11
+],
+"tags": {
+"building": "yes",
+"historic": "building"
+}
+},
+{
+"id": "w138184414",
+"n": "South Quad",
+"x": 111.8,
+"z": 787.5,
+"size": [
+249,
+306
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "w138183432",
+"n": "Armory",
+"x": -302.9,
+"z": 565.0,
+"size": [
+146,
+88
+],
+"tags": {
+"building": "university",
+"building:levels": "4",
+"building:material": "brick",
+"start_date": "1926"
+}
+},
+{
+"id": "w1112153050",
+"n": "Business Instructional Facility",
+"x": -217.9,
+"z": 695.8,
+"size": [
+81,
+91
+],
+"tags": {
+"building": "university",
+"building:levels": "4",
+"building:levels:underground": "1",
+"building:material": "brick"
+}
+},
+{
+"id": "w220347993",
+"n": "Armory House Suites",
+"x": -709.1,
+"z": 439.4,
+"size": [
+25,
+15
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w220347994",
+"n": "Armory House Main",
+"x": -710.6,
+"z": 468.0,
+"size": [
+18,
+32
+],
+"tags": {
+"building": "apartments"
+}
+},
+{
+"id": "w225864307",
+"n": "Graduate School of Library and Information Science",
+"x": -264.8,
+"z": 243.7,
+"size": [
+57,
+39
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w574276959",
+"n": "307 E. Armory Apartments",
+"x": -537.8,
+"z": 522.3,
+"size": [
+12,
+29
+],
+"tags": {
+"building": "apartments",
+"building:levels": "3"
+}
+},
+{
+"id": "w49898803",
+"n": "Foellinger Auditorium",
+"x": 100.8,
+"z": 432.9,
+"size": [
+43,
+53
+],
+"tags": {
+"building": "yes",
+"building:levels": "4",
+"building:material": "brick"
+}
+},
+{
+"id": "w49898804",
+"n": "Literatures, Cultures & Linguistics Building",
+"x": 189.7,
+"z": 396.3,
+"size": [
+71,
+38
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w60921443",
+"n": "Harker Hall",
+"x": 147.5,
+"z": 72.2,
+"size": [
+24,
+40
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137475347",
+"n": "Natural History Building",
+"x": 202.0,
+"z": 39.7,
+"size": [
+45,
+85
+],
+"tags": {
+"building": "university",
+"building:levels": "4",
+"building:material": "brick"
+}
+},
+{
+"id": "w137475356",
+"n": "University of Illinois Observatory",
+"x": 200.0,
+"z": 518.1,
+"size": [
+35,
+25
+],
+"tags": {
+"building": "yes",
+"building:levels": "2",
+"man_made": "observatory"
+}
+},
+{
+"id": "w137475374",
+"n": "Illini Union",
+"x": 97.6,
+"z": 49.9,
+"size": [
+92,
+107
+],
+"tags": {
+"building": "public",
+"building:levels": "1",
+"building:levels:underground": "1",
+"building:material": "brick"
+}
+},
+{
+"id": "w137490801",
+"n": "Smith Memorial Hall",
+"x": 195.1,
+"z": 459.2,
+"size": [
+67,
+39
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137490808",
+"n": "Davenport Hall",
+"x": 187.5,
+"z": 292.6,
+"size": [
+61,
+118
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137490830",
+"n": "Noyes Laboratory",
+"x": 196.8,
+"z": 157.1,
+"size": [
+63,
+71
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137490832",
+"n": "English Building",
+"x": 20.8,
+"z": 254.4,
+"size": [
+59,
+65
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137624122",
+"n": "Engineering Hall",
+"x": 121.0,
+"z": -117.4,
+"size": [
+63,
+44
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w138183447",
+"n": "Main Quad",
+"x": 100.7,
+"z": 255.6,
+"size": [
+72,
+289
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "w220347990",
+"n": "Henry Administration Building",
+"x": 13.9,
+"z": 163.2,
+"size": [
+69,
+60
+],
+"tags": {
+"building": "university",
+"building:levels": "3",
+"roof:levels": "0",
+"roof:shape": "flat"
+}
+},
+{
+"id": "w220347991",
+"n": "Altgeld Hall",
+"x": 0.9,
+"z": 59.3,
+"size": [
+51,
+59
+],
+"tags": {
+"building": "university",
+"historic": "yes",
+"start_date": "1897-12-01"
+}
+},
+{
+"id": "w1206979601",
+"n": "Altgeld Hall",
+"x": 0.4,
+"z": 57.2,
+"size": [
+65,
+68
+],
+"tags": {}
+},
+{
+"id": "w138183445",
+"n": "Krannert Center for the Performing Arts",
+"x": 482.0,
+"z": 203.0,
+"size": [
+134,
+162
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w175637436",
+"n": "Spurlock Museum",
+"x": 649.2,
+"z": 247.0,
+"size": [
+49,
+59
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w1374253572",
+"n": "Music and Performing Arts Library",
+"x": 470.6,
+"z": 356.0,
+"size": [
+43,
+34
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w137624140",
+"n": "Grainger Engineering Library",
+"x": 131.2,
+"z": -287.9,
+"size": [
+98,
+37
+],
+"tags": {
+"building": "university",
+"building:levels": "3",
+"building:levels:underground": "1",
+"roof:levels": "1"
+}
+},
+{
+"id": "w138183426",
+"n": "John Bardeen Engineering Quadrangle",
+"x": 111.4,
+"z": -229.8,
+"size": [
+102,
+104
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "w138520025",
+"n": "Beckman Institute",
+"x": 74.1,
+"z": -649.6,
+"size": [
+149,
+73
+],
+"tags": {
+"building": "university"
+}
+},
+{
+"id": "w138519998",
+"n": "Siebel Center for Computer Science",
+"x": 305.4,
+"z": -464.2,
+"size": [
+110,
+77
+],
+"tags": {
+"building": "university",
+"building:levels": "5"
+}
+},
+{
+"id": "w1356709622",
+"n": "Champaign Public Library - Douglass Branch",
+"x": -261.1,
+"z": -1499.5,
+"size": [
+38,
+19
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w140569213",
+"n": "Crystal Lake Park",
+"x": 1480.1,
+"z": -1391.4,
+"size": [
+586,
+1127
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "w236498127",
+"n": "Urbana Free Library",
+"x": 1612.8,
+"z": -162.3,
+"size": [
+73,
+32
+],
+"tags": {
+"building": "yes"
+}
+},
+{
+"id": "w233563948",
+"n": "Lincoln Square",
+"x": 1810.6,
+"z": -87.3,
+"size": [
+160,
+129
+],
+"tags": {
+"building": "retail"
+}
+},
+{
+"id": "w245914458",
+"n": "Urbana City Hall",
+"x": 2032.5,
+"z": -17.5,
+"size": [
+42,
+60
+],
+"tags": {
+"building": "public",
+"building:levels": "2"
+}
+},
+{
+"id": "w236498117",
+"n": "Champaign County Courthouse",
+"x": 1867.5,
+"z": -241.8,
+"size": [
+117,
+56
+],
+"tags": {
+"building": "public",
+"building:levels": "3"
+}
+},
+{
+"id": "w650908956",
+"n": "Analog Wine Library",
+"x": 1638.4,
+"z": -399.4,
+"size": [
+20,
+7
+],
+"tags": {
+"building": "retail",
+"height": "6"
+}
+},
+{
+"id": "w284448712",
+"n": "Crystal Lake Park Family Aquatic Center",
+"x": 1627.1,
+"z": -1711.7,
+"size": [
+100,
+126
+],
+"tags": {
+"leisure": "water_park"
+}
+},
+{
+"id": "r19599573",
+"n": "Hessel Park Playground",
+"x": -1796.7,
+"z": 1183.0,
+"size": [
+38,
+35
+],
+"tags": {
+"leisure": "playground"
+}
+},
+{
+"id": "r14656576",
+"n": "75 Armory",
+"x": -907.4,
+"z": 535.9,
+"size": [
+37,
+53
+],
+"tags": {
+"building": "apartments",
+"building:levels": "5"
+}
+},
+{
+"id": "r1911010",
+"n": "Crystal Lake",
+"x": 1551.9,
+"z": -1071.1,
+"size": [
+426,
+450
+],
+"tags": {
+"natural": "water"
+}
+},
+{
+"id": "r20223101",
+"n": "Meadowbrook Park",
+"x": 2033.0,
+"z": 3302.9,
+"size": [
+821,
+796
+],
+"tags": {
+"leisure": "park"
+}
+},
+{
+"id": "r1860882",
+"n": "Main Library",
+"x": -50.3,
+"z": 569.7,
+"size": [
+124,
+92
+],
+"tags": {
+"building": "yes",
+"building:levels": "4"
+}
+},
+{
+"id": "r12906059",
+"n": "Morrow Plots",
+"x": 193.3,
+"z": 578.7,
+"size": [
+60,
+81
+],
+"tags": {
+"historic": "landmark"
+}
+},
+{
+"id": "r11741953",
+"n": "Lincoln Hall",
+"x": 18.7,
+"z": 359.5,
+"size": [
+65,
+74
+],
+"tags": {
+"building": "university",
+"building:levels": "4",
+"building:material": "brick",
+"roof:shape": "gabled"
+}
+}
+]
