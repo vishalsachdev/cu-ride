@@ -20,13 +20,12 @@ jobs:
       - run: npm run typecheck
       - run: node tools/layers_check.mjs
       - run: npm run build
-      - name: Ride from the Quad and take a picture
+      # This machine has no graphics card: the robot rides without drawing. Pictures come from the person who opens the pull request.
+      - name: Ride 60 seconds from the Quad
         run: |
           ./node_modules/.bin/playwright install --with-deps chromium
           npm run dev &
           trap 'kill "$!"' EXIT
           curl -fsS --retry 15 --retry-connrefused http://127.0.0.1:5199/ >/dev/null
-          node tools/robot.mjs --riders 1 --seconds 5 --deadline 100 --start 0,40 --mode street --seed 77 --q low
-          node -e "const r = require('./shots/robot.json').riders[0]; if (r.status !== 'done' || !r.frames || r.errors.length) process.exit(1)"
-          node tools/shot.mjs quad 'x=0&z=40&a=0&q=low'
-          test -s shots/quad.jpg
+          node tools/robot.mjs --fast --riders 1 --seconds 60 --deadline 100 --ready 200 --start 0,40 --mode street --seed 77 --q low
+          node tools/ride_verdict.mjs

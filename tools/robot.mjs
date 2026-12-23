@@ -2,7 +2,7 @@
 //   node tools/robot.mjs --riders 3 --seconds 40            rendered, 3 browsers, regions with the least coverage, modes rotate
 //   node tools/robot.mjs --fast --riders 3 --seconds 900    no rendering, accelerated clock (about 20x), many kilometres
 //   node tools/robot.mjs --start -1092,-500 --mode wild     one rider at a place
-// Options: --riders N  --seconds S (simulated)  --fast  --mode street|lanes|campus|alley|wild  --start x,z  --deadline S (wall, default 85)  --seed N  --q low|medium|high  --view first|chase  --tag name
+// Options: --riders N  --seconds S (simulated)  --fast  --mode street|lanes|campus|alley|wild  --start x,z  --deadline S (wall, default 85)  --ready S (wait for the page, default 60)  --seed N  --q low|medium|high  --view first|chase  --tag name
 // Always writes shots/robot.json (partial results every 2 s) and merges shots/coverage.json + shots/coverage.svg. Hard timeouts everywhere.
 import { open, BASE } from './lib.mjs'; import { mkdirSync, writeFileSync } from 'node:fs';
 import { loadGraph, loadCov, mergeCov, coverageReport, pickRegions, pickStart, REGIONS, safe, writeSvg, COV } from './robot_plan.mjs';
@@ -20,7 +20,7 @@ const done = new Set();
 await Promise.all(state.map(async (s) => {
   let b = null;
   try {
-    s.status = 'opening'; const o = await safe(open(`x=${Math.round(s.x)}&z=${Math.round(s.z)}&q=${qual}${fast ? '&only=buildings,trees,bikeinfra,landmarks_core,landmarks_venues,props,structures&r=1' : ''}`, { w: 960, h: 540, timeout: 60000 }), 240000, 'open', null);
+    s.status = 'opening'; const o = await safe(open(`x=${Math.round(s.x)}&z=${Math.round(s.z)}&q=${qual}${fast ? '&only=buildings,trees,bikeinfra,landmarks_core,landmarks_venues,props,structures&r=1' : ''}`, { w: 960, h: 540, timeout: +arg('ready', 60) * 1000 }), 240000, 'open', null);
     if (!o || o.error) { s.status = 'open failed'; s.errors.push(String(o?.error)); return; } b = o.browser; const page = o.page; o.errors.forEach((e) => s.errors.push(e)); page.on('console', (m) => { if (m.type() === 'error') s.errors.push(m.text().slice(0, 300)); });
     await page.addStyleTag({ content: '#boot{display:none!important}' }).catch(() => {}); // fast mode has no hud system, so the title card would sit in every screenshot
     s.status = 'riding'; s.t0 = Date.now(); // the deadline counts from here: waiting for a free browser slot does not use it up
