@@ -1,6 +1,7 @@
 import { within } from '../core/deadline';
 import { spatialOrder } from '../core/spatial';
 import * as THREE from 'three';
+import { phone } from '../core/device';
 import type { Ctx, System, TileData } from '../core/types';
 import type { MassBatch, SkylineJob } from '../core/skyline.worker';
 import { DATA } from '../core/world';
@@ -28,7 +29,7 @@ interface FarMass {
 /** Keep the index in spatial order once. A wholly visible branch is one draw
  * range, and adjacent visible ranges can be submitted together. */
 function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, slices: Slice[], frustum: THREE.Frustum,
-  done: (tile?: string) => boolean): RefreshRanges {
+  done: (tile?: string) => boolean, /** a phone leaves out what lies further than this from the eye (m); the ground never takes it */ reach?: { eye: THREE.Vector3; metres: number }, /** draw ranges closer than this many indices become one draw call (the little between them is drawn too and clipped away): fewer calls */ gap = 0): RefreshRanges {
   interface Node {
     bounds: THREE.Box3; start: number; end: number; blocked: number; leaves: number; parent?: Node; tile?: string; hidden?: () => boolean; left?: Node; right?: Node;
   }
@@ -73,6 +74,7 @@ function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, sl
   function select(n: Node, planes: number) {
     if (n.blocked === n.leaves) return;
     const { min, max } = n.bounds;
+    if (reach) { const e = reach.eye, dx = Math.max(min.x - e.x, 0, e.x - max.x), dy = Math.max(min.y - e.y, 0, e.y - max.y), dz = Math.max(min.z - e.z, 0, e.z - max.z); if (dx * dx + dy * dy + dz * dz > reach.metres ** 2) return; }
     for (let mask = planes; mask; mask &= mask - 1) {
       const bit = mask & -mask;
       const { normal: { x, y, z }, constant } = frustum.planes[31 - Math.clz32(bit)];
@@ -85,8 +87,8 @@ function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, sl
       const length = n.end - n.start;
       if (!length) return;
       const previous = groups[count - 1];
-      if (previous && previous.start + previous.count === n.start) {
-        previous.count += length;
+      if (previous && n.start >= previous.start + previous.count && n.start - previous.start - previous.count <= gap) {
+        previous.count = n.start + length - previous.start;
       } else {
         const group = groups[count++];
         if (group) { group.start = n.start; group.count = length; }
@@ -305,7 +307,7 @@ export function createFar(ctx: Ctx, raw: { meta: any; data: Uint16Array }): Syst
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(indices); g.computeVertexNormals(); own.push(g);
-      updates.push(indexBatch(g, indices, slices, frustum, done));
+      updates.push(indexBatch(g, indices, slices, frustum, done, undefined, phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? 3000 : 0)); // a phone below 'high': ground ranges less than 1000 triangles apart share a draw call (the ground sits under the near tiles, so the extra is never seen)
       const gm = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0, polygonOffset: true, polygonOffsetFactor: 3, polygonOffsetUnits: 6 }); own.push(gm);
       gm.onBeforeCompile = (s) => {
         s.uniforms.uAerial = aerial; s.uniforms.uAerialMix = aerialMix; s.uniforms.uBox = box; s.uniforms.uNightF = ctx.uniforms.uNight;
@@ -501,7 +503,7 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
           if (slice.hidden?.()) moved.push(slice);
         }
         geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
-        updates.push(indexBatch(geometry, batch.indices, slices, frustum, done));
+        updates.push(indexBatch(geometry, batch.indices, slices, frustum, done, phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? { eye: lastEye, metres: 4500 } : undefined)); // a phone below 'high': building masses to 4.5 km (haze takes over from there)
         const mesh = new THREE.Mesh(geometry, massMaterials);
         mesh.name = 'far buildings';
         register(mesh);

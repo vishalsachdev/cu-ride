@@ -1,3 +1,4 @@
+import { phone } from '../core/device';
 import { workAt } from './land_rules';
 import * as THREE from 'three';
 import type { Ctx, System, TileData } from '../core/types';
@@ -18,7 +19,7 @@ import { landmarkFloor } from './landmarks_hero';
  */
 const POSE = { walk: 0, jog: 1, idle: 2, talk: 3, phone: 4, bench: 5, lawnA: 6, lawnB: 7 };
 const CAP = { low: 80, medium: 140, high: 200, ultra: 260 };
-const LOD_D = [16, 46, 150], LOD_CAP = [20, 48, 1e9], SHADOW_D = 60;
+const LOD_D = phone ? [0, 29, 150] : [16, 46, 150], LOD_CAP = [20, 48, 1e9], SHADOW_D = phone ? 30 : 60;
 // allowed ground classes for a pedestrian: cycleway sidewalk plaza grass lawn wood pitch track sand gravel garden court + parking/driveway
 const OK_SURF = new Uint8Array(24); for (const c of [2, 3, 4, 5, 6, 7, 8, 9, 12, 13, 14, 15, 16, 17]) OK_SURF[c] = 1;
 const BAD_SURF = new Uint8Array(24); for (const c of [0, 11, 18]) BAD_SURF[c] = 1;
@@ -40,7 +41,7 @@ const wrap = (a: number) => { while (a > Math.PI) a -= 6.2832; while (a < -Math.
 export function createPeople(ctx: Ctx): System {
   /** the ground, or the raised floor of a landmark (steps, plaza, porch) where there is one */
   const floorAt = (x: number, z: number) => Math.max(ctx.groundAt(x, z), landmarkFloor(x, z));
-  const solids = ctx.solids as any, T = ctx.index.tile, rng = mulberry(20261221), cap = CAP[ctx.quality], DOGS = 8;
+  const solids = ctx.solids as any, T = ctx.index.tile, rng = mulberry(20261221), cap = phone ? 56 : CAP[ctx.quality], DOGS = phone ? 3 : 8;
   let N: Net | null = null; const masks = new Map<string, Uint8Array>(), benches: Bench[] = [];
   const ags: Ag[] = Array.from({ length: cap + 24 }, mkAg), dogs: Dog[] = Array.from({ length: DOGS }, () => ({ on: false, owner: -1, x: 0, y: 0, z: 0, yaw: 0, ph: 0, amp: 0, rnd: 0, scale: 1, breed: 0, tone: 0, trot: 0, lastX: 0, lastZ: 0, off: 0 }));
   // ---- render side: near, middle and far level of the walkers, a shadow proxy, the bicycles, the dogs
@@ -57,23 +58,35 @@ export function createPeople(ctx: Ctx): System {
   const share = (g: THREE.BufferGeometry) => { const o = new THREE.BufferGeometry(); for (const k of Object.keys(g.attributes)) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.boundingSphere = g.boundingSphere; o.boundingBox = g.boundingBox; return o; };
   // near[arch], mid[arch], far (generic body), shadow (generic body, casts only); built when people.bin has loaded (a few ms slices after the first picture)
   const near: Lod[] = [], mid: Lod[] = []; let far: Lod | null = null, shadow: Lod | null = null; const farH = { v: 1.68 }, archH: number[] = [];
-  const all = (): Lod[] => [...near.filter(Boolean), ...mid.filter(Boolean), ...(far ? [far] : []), ...(shadow ? [shadow] : [])];
+  const lods: Lod[] = [];
   const atlases: THREE.Texture[] = [];
   const matList: THREE.Material[] = []; let farDepth: THREE.Material | null = null; const hide = makeHide();
   async function buildRender() {
-    const slices: number[] = []; (window as any).__peopleSlices = slices; const m = await loadModel(PEOPLE_TEX, (ms) => slices.push(+ms.toFixed(2))); if (!m) return; HAVE.n = Math.min(ARCH.length, m.arch.length); const sh: SkinShared = { uTime: ctx.uniforms.uTime, anim: m.anim, lift }; shared = sh;
+    const slices: number[] = []; (window as any).__peopleSlices = slices; const m = await loadModel(PEOPLE_TEX, (ms) => slices.push(+ms.toFixed(2))); if (gone) return; if (!m) throw new Error('people files'); HAVE.n = Math.min(ARCH.length, m.arch.length); const sh: SkinShared = { uTime: ctx.uniforms.uTime, anim: m.anim, lift }; shared = sh;
     const tk = () => new Promise<void>((r) => setTimeout(r, 0));
     const fi = m.arch.length, mf = makeSkinMaterial(sh, { row0: m.rows[fi], arch: m.far }); matList.push(mf); farH.v = m.far.height; farDepth = makeSkinDepth(sh, { row0: m.rows[fi], arch: m.far }); for (let a = 0; a < m.arch.length; a++) archH[a] = m.arch[a].height;
-    far = mk(share(m.farGeo), mf, null, cap + 40); shadow = mk(share(m.farGeo), hide, farDepth, cap + 40); group.add(far.mesh, shadow.mesh); M = m; void createDogs(PEOPLE_TEX, ctx.uniforms.uTime, DOGS).then((d) => { if (d) { dogSet = d; group.add(d.group); } }).catch((e) => console.error('dogs', e));
+    far = mk(share(m.farGeo), mf, null, cap + 40); shadow = mk(share(m.farGeo), hide, farDepth, cap + 40); lods.push(far, shadow); group.add(far.mesh, shadow.mesh); M = m; void createDogs(PEOPLE_TEX, ctx.uniforms.uTime, DOGS).then((d) => { if (d && gone) d.dispose(); else if (d) { dogSet = d; group.add(d.group); } }).catch((e) => console.error('dogs', e));
     // the detailed bodies follow one by one as their atlases arrive (until then the far body stands in)
     for (let a = 0; a < m.arch.length; a++) {
       try {
-        const [c, n] = await Promise.all([loadAtlas(`${PEOPLE_TEX}p${a}_c.webp`, true), loadAtlas(`${PEOPLE_TEX}p${a}_n.webp`, false)]); if (gone) { c.dispose(); n.dispose(); return; } atlases.push(c, n); ctx.renderer.initTexture(c); await tk(); ctx.renderer.initTexture(n);
-        const ma = makeSkinMaterial(sh, { row0: m.rows[a], arch: m.arch[a], tex: { c, n } }); matList.push(ma); const ln = mk(share(m.geo[a][0]), ma, null, 26), lm = mk(share(m.geo[a][1]), ma, null, 58); near[a] = ln; mid[a] = lm; group.add(ln.mesh, lm.mesh); await tk();
+        const [c, n] = await Promise.all([loadAtlas(`${PEOPLE_TEX}p${a}_c.webp`, true), loadAtlas(`${PEOPLE_TEX}p${a}_n.webp`, false)]); if (gone) { c.dispose(); n.dispose(); return; } atlases.push(c, n); ctx.renderer.initTexture(c); await tk(); if (gone) return; ctx.renderer.initTexture(n);
+        const ma = makeSkinMaterial(sh, { row0: m.rows[a], arch: m.arch[a], tex: { c, n } }); matList.push(ma); const lm = mk(share(m.geo[a][1]), ma, null, 58);
+        if (!phone) {
+          const ln = mk(share(m.geo[a][0]), ma, null, 26);
+          near[a] = ln; lods.push(ln); group.add(ln.mesh);
+        }
+        mid[a] = lm; lods.push(lm); group.add(lm.mesh); await tk();
       } catch (e) { console.warn('people atlas', a, e); }
     }
   }
-  let gone = false;
+  let gone = false, requested = false, /** after a lost connection the people are asked for again */ retryAt = 0;
+  const again = (e: unknown) => { console.warn('[people] not loaded, next try in 10 s', e); if (!M) { requested = false; retryAt = performance.now() + 10000; } };
+  async function startPeople() {
+    requested = true;
+    N ??= await loadNet(phone);
+    if (gone) return;
+    if (phone) await buildRender(); else void buildRender().catch(again);
+  }
   ctx.scene.add(group);
 
   // ---- ground truth helpers
@@ -237,7 +250,7 @@ export function createPeople(ctx: Ctx): System {
     }
     return -1;
   }
-  function despawn(i: number) { const a = ags[i]; if (!a.on) return; a.on = false; if (a.bench >= 0 && benches[a.bench]) benches[a.bench].taken = false; if (a.dog >= 0) dogs[a.dog].on = false; for (const b of ags) if (b.on && b.lead === i) { b.lead = -1; } }
+  function despawn(i: number) { const a = ags[i]; if (!a.on) return; a.on = false; elapsed[i] = 0; if (a.bench >= 0 && benches[a.bench]) benches[a.bench].taken = false; if (a.dog >= 0) dogs[a.dog].on = false; for (const b of ags) if (b.on && b.lead === i) { b.lead = -1; } }
 
   // ---- movement
   /** Nobody stands in the rider, in the camera or between the two. Sets (sx0_, sz0_) to this frame's step out of the way and returns true when one is needed. */
@@ -274,6 +287,7 @@ export function createPeople(ctx: Ctx): System {
     a.e = c; a.dir = a.nextDir; a.s = a.dir > 0 ? 0 : N!.len[c]; a.seg = 1;
   }
   const bikeOf = () => (dbg.bike ?? ctx.player) as typeof ctx.player;
+  const elapsed = new Float64Array(ags.length);
   function stepAgent(a: Ag, i: number, dt: number) {
     const bike = bikeOf();
     const moving = a.e >= 0 && (a.pose <= POSE.jog);
@@ -380,20 +394,21 @@ export function createPeople(ctx: Ctx): System {
     for (const r of RIDERS) {
       if (!r.on || !M) continue; const dx = r.x - cam.position.x, dz = r.z - cam.position.z, d = Math.hypot(dx, dz); if (d > LOD_D[2] || (d > 6 && (dx * fwd.x + dz * fwd.z) / d < cut)) { if (d < 24 && shadow) { rE.set(0, Math.PI - r.h, -r.roll, 'YXZ'); rM.compose(rV.set(r.x, r.y, r.z), rQ.setFromEuler(rE), rS); emit(shadow, r.look, rM.elements, 0, 0, 0, 0, CLIP.cycle, CLIP.cycle, r.crank, 1, r.rnd, true, 1); } continue; }
       rE.set(0, Math.PI - r.h, -r.roll, 'YXZ'); rM.compose(rV.set(r.x, r.y, r.z), rQ.setFromEuler(rE), rS); const rig = M.rigs[r.look.arch], ar = r.look.arch; bikes.put(r, rM, Math.min(1.045, 0.215 + 0.965 * (rig.L1 + rig.L2)) - 0.085, d < 20); r.look.scale = 1;
-      const L = !near[ar] ? 2 : d < LOD_D[0] && nr < 4 ? 0 : d < LOD_D[1] + 14 && mid[ar].n < 56 ? 1 : 2; if (L === 0) nr++; emit(L === 0 ? near[ar] : L === 1 ? mid[ar] : far!, r.look, rM.elements, 0, 0, 0, 0, CLIP.cycle, CLIP.cycle, r.crank, 1, r.rnd, L === 2, 1);
+      const L = !mid[ar] ? 2 : !phone && d < LOD_D[0] && nr < 4 ? 0 : d < LOD_D[1] + 14 && mid[ar].n < 56 ? 1 : 2; if (L === 0) nr++; emit(L === 0 ? near[ar] : L === 1 ? mid[ar] : far!, r.look, rM.elements, 0, 0, 0, 0, CLIP.cycle, CLIP.cycle, r.crank, 1, r.rnd, L === 2, 1);
       if (d < SHADOW_D) emit(shadow!, r.look, rM.elements, 0, 0, 0, 0, CLIP.cycle, CLIP.cycle, r.crank, 1, r.rnd, true, 1);
     }
     bikes.end();
   }
   function flush(l: Lod) {
     l.mesh.count = l.n; l.mesh.visible = l.n > 0;
+    if (!l.n) return;
     for (const at of [l.mesh.instanceMatrix, ...['aPose', 'aBody', 'aC0', 'aC1', 'aC2', 'aC3'].map((n) => l.geo.getAttribute(n) as THREE.BufferAttribute)]) { at.clearUpdateRanges(); at.addUpdateRange(0, l.n * at.itemSize); at.needsUpdate = true; }
   }
     // test handle for tools/people_look.mjs
-  (window as any).__people = { ags, dogs, benches, get net() { return N; }, get lods() { return all(); }, get model() { return M; }, tileOf, blocked, surf, dbg, crossOk, walkState, sigs };
+  (window as any).__people = { ags, dogs, benches, get net() { return N; }, get lods() { return [...lods]; }, get model() { return M; }, tileOf, blocked, surf, dbg, crossOk, walkState, sigs };
   return {
     name: 'people',
-    async init() { N = await loadNet(); void buildRender(); },
+    init() { if (!phone) return startPeople(); },
     onTile(t: TileData) {
       // building footprints as a 1 m mask: nobody spawns or walks inside one
       const m = new Uint8Array(T * T);
@@ -412,7 +427,11 @@ export function createPeople(ctx: Ctx): System {
       for (let i = 0; i < ags.length; i++) if (ags[i].on && ags[i].e < 0 && Math.floor(ags[i].x / T) + '_' + Math.floor(ags[i].z / T) === t.key) despawn(i);
     },
     update(dt: number) {
-      if (!N || !M) return; frameNo++; ctx.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); for (const l of all()) l.n = 0; nightU.value = ctx.env.night; lift.value = ctx.env.night * 0.05; if (startT === 0) { startT = ctx.time; sx0 = P.x; sz0 = P.z; sh0 = ctx.player.heading; }
+      // HUD sets awaitingStart after init. Wait for a ride and its first
+      // complete street before competing with the map for bandwidth.
+      if (!requested && performance.now() >= retryAt && !ctx.awaitingStart && tileOf(P.x, P.z)?.done)
+        void startPeople().catch(again);
+      if (!N || !M) return; frameNo++; ctx.camera.getWorldDirection(fwd); fwd.y = 0; fwd.normalize(); for (const l of lods) l.n = 0; nightU.value = ctx.env.night; lift.value = ctx.env.night * 0.05; if (startT === 0) { startT = ctx.time; sx0 = P.x; sz0 = P.z; sh0 = ctx.player.heading; }
       // crowd target from the weight field around the rider and the time of day
       if ((areaT -= dt) < 0) { areaT = 0.5; let s = N.busy(P.x, P.z) * 2, n = 2; for (let k = 0; k < 8; k++) { s += N.busy(P.x + Math.cos(k * 0.785) * 60, P.z + Math.sin(k * 0.785) * 60); n++; } areaBusy = s / n; // side streets get far fewer (the square), the shop strip is always full, and the quads fill at class change (ten to the hour until a few past)
         const h = ctx.env.hour, m = h - Math.floor(h), change = h >= 8 && h < 18 && (m > 0.8 || m < 0.1), onQuad = QUADS.some((q) => Math.abs(P.x - q[0]) < q[2] / 2 + 40 && Math.abs(P.z - q[1]) < q[3] / 2 + 20);
@@ -431,8 +450,14 @@ export function createPeople(ctx: Ctx): System {
         const a = ags[i]; if (!a.on) continue; const dx = a.x - P.x, dz = a.z - P.z; a.dist = Math.hypot(dx, dz);
         if (a.dist > 150 || (a.dist > 100 && (dx * fwd.x + dz * fwd.z) < 0 && !inView(a.x, a.z, 200))) { despawn(i); continue; }
         if (a.chk -= dt, a.chk < 0) { a.chk = 0.7; if (!tileOf(a.x, a.z) || blocked(a.x, a.z) === 1) { despawn(i); continue; } }
+        // Traffic checks pedestrians within 80 m. Keep that whole range,
+        // guests and companions at full rate. Never skip tile/jump checks.
+        const step = dt + elapsed[i];
+        if (phone && a.dist > 85 && a.e >= 0 && a.lead === -1 && a.dog < 0 && !a.frozen &&
+            ((frameNo + i) & 1) && step < .05) { elapsed[i] = step; continue; }
+        elapsed[i] = 0;
         if ((a.frozen || (a.e < 0 && a.lead < 0)) && a.dist < 14 && clearOf(a.x, a.z, dt, bikeOf()) && blocked(a.x + sx0_, a.z + sz0_) !== 1) { a.x += sx0_; a.z += sz0_; } // a standing person steps clear of the rider and of the camera
-        if (a.frozen || (a.e < 0 && a.lead < 0)) { a.amp *= 0.9; a.y += (floorAt(a.x, a.z) - a.y) * Math.min(1, dt * 10); a.yaw += wrap(a.fixYaw - a.yaw) * Math.min(1, dt * 4); } else stepAgent(a, i, dt);
+        if (a.frozen || (a.e < 0 && a.lead < 0)) { a.amp *= 0.9; a.y += (floorAt(a.x, a.z) - a.y) * Math.min(1, dt * 10); a.yaw += wrap(a.fixYaw - a.yaw) * Math.min(1, dt * 4); } else stepAgent(a, i, step);
         if (workAt(a.x,a.z,.36)) despawn(i);
       }
       let nA = 0, nB = 0; aids.begin();
@@ -440,7 +465,7 @@ export function createPeople(ctx: Ctx): System {
         if (!a.on) continue; const dx = a.x - cam.position.x, dz = a.z - cam.position.z, d = Math.hypot(dx, dz), front = (dx * fwd.x + dz * fwd.z) / (d || 1);
         // detail level by distance; across 3 m at LOD_D[0] and 8 m at LOD_D[1] both bodies are drawn and dithered into each other, so nothing pops
         const t0 = Math.max(0, Math.min(1, (d - (LOD_D[0] - 1.5)) / 3)), t1 = Math.max(0, Math.min(1, (d - (LOD_D[1] - 4)) / 8));
-        let L = d < LOD_D[0] - 1.5 ? 0 : d < LOD_D[1] - 4 ? 1 : 2; if (L === 0 && nA >= LOD_CAP[0]) L = 1; if (L === 1 && nB >= LOD_CAP[1]) L = 2; const ar = a.look.arch; if (!near[ar] || !mid[ar]) L = 2; if (L === 0) nA++; else if (L === 1) nB++;
+        let L = !phone && d < LOD_D[0] - 1.5 ? 0 : d < LOD_D[1] - 4 ? 1 : 2; if (L === 0 && nA >= LOD_CAP[0]) L = 1; if (L === 1 && nB >= LOD_CAP[1]) L = 2; const ar = a.look.arch; if (!mid[ar]) L = 2; if (L === 0) nA++; else if (L === 1) nB++;
         a.lod = L; if (d > LOD_D[2]) continue;
         // whoever still gets within an arm's length of the camera (a runner, somebody boxed in) dissolves instead of filling the picture
         const vis = a.drawn = Math.max(0, Math.min(1, (d - 1.1) / 0.6)); if (vis <= 0) continue;
@@ -454,7 +479,7 @@ export function createPeople(ctx: Ctx): System {
         }
         if (d < (seen ? SHADOW_D : 24)) put(shadow!, a, a.look, true); // shadow proxy: also people just behind the camera, their shadows fall into view
       }
-      riders(cut); aids.end(); for (const l of all()) flush(l);
+      riders(cut); aids.end(); for (const l of lods) flush(l);
       // dogs and leashes
       if (dogSet) {
         dogSet.begin();
@@ -465,6 +490,6 @@ export function createPeople(ctx: Ctx): System {
         dogSet.end();
       }
     },
-    dispose() { gone = true; RIDERS_DRAWN.at = -1e9; ctx.scene.remove(group); for (const l of all()) { l.mesh.dispose(); l.geo.dispose(); } M?.anim.dispose(); for (const m of matList) m.dispose(); for (const t of atlases) t.dispose(); farDepth?.dispose(); hide.dispose(); bikes.dispose(); aids.dispose(); dogSet?.dispose(); },
+    dispose() { gone = true; RIDERS_DRAWN.at = -1e9; ctx.scene.remove(group); for (const l of lods) { l.mesh.dispose(); l.geo.dispose(); } M?.anim.dispose(); for (const m of matList) m.dispose(); for (const t of atlases) t.dispose(); farDepth?.dispose(); hide.dispose(); bikes.dispose(); aids.dispose(); dogSet?.dispose(); },
   };
 }

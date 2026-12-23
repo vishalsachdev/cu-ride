@@ -1,4 +1,6 @@
 import { landmarkJSON } from './format';
+import { loadBitmap } from '../core/deadline';
+import { PHONE_TEX } from '../core/phone_assets';
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 import { LAMP_GLSL, lampUniforms } from '../systems/props';
@@ -54,12 +56,13 @@ export class HeroMaterials {
   }
   private async build() {
     await this.loadSlots(); const size = this.ctx.quality === 'low' ? 256 : 512, N = this.layers.length, tex: THREE.DataArrayTexture[] = [];
-    const cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true })!;
+    const side = (sfx: string) => Math.min(size, PHONE_TEX?.[sfx] ?? size); // phone: 512 colour, 256 normal and AO/roughness (smaller files in tex/p/)
     // download and decode together (6 at a time), then upload one layer per frame
-    const want = ['c', 'n', 'a'].flatMap((sfx) => this.layers.map((l) => `${TEX}${l}_${sfx}.webp`)), got = new Map<string, Promise<ImageBitmap>>(), lanes: Promise<unknown>[] = Array.from({ length: 6 }, () => Promise.resolve());
-    want.forEach((u, i) => { const p = lanes[i % 6].then(async () => createImageBitmap(await (await fetch(u)).blob(), { resizeWidth: size, resizeHeight: size, colorSpaceConversion: 'none' })); got.set(u, p); lanes[i % 6] = p.catch(() => {}); });
+    const want = ['c', 'n', 'a'].flatMap((sfx) => this.layers.map((l) => [`${TEX}${l}_${sfx}.webp`, side(sfx)] as const)), got = new Map<string, Promise<ImageBitmap>>(), lanes: Promise<unknown>[] = Array.from({ length: 6 }, () => Promise.resolve());
+    want.forEach(([u, px], i) => { const p = lanes[i % 6].then(async () => loadBitmap(u, { resizeWidth: px, resizeHeight: px, colorSpaceConversion: 'none' })); got.set(u, p); lanes[i % 6] = p.catch(() => {}); });
     try {
       for (const [sfx, srgb] of [['c', true], ['n', false], ['a', false]] as const) {
+        const size = side(sfx), cv = new OffscreenCanvas(size, size), g = cv.getContext('2d', { willReadFrequently: true })!;
         const d = new Uint8Array(size * size * 4 * N), t = new THREE.DataArrayTexture(d, size, size, N); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         for (let i = 0; i < N; i++) {
           const bmp = await got.get(`${TEX}${this.layers[i]}_${sfx}.webp`)!;

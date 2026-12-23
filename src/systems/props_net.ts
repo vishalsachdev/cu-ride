@@ -1,4 +1,4 @@
-import { readCut } from '../core/cut';
+import { readCut, type Way } from '../core/cut';
 import { DATA } from '../core/world';
 
 /**
@@ -31,7 +31,11 @@ export interface PlaceEnv { surfaceAt(x: number, z: number): number; inBuilding(
 export const NO_POST = (s: number) => s <= 5 || s === 11 || s === 18;
 export const POST_GAP = 1.6, POST_EDGE = .8;
 export function buildNet(cut: { meta: any }, places: any[]) {
-  const edges: Edge[] = cut.meta.edges, nodes: number[][] = cut.meta.nodes, T = 256;
+  // Only our length and interpolation caches are writable. Keep one shared
+  // polyline and node table, including for edges exposed by the lamp audit.
+  const edges: Edge[] = cut.meta.edges.map((e: Edge) => ({
+    a:e.a, b:e.b, p:e.p, h:e.h, w:e.w, n:e.n, ms:e.ms, o:e.o, sw:e.sw, x:e.x, len:0
+  })), nodes: number[][] = cut.meta.nodes, T = 256;
   // ---- lengths, per-tile edge lists (every tile a segment comes within 14 m of), road adjacency
   const tileEdges = new Map<number, number[]>(), nodeRoads = new Map<number, number[]>();
   edges.forEach((e, i) => {
@@ -240,6 +244,6 @@ export function buildNet(cut: { meta: any }, places: any[]) {
     for (const [, px, pz] of cand) if (inside(px, pz) && free(px, pz) && legal(tk, env, px, pz) && (!clearJ || nearJunction(px, pz, clearJ, 3) < 0)) { taken.push(px, pz); return [px, pz]; }
     return null;
   }
-  return { edges, nodes, isCampus, nearJunction, approaches, corner, nearest, seed, deg, at, gaps, wayAt, tileKey: key, settle, place, legal, lampSpots };
+  return { source: cut.meta.edges as Way[], edges, nodes, isCampus, nearJunction, approaches, corner, nearest, seed, deg, at, gaps, wayAt, tileKey: key, settle, place, legal, lampSpots };
 }
 export type Net = Awaited<ReturnType<typeof loadNet>>;

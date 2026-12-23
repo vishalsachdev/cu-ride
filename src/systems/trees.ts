@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
+import { phone } from '../core/device';
 import type { Ctx, System, TileData } from '../core/types';
 import { HABITS, growTree, CARD_TURN, GUST, LEAF_SAMPLE, trunkRadius, type Built } from './trees_model';
 import { createLitter, type Dropper } from './trees_litter';
@@ -185,9 +186,9 @@ const tileKey = (x: number, z: number) => (x + 512) * 1024 + z + 512;
 type Tex = { g: THREE.Texture; f: THREE.Texture; mg: THREE.Texture; mf: THREE.Texture; bc: THREE.Texture; bn: THREE.Texture };
 
 export function createTrees(ctx: Ctx): System {
-  const sc = ctx.scene, T = ctx.index.tile, Q = ctx.quality, RS = Q === 'low' ? .6 : Q === 'medium' ? .8 : 1;
-  let L0END = 31 * RS, L1START = 24.5 * RS, L1END = 120 * RS, L2START = 95 * RS; const FARMAX = 2600, FARFADE = 2150;
-  const shadowEnd = 158 * RS, shadowFade = 145 * RS;
+  const sc = ctx.scene, T = ctx.index.tile, Q = ctx.quality, lean = phone && Q !== 'high' && Q !== 'ultra', RS = lean ? .5 : Q === 'low' ? .6 : Q === 'medium' ? .8 : 1; // a phone below 'high': full trees to 15 m, mid trees to 60 m, cards beyond; shadows keep to 98 m
+  let L0END = 31 * RS, L1START = 24.5 * RS, L1END = 120 * RS, L2START = 95 * RS; const FARMAX = lean ? 1800 : 2600, FARFADE = lean ? 1400 : 2150;
+  const shadowEnd = 158 * (lean ? .62 : RS), shadowFade = 145 * (lean ? .62 : RS);
   const treeTime = { value: 0 };
   const uL = { value: new THREE.Vector4(L1START, L0END, L2START, L1END) }, uWindT = { value: .5 }, uRide = { value: new THREE.Vector4(0, 0, -5, 0) }, uNear = { value: new THREE.Vector2(.5, 1.5) }, uMs = { value: 4 }, uLampOn = { value: 0 }, uLampFar = { value: 0 }, uPixel = { value: .0008 };
   let tex: Tex, N = 0; const built: Built[] = [], lo: Built[] = [], l0: Batch[] = [], l1: Batch[] = [], shadows: Batch[] = [];
@@ -302,7 +303,7 @@ ${COVER_FS(lod, '-vViewPosition', '.04')}
   async function loadTextures() {
     const [g, f, mg, mf, bc, bn] = await Promise.all([
       leafAtlas('leaves_n.webp'), leafAtlas('leaves_ns.webp'), leafAtlas('leaves_m.webp'), leafAtlas('leaves_ms.webp'),
-      barkBitmaps('c', 1024), barkBitmaps('n', 512),
+      barkBitmaps('c', phone ? 512 : 1024), barkBitmaps('n', phone ? 256 : 512),
     ]);
     return { g, f, mg, mf, bc, bn };
   }
@@ -369,6 +370,14 @@ ${COVER_FS(lod, '-vViewPosition', '.04')}
       rt.scissorTest = false;
     }
     for (const m of mats) m.dispose();
+    // The atlas is only read from here on. Its 4-sample colour and depth buffers (about 270 MB of graphics memory) were only for drawing into it: free them and keep the picture.
+    for (const rt of rts) { const pr = ctx.renderer.properties.get(rt) as Record<string, any>, gl = ctx.renderer.getContext();
+      if (pr.__webglMultisampledFramebuffer) { gl.deleteFramebuffer(pr.__webglMultisampledFramebuffer); pr.__webglMultisampledFramebuffer = undefined; }
+      for (const r of pr.__webglColorRenderbuffer ?? []) if (r) gl.deleteRenderbuffer(r);
+      pr.__webglColorRenderbuffer = undefined; if (pr.__webglDepthRenderbuffer) { gl.deleteRenderbuffer(pr.__webglDepthRenderbuffer); pr.__webglDepthRenderbuffer = undefined; }
+      for (const r of [pr.__webglDepthbuffer].flat()) if (r) gl.deleteRenderbuffer(r);
+      pr.__webglDepthbuffer = undefined;
+      rt.samples = 0; rt.depthBuffer = false; }
     [atlasC, atlasN] = rts;
     for (const t of rts) t.texture.colorSpace = THREE.NoColorSpace;
   }

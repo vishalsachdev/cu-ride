@@ -1,3 +1,4 @@
+import { phone } from '../core/device';
 import { h, fmtClock, rangeValue } from './dom';
 import { settings, touch, save, DEFAULTS, type Settings } from './store';
 import type { Quality } from '../core/types';
@@ -23,7 +24,7 @@ export function settingsBody(apply: (k: keyof Settings) => void, running: Qualit
   const hour = h('input', { type: 'range', id: 'set-hour', min: 0, max: 24, step: 0.1, value: settings.hour, oninput: () => { settings.hour = +hour.value % 24; rangeValue(hour, clock, fmtClock(settings.hour)); touch(); apply('hour'); } });
   rangeValue(hour, clock, fmtClock(settings.hour));
   const presets = h('div', { class: 'presets' }, ...SUN.map(([n, v]) => h('button', { class: 'btn small', type: 'button', onclick: () => { hour.value = String(v); hour.dispatchEvent(new Event('input')); }, text: n })));
-  const q = seg('quality', 'Graphics quality', [['auto', ((window as any).CU?.ctx?.auto?.label ? 'Auto (' + (window as any).CU.ctx.auto.label + ')' : 'Auto')], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']] as [Quality | 'auto', string][], 'Quality changes need a reload. Your position and progress are kept.');
+  const q = seg('quality', 'Graphics quality', [['auto', ((window as any).CU?.ctx?.auto?.label ? 'Auto (' + (window as any).CU.ctx.auto.label + ')' : 'Auto')], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ...(phone ? [] : [['ultra', 'Ultra']])] as [Quality | 'auto', string][], 'Quality changes need a reload. Your position and progress are kept.');
   const reload = h('button', { class: 'btn small primary', type: 'button', hidden: (pending ?? running) === running, text: 'Reload to apply quality', onclick: () => {
     save(true);
     const url = new URL(location.href);

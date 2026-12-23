@@ -1,11 +1,14 @@
 import * as THREE from 'three';
+import { loadBitmap } from './deadline';
+import { PHONE_TEX } from './phone_assets';
 const base = new URL('tex/', document.baseURI).href;
-const bmp = async (u: string, s: number) => createImageBitmap(await (await fetch(base + u)).blob(), { resizeWidth: s, resizeHeight: s, colorSpaceConversion: 'none' });
+const bmp = async (u: string, s: number) => loadBitmap(base + u, { resizeWidth: s, resizeHeight: s, colorSpaceConversion: 'none' });
 /** Builds colour / normal / AO-rough-metal texture arrays from public/tex/<slot>_{c,n,a}.webp, one layer per slot. */
 export async function materialArrays(slots: string[], size: number, aniso: number) {
   // Normal sources are 512 px. Avoid expanding them to four times
   // their pixels in the ground and building arrays on High and Ultra.
   const mk = async (sfx: string, srgb: boolean, size: number) => {
+    size = Math.min(size, PHONE_TEX?.[sfx] ?? size); // phone: 512 colour, 256 normal and AO/roughness (the smaller files are tex/p/)
     const c = new OffscreenCanvas(size, size), g = c.getContext('2d', { willReadFrequently: true })!, d = new Uint8Array(size * size * 4 * slots.length), im = await Promise.all(slots.map((s) => bmp(`${s}_${sfx}.webp`, size)));
     im.forEach((b, i) => { g.drawImage(b, 0, 0); d.set(g.getImageData(0, 0, size, size).data, i * size * size * 4); b.close(); });
     const t = new THREE.DataArrayTexture(d, size, size, slots.length); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = aniso; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t;

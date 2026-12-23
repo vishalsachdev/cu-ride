@@ -14,6 +14,12 @@ export function levelBytes(l: LevelRec): [number, number] {
   return [l.pos[0], end];
 }
 
+/** A damaged level must fail here, where it is fetched again, and never reach the renderer. `buf` starts at byte `base` of the model. */
+export function checkIndices(buf: ArrayBuffer, base: number, l: LevelRec) {
+  const at = l.idx[0] - base, idx = l.idx32 ? new Uint32Array(buf, at, l.idx[1]) : new Uint16Array(buf, at, l.idx[1]);
+  for (let i = 0; i < idx.length; i++) if (idx[i] >= l.verts) throw new Error('Damaged landmark level');
+}
+
 /** Retry a cut or missing catalogue once, then let the ordinary buildings take over. */
 export async function landmarkJSON(url: string) {
   const get = async (cache: RequestCache) => {

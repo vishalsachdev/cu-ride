@@ -4,6 +4,9 @@ import { smoothShadows } from '../core/shadow_filter';
 import { FIELD_GLSL } from './land_field';
 import { closeGreenSeams, kerbEdges } from './props_green_seams';
 import * as THREE from 'three';
+import { phone } from '../core/device';
+import { phoneUrl } from '../core/phone_assets';
+import { staticTexture } from '../core/world_static';
 import type { Ctx, System, TileData } from '../core/types';
 import { materialArrays, NOISE, NOISE_TEX, GRASS_TONE, noiseUniform, lawnUniform } from '../core/textures';
 import { LAMP_GLSL, lampUniforms } from './props';
@@ -80,7 +83,7 @@ export function createGround(ctx: Ctx): System {
   const U = { uWet: { value: 0 }, /** 1 while any lamp or the bike's light is on: by day the loop over 16 dark lamps was a fifth of the ground's cost */ uLit: { value: 1 }, uDbg: { value: +(new URLSearchParams(location.search).get('gdbg') ?? 0) } }; (ctx.uniforms as any).uWet = U.uWet; // buildings read the same wetness
   const workers = tileWorkers(() => new W());
   let seq = 0;
-  const aerialUrl = new URL('data/aerial.jpg', document.baseURI).href;
+  const aerialFull = new URL('data/aerial.jpg', document.baseURI).href, aerialUrl = phoneUrl(aerialFull); // the worker fetches with the native fetch: the phone copy has to be named here
 
   /** Bins side-file segments [x0,z0,x1,z1,w,kind] per tile (a 2 m margin) so a tile job reads only its own. */
   function binSeg(x0: number, z0: number, x1: number, z1: number, w: number, kind: number) {
@@ -107,6 +110,7 @@ export function createGround(ctx: Ctx): System {
       const P = new Float32Array(20 * 4), Q = new Float32Array(20 * 4);
       for (const [k, v] of Object.entries(CL)) { P.set([v[0], 1 / v[1], v[5], 0], +k * 4); Q.set([v[2], v[3], v[4], 0], +k * 4); }
       // Per-tile materials share one compiled program (same onBeforeCompile text) but each carries its own tile textures; standard materials cannot re-upload uniforms between draws.
+      for (const m of [t.c, t.n, t.a]) staticTexture(m); // a phone: the CPU copy of the material pictures goes after the upload
       shared = { tC: { value: t.c }, tN: { value: t.n }, tA: { value: t.a }, uP: { value: P }, uQ: { value: Q }, uWet: U.uWet, uT: ctx.uniforms.uTime, uNightG: ctx.uniforms.uNight, uDbg: U.uDbg, uLit: U.uLit, ...noiseUniform(), ...lawnUniform(), ...lampUniforms };
       patch = (s: any, tu: any) => {
         Object.assign(s.uniforms, shared, tu);
@@ -663,7 +667,7 @@ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular*.82,bank,cla
       const id = ++seq, sg = segsBy.get(key), farm = t.sf.indexOf(10) >= 0, tr = t.tr ? t.tr.slice() : null;
       const sfc = t.sf.slice(), idx = ctx.index;
       stat(performance.now() - j0, 'prep');
-      const res = await workers.run({ id, ox: t.ox, oz: t.oz, sf: sfc, low: idx.low, tr, bl: new Int32Array(bl), segs: new Float32Array(sg ?? []), plaza: new Float32Array(plazaBy.get(key) ?? []), walks: new Float32Array(walkBy.get(key) ?? []), kb: t.kb ? t.kb.slice() : null, gp: t.gp.slice(), gi: t.gi.slice(), gl: t.gl.slice(), farm, aerialUrl, box: [idx.x0 * T, idx.z0 * T, idx.x1 * T, idx.z1 * T] }, [sfc.buffer, ...(tr ? [tr.buffer] : [])]);
+      const res = await workers.run({ id, ox: t.ox, oz: t.oz, sf: sfc, low: idx.low, tr, bl: new Int32Array(bl), segs: new Float32Array(sg ?? []), plaza: new Float32Array(plazaBy.get(key) ?? []), walks: new Float32Array(walkBy.get(key) ?? []), kb: t.kb ? t.kb.slice() : null, gp: t.gp.slice(), gi: t.gi.slice(), gl: t.gl.slice(), farm, aerialUrl, aerialFull, box: [idx.x0 * T, idx.z0 * T, idx.x1 * T, idx.z1 * T] }, [sfc.buffer, ...(tr ? [tr.buffer] : [])]);
       if (!t.live) return;
       let m0 = performance.now(); const cut = (what: string) => { stat(performance.now() - m0, what); m0 = performance.now(); };
       const base = t.meta.base, N4 = T * T * 4;
@@ -673,6 +677,7 @@ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular*.82,bank,cla
       const lk = (t as TileData & { lk?: Uint8Array }).lk;
       if (lk?.length === T*T) for (let i=0;i<lk.length;i++) R.kind[4*i+3]=lk[i];
       const tinfo = mkTex(R.info, THREE.RGBAFormat, THREE.UnsignedByteType), tedge = mkTex(R.edge, THREE.RGFormat, THREE.UnsignedByteType, false, T * 2), tframe = mkTex(R.frame, THREE.RGBAFormat, THREE.UnsignedByteType, true, T, R.frame.length / T / 4), tdir = mkTex(R.dir, THREE.RGBAFormat, THREE.HalfFloatType, false, T / 2), tex = mkTex(R.ex, THREE.RGBAFormat, THREE.UnsignedByteType), tkind = mkTex(R.kind, THREE.RGBAFormat, THREE.UnsignedByteType, true);
+      for (const m of [tedge, tframe, tdir]) staticTexture(m); // a phone: no CPU copy after the upload. info, extra and kind stay: flora reads them (tile.gn, gx, gk)
       ent.tex.push(tedge, tframe, tinfo, tdir, tex, tkind);
       (t as any).gx = R.ex; (t as any).gk = R.kind; (t as any).gn = R.info;
       cut('textures');
@@ -702,8 +707,8 @@ reflectedLight.indirectSpecular=mix(reflectedLight.indirectSpecular*.82,bank,cla
     update() {
       U.uWet.value = ctx.env.wet; U.uLit.value = lampUniforms.uLamps.value.some((l) => l.w > 0) || lampUniforms.uBeam.value.w > 0 ? 1 : 0;
       // a 12 cm kerb is under half a pixel from 300 m on: two thirds of the kerb triangles, and the upright faces of the ground, stay out of the frame
-      const c = ctx.camera.position; for (const e of by.values()) for (const o of e.objs) {
-        const near = Math.max(Math.abs(o.position.x + T / 2 - c.x), Math.abs(o.position.z + T / 2 - c.z)) < T / 2 + 300; if (o.material === kerb) o.visible = near; else if (o.userData.flat) o.geometry.drawRange.count = near ? Infinity : o.userData.flat;
+      const c = ctx.camera.position, reach = phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? 110 : 300; /* a phone below 'high': a pixel is about 0.15 m at 110 m, so the kerb's 12 cm is gone */ for (const e of by.values()) for (const o of e.objs) {
+        const near = Math.max(Math.abs(o.position.x + T / 2 - c.x), Math.abs(o.position.z + T / 2 - c.z)) < T / 2 + reach; if (o.material === kerb) o.visible = near; else if (o.userData.flat) o.geometry.drawRange.count = near ? Infinity : o.userData.flat;
       }
     },
     dispose() {

@@ -9,6 +9,7 @@ import { safePlaceAsync } from './core/place';
 import { loadGraph } from './ui/geo';
 import * as THREE from 'three';
 import { createWarm } from './core/warm';
+import { phone } from './core/device';
 import { createInput } from './core/input'; import { createSolids } from './core/solids'; import { World, loadHeights, loadIndex } from './core/world';
 import type { Ctx, Quality, System } from './core/types';
 import { createGround, rampLevel } from './systems/ground'; import { createBuildings } from './systems/buildings'; import { createTrees } from './systems/trees'; import { createSky } from './systems/sky'; import { createFar } from './systems/far'; import { createBike } from './systems/bike'; import { createHud } from './systems/hud'; import { createLayers } from './layers'; import { createPost } from './systems/post';
@@ -20,8 +21,6 @@ const releaseOpening: (() => void)[] = [];
 retryImages(THREE.ImageLoader);
 { const f0 = assetFetch(window.fetch.bind(window)), memo = new Map<string, Promise<Response>>(), same = /\/(data|tex|models|landmarks)\/(?!t\/)[^?#]+\.(cut|json|webp|jpg|png|bin)$/;
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => { const u = typeof input === 'string' ? input : input instanceof URL ? input.href : '';
-    // trees.bin and people.bin ship gzipped (tools/pack_bins.mjs, .pk = gzip; a .gz name gets Content-Encoding from some servers): plain static hosting does not compress .bin files
-    if (u && !init && /\/models\/(trees|people)\/\w+\.bin$/.test(u.split('?')[0])) return f0(u + '.pk').catch(() => null).then((r) => (r?.ok && r.body ? new Response(r.body.pipeThrough(new DecompressionStream('gzip')), { status: 200 }) : f0(u)));
     if (!u || init || !same.test(u.split('?')[0])) return f0(input, init);
     let p = memo.get(u); if (!p) { p = f0(u); memo.set(u, p);
       const clear = () => { if (memo.get(u) === p) memo.delete(u); };
@@ -40,13 +39,16 @@ canvas.addEventListener('webglcontextlost', e => {
   // Geometry and textures intentionally release their CPU copies. Never draw with a restored, empty context.
   boot.fail('The graphics stopped working. Reload to continue your ride.', resume?.());
 });
-const savedQ = isQuality(settings.quality) ? settings.quality : 'auto';
+// A phone carries no 'ultra': its 3072 px shadow map and full-size ambient occlusion alone are over what its memory holds. A saved or linked 'ultra' becomes 'high'.
+const onPhone = (v: Quality): Quality => (phone && v === 'ultra' ? 'high' : v);
+const savedQ = isQuality(settings.quality) ? onPhone(settings.quality) : 'auto';
 const sessLevel = (() => {
-  try { const v = sessionStorage.getItem('cuRide.auto'); return v && /^(M|[012])$/.test(v) ? v : null; }
+  try { const v = sessionStorage.getItem('cuRide.auto'); return v && /^(M|[0-3])$/.test(v) ? v : null; }
   catch { return null; }
 })();
 const auto = !q.has('q') && savedQ === 'auto';
-const quality = (q.get('q') ?? (auto ? (sessLevel === 'M' ? 'medium' : 'high') : savedQ)) as Quality;
+// Automatic quality starts at 'high' on a computer. A phone starts at 'medium' (own phone steps in post.ts) and its last step down is 'low', which starts with the next page load.
+const quality = onPhone((q.get('q') ?? (auto ? (phone ? (sessLevel === 'M' ? 'low' : 'medium') : sessLevel === 'M' ? 'medium' : 'high') : savedQ)) as Quality);
 const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .25, 14000); const [index, heights] = await Promise.all([loadIndex(), loadHeights()]).catch(error => {
   boot.fail('The map could not load. Check your connection and try again.');
@@ -55,7 +57,7 @@ const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .25
 // Apply the actual half-open map bounds before any placement or tile loop.
 checkPosition(q, index);
 const cost: Record<string, number> = {}, evs = new Map<string, ((d: any) => void)[]>(), solids = createSolids(), low = new Set(index.low);
-const ctx: Ctx = { scene, camera, renderer, index, heights, quality, radius: +(q.get('r') ?? { low: 1, medium: 2, high: 2, ultra: 3 }[quality]), time: 0, tiles: new Map(), solids, env: { hour: +(q.get('h') ?? 16.2), sunDir: new THREE.Vector3(0, 1, 0), night: 0, sunColor: new THREE.Color(1, 1, 1), wet: 0 },
+const ctx: Ctx = { scene, camera, renderer, index, heights, quality, radius: +(q.get('r') ?? (phone ? { low: 1, medium: 1, high: 2, ultra: 2 } : { low: 1, medium: 2, high: 2, ultra: 3 })[quality]), time: 0, tiles: new Map(), solids, env: { hour: +(q.get('h') ?? 16.2), sunDir: new THREE.Vector3(0, 1, 0), night: 0, sunColor: new THREE.Color(1, 1, 1), wet: 0 },
   player: { pos: new THREE.Vector3(), heading: 0, speed: 0, steer: 0, lean: 0, pitch: 0, cadence: 0, surface: 0 }, uniforms: { uTime: { value: 0 }, uNight: { value: 0 }, uWind: { value: .5 } },
   surfaceAt(x, z) { const T = index.tile, a = Math.floor(x / T), b = Math.floor(z / T), t = ctx.tiles.get(a + '_' + b); return t ? t.sf[Math.floor(z - b * T) * T + Math.floor(x - a * T)] : 7; },
   groundAt(x, z) { const s = ctx.surfaceAt(x, z), r = s === 11 ? NaN : rampLevel(x, z); /* on a lowered kerb: the drawn ramp */ return heights.at(x, z) + (r === r ? r : low.has(s) ? 0 : index.kerb) - (s === 11 ? .6 : 0); }, hidden: new Set(), paused: false, render() { renderer.render(scene, camera); }, resize(w, h) { renderer.setSize(w, h, false); },
@@ -107,7 +109,7 @@ const openingData = async (path: string) => fetch(new URL(path,document.baseURI)
 const outlines = Promise.all([openingData('landmarks/core_outlines.json'), openingData('data/venues.json')]);
 (ctx as any).auto = auto ? { level: sessLevel === null ? -1 : sessLevel === 'M' ? 99 : +sessLevel, label: '' } : null;
 let screenRatio = 0;
-const size = () => { if (boot.error) return; screenRatio = devicePixelRatio; const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); renderer.setPixelRatio(Math.min(3, Math.max(0, +(q.get('dpr') ?? 0) || 0)) || Math.min(devicePixelRatio, quality === 'ultra' ? 2 : quality === 'high' ? 1.5 : 1)); ctx.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }; addEventListener('resize', size);
+const size = () => { if (boot.error) return; screenRatio = devicePixelRatio; const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); renderer.setPixelRatio(Math.min(3, Math.max(0, +(q.get('dpr') ?? 0) || 0)) || Math.min(devicePixelRatio, quality === 'ultra' ? 2 : quality === 'high' || (phone && quality === 'medium') ? 1.5 : 1)); ctx.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }; addEventListener('resize', size);
 for (const s of systems) { if (boot.error) break; await s.init?.(); }
 if (!systems.some(s => s.name === 'hud')) { document.getElementById('boot')!.classList.add('hidden'); boot.ready(); }
 const [core, venueData] = await outlines;

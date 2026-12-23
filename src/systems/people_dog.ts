@@ -1,3 +1,4 @@
+import { staticGeometry, staticTexture } from '../core/world_static';
 import * as THREE from 'three';
 import { add, ap, limb, mul, nrm, RX, RY, RZ, sub, type M3, type V } from './people_pose';
 /**
@@ -68,7 +69,7 @@ const V_OUT = 'varying vec3 vLoc; varying vec4 vMask; varying vec3 vCol;';
 export async function createDogs(url: string, uTime: { value: number }, n: number): Promise<DogSet | null> {
   let meta: { dogs: DogMeta[]; stride: number }, buf: ArrayBuffer; try { const [a, b] = await Promise.all([fetch(url + 'dogs.json'), fetch(url + 'dogs.bin')]); if (!a.ok || !b.ok) return null; meta = await a.json(); buf = await b.arrayBuffer(); } catch { return null; }
   const D = meta.dogs, data = new Float32Array(D.length * CLIPS * FR * NB * 12), one = new Float32Array(NB * 12); for (let i = 0; i < D.length; i++) { for (let c = 0; c < CLIPS; c++) for (let f = 0; f < FR; f++) { pose(D[i], c, f / FR, one); data.set(one, ((i * CLIPS + c) * FR + f) * NB * 12); } await new Promise<void>((r) => setTimeout(r, 0)); }
-  const tex = new THREE.DataTexture(data, NB * 3, D.length * CLIPS * FR, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true;
+  const tex = new THREE.DataTexture(data, NB * 3, D.length * CLIPS * FR, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.needsUpdate = true; staticTexture(tex);
   const uni = (s: any) => { s.uniforms.uTime = uTime; s.uniforms.uDog = { value: tex }; };
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }); mat.onBeforeCompile = (s) => {
     uni(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD.replace('__V__', V_OUT)).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal.xyz); vec3 pP = position; poseDog(pP, objectNormal);').replace('#include <begin_vertex>', 'vec3 transformed = pP;');
@@ -88,7 +89,7 @@ float dn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); r
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 4, true)); g.setAttribute('aMask', new THREE.BufferAttribute(m, 4, true)); g.setAttribute('aB', new THREE.BufferAttribute(b, 4, false)); g.setAttribute('aW', new THREE.BufferAttribute(w, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(l.io, l.io + l.t * 6)), 1)); return g;
   };
   const INST = ['dPose', 'dMore', 'dBase', 'dPale', 'dDark'], sets = D.map((d) => d.lods.map((l, k) => {
-    const g = geoOf(l), o = new THREE.InstancedMesh(g, mat, n); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = k === 0; o.customDepthMaterial = depth; o.count = 0; o.visible = false; for (const a of INST) { const q = new THREE.InstancedBufferAttribute(new Float32Array(n * (a === 'dPose' || a === 'dMore' ? 4 : 3)), a === 'dPose' || a === 'dMore' ? 4 : 3); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, q); } group.add(o); return o;
+    const g = geoOf(l), o = new THREE.InstancedMesh(g, mat, n); staticGeometry(g); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = k === 0; o.customDepthMaterial = depth; o.count = 0; o.visible = false; for (const a of INST) { const q = new THREE.InstancedBufferAttribute(new Float32Array(n * (a === 'dPose' || a === 'dMore' ? 4 : 3)), a === 'dPose' || a === 'dMore' ? 4 : 3); q.setUsage(THREE.DynamicDrawUsage); g.setAttribute(a, q); } group.add(o); return o;
   }));
   // leash: a thin ribbon tube that hangs in a curve from the hand to the collar
   const LS = 9, SD = 4, lp = new Float32Array(n * (LS + 1) * SD * 3), li: number[] = []; for (let d = 0; d < n; d++) for (let k = 0; k < LS; k++) for (let j = 0; j < SD; j++) { const a = (d * (LS + 1) + k) * SD + j, b = (d * (LS + 1) + k) * SD + ((j + 1) % SD); li.push(a, b, a + SD, b, b + SD, a + SD); }

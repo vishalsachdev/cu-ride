@@ -18,14 +18,14 @@ let lotIndex: Set<string> | null = null;
 
 export async function buildParked(ctx: Ctx, net: Net, t: TileData, types: CarType[], paintW: number[]): Promise<ParkedTile | null> {
   const T = ctx.index.tile, solids = ctx.solids as SolidsEx, out: number[] = [], circles: number[] = [], H = { at: (x: number, z: number) => ctx.groundAt(x, z) };
-  const ways = await net.ways(); if (!t.live) return null; const lanes = await net.lanes(t.ox + T / 2, t.oz + T / 2, T * 0.72); if (!t.live) return null;
+  const lanes = await net.lanes(t.ox + T / 2, t.oz + T / 2, T * 0.72); if (!t.live) return null;
   const share = (c: CarType) => c.parked ?? c.weight, kerbTypes = types.filter((c) => !c.bus && share(c) > 0), lotTypes = kerbTypes;
   /** surface class of the world point, -1 if its tile is not loaded yet */
   const surf = (x: number, z: number) => { const a = Math.floor(x / T), b = Math.floor(z / T), q = ctx.tiles.get(a + '_' + b); return q ? q.sf[Math.floor(z - b * T) * T + Math.floor(x - a * T)] : -1; };
   /** all nine points of the footprint (three along, three across) stand on road or parking surface */
   const footOk = (x: number, z: number, h: number, ty: CarType) => { const fx = Math.sin(h), fz = -Math.cos(h), rx = Math.cos(h), rz = Math.sin(h); for (const o of [-ty.L / 2 + 0.3, 0, ty.L / 2 - 0.3]) for (const l of [-ty.W / 2 + 0.1, 0, ty.W / 2 - 0.1]) { const sc = surf(x + fx * o + rx * l, z + fz * o + rz * l); if (sc !== -1 && sc !== 0 && sc !== 2) return false; } return true; };
   const place = (x: number, z: number, h: number, ty: CarType, paint: number) => {
-    if (workAt(x,z,Math.hypot(ty.L,ty.W)/2) || !Net.waysFree(ways, x, z, h, ty.L, ty.W) || !Net.waysFree(lanes, x, z, h, ty.L, ty.W) || Net.swept(lanes, x, z, h, ty.L, ty.W)) return; // every way keeps its free strip, and nobody parks where cars drive
+    if (workAt(x,z,Math.hypot(ty.L,ty.W)/2) || !Net.waysFree(net.ways(x,z), x, z, h, ty.L, ty.W) || !Net.waysFree(lanes, x, z, h, ty.L, ty.W) || Net.swept(lanes, x, z, h, ty.L, ty.W)) return; // every way keeps its free strip, and nobody parks where cars drive
     for (let n = 0, i = Math.max(0, out.length - 8 * 60); i < out.length && n < 12; i += 8) if (out[i + 3] === ty.id && (out[i] - x) ** 2 + (out[i + 1] - z) ** 2 < 196) { if (ty.H > 1.95) return; if (out[i + 4] === paint) { paint = (paint + 1 + (n % 3)) % paintW.length; n++; i = Math.max(0, out.length - 8 * 60) - 8; } } // no twins side by side: another colour, and one van at a place
     const fx = Math.sin(h), fz = -Math.cos(h), yF = H.at(x + fx * -ty.zf, z + fz * -ty.zf), yR = H.at(x + fx * -ty.zr, z + fz * -ty.zr), rx = Math.cos(h), rz = Math.sin(h), yRt = H.at(x + rx * 0.9, z + rz * 0.9), yLt = H.at(x - rx * 0.9, z - rz * 0.9);
     out.push(x, z, h, ty.id, paint, (yF + yR + yRt + yLt) / 4, Math.atan2(yF - yR, ty.zr - ty.zf), Math.atan2(yRt - yLt, 1.8));

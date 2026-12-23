@@ -1,0 +1,33 @@
+// node tools/phone_graph.mjs
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const {readCut}=await import('../src/core/cut.ts');
+const bytes=readFileSync('public/data/graph.cut');
+const base='https://test.invalid/data/', url=base+'graph.cut';
+const log=[];
+let damage=1;
+globalThis.fetch=async (path,options)=>{
+  log.push(options?.cache??'default');
+  if(path.endsWith('graph.cut')) return new Response(damage-->0?bytes.subarray(0,32):bytes);
+  return new Response(readFileSync('public/data/t/-1_-1.cut'));
+};
+const batch=()=>Promise.all(Array.from({length:9},()=>readCut(url)));
+const controller=new AbortController();
+const cancelled=readCut(url, controller.signal);
+const readers=batch();
+controller.abort();
+await assert.rejects(cancelled,{name:'AbortError'});
+const answers=await readers;
+assert.deepEqual(log,['default','reload']);
+assert(answers.every(a=>a===answers[0]));
+assert.equal((await readCut(url)).meta===answers[0].meta,true);
+assert.equal(log.length,2);
+const other=base+'other/graph.cut';
+damage=2;
+await assert.rejects(Promise.all([readCut(other),readCut(other)]));
+assert.deepEqual(log.slice(2),['default','reload']);
+assert((await readCut(other)).meta.edges.length>70000);
+assert.equal(log.at(-1),'reload');
+const tile=base+'t/-1_-1.cut', a=await readCut(tile), b=await readCut(tile);
+assert.notEqual(a.arrays.sf.buffer,b.arrays.sf.buffer);
+console.log('PASS shared decode, damaged response, failed reload, later retry, independent tile buffers');

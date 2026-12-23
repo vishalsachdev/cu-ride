@@ -26,10 +26,15 @@ export const getGraph = () => graph;
 export function loadGraph(): Promise<Graph> {
   return loading ??= (async () => {
     const { meta } = await readCut(DATA + 'graph.cut'), nodes = meta.nodes as number[][], edges = meta.edges as Edge[];
-    const adj: number[][] = Array.from({ length: nodes.length }, () => []), grid = new Map<number, number[]>();
+    // Most junctions have only two or three neighbours. Size each list
+    // exactly instead of growing tens of thousands of tiny arrays.
+    const degree = new Uint32Array(nodes.length), grid = new Map<number, number[]>();
     await new Promise((r) => setTimeout(r)); // let a frame draw between decode and indexing
+    for (const e of edges) { degree[e.a]++; degree[e.b]++; }
+    const adj = Array.from(degree, n => new Array<number>(n));
+    degree.fill(0);
     edges.forEach((e, i) => {
-      adj[e.a].push(i); adj[e.b].push(i);
+      adj[e.a][degree[e.a]++] = i; adj[e.b][degree[e.b]++] = i;
       let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; const p = e.p;
       for (let k = 0; k < p.length; k += 2) { if (p[k] < x0) x0 = p[k]; if (p[k] > x1) x1 = p[k]; if (p[k + 1] < z0) z0 = p[k + 1]; if (p[k + 1] > z1) z1 = p[k + 1]; }
       // long edges: register each segment's cell instead of the whole bounding box
@@ -42,7 +47,16 @@ export function loadGraph(): Promise<Graph> {
     throw error;
   });
 }
-export const edgeLen = (e: Edge) => { if (e.len !== undefined) return e.len; let s = 0; const p = e.p; for (let k = 0; k + 3 < p.length; k += 2) s += Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]); return (e.len = s); };
+const lengths = new WeakMap<Edge, number>();
+export function edgeLen(e: Edge) {
+  const cached = e.len ?? lengths.get(e);
+  if (cached !== undefined) return cached;
+  let s = 0;
+  const p = e.p;
+  for (let k = 0; k + 3 < p.length; k += 2) s += Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]);
+  lengths.set(e, s);
+  return s;
+}
 /** Closest point on a polyline: distance, segment index, parameter. */
 export function nearOnEdge(e: Edge, x: number, z: number) {
   const p = e.p; let best = 1e9, seg = 0, tt = 0, px = 0, pz = 0;

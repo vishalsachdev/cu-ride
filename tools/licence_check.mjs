@@ -72,7 +72,7 @@ export function checkTree(root, scan = () => {}) {
   if (tiles !== (city.x1-city.x0)*(city.z1-city.z0)) throw Error('Incomplete tile grid');
   const { landmarks } = JSON.parse(read('public/landmarks/hero/index.json'));
   for (const model of landmarks) {
-    if (model.base || model.pack !== model.slug+'.hp' || !Object.hasOwn(assets,'public/landmarks/hero/'+model.pack))
+    if (model.base || model.pack !== model.slug+'.hp.bin' || !Object.hasOwn(assets,'public/landmarks/hero/'+model.pack))
       throw Error('Unknown landmark source for ' + model.slug);
   }
   console.log('Checked', names.length, 'files for size,', Object.keys(assets).length,

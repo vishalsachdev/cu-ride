@@ -1,6 +1,7 @@
 import { clearWalls } from './structures_grass';
 import { FIELD_GLSL } from './land_field';
 import * as THREE from 'three';
+import { phone } from '../core/device';
 import type { Ctx, System, TileData } from '../core/types';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createShrubSkin, hedgeGeometry, lampLit } from './shrubs';
@@ -200,6 +201,12 @@ float lf=fbm(vSw.xz*9.+vSw.y*7.);diffuseColor.rgb*=(.45+.75*smoothstep(-.1,.9,vS
     init() {
       const L = q === 'low', M = q === 'medium';
       // [cell m, instances per side, ring from-to m, card width, tuft height, cards, keep fraction of wild grass / crops]
+      if (phone && (L || M)) { // a phone below 'high': a third of the grass cards (about 40,000 triangles in place of 100,000), the tufts a little wider so the lawn still closes up
+        addRing(.15, 64, [0, 5.2], .26, .06, 3, [.3, .18]);
+        addRing(.34, 52, [3.8, 10], .6, .066, 2, [.6, .25]);
+        addRing(1.1, 40, [8.5, 20], 1.6, .085, 2, [1, .75]);
+        return;
+      }
       addRing(L ? .13 : M ? .105 : .09, L ? 84 : M ? 104 : 124, [0, 6.4], .2, .06, 3, [.3, .18]);
       addRing(L ? .3 : M ? .25 : .21, L ? 64 : M ? 80 : 100, [4.4, 12], .46, .066, 2, [.6, .25]);
       if (!L) addRing(M ? .85 : .6, M ? 56 : 80, [9.5, M ? 22 : 23.5], 1.3, .085, 2, [1, .75]);

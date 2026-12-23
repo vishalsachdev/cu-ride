@@ -1,3 +1,4 @@
+import { staticGeometry } from '../core/world_static';
 import { setWalls, wallFaces } from './structures_grass';
 import { meetShore, meetBorder, borderLip, groundOrder } from './structures_shore';
 import { groundJoints } from './structures_joints';
@@ -443,7 +444,7 @@ export function createStructures(ctx: Ctx): System {
       const bank = banks(t,land.geometry,water.geometry,H,raw);
       for (const [acc,mat] of [[bank.grass,mats.slope],[bank.concrete,mats.pier],[bank.stone,mats.stone]] as const) {
         if (acc.empty) continue;
-        const o = new THREE.Mesh(acc.geometry(),mat); o.name='shoreline'; o.receiveShadow=true;
+        const o = new THREE.Mesh(acc.geometry(),mat); o.name='shoreline'; o.receiveShadow=true; staticGeometry(o.geometry);
         ctx.scene.add(o); built.get(t.key)!.push(o);
       }
     }
@@ -585,7 +586,7 @@ export function createStructures(ctx: Ctx): System {
       if (sides[0].length || sides[1].length) { deckSides.set(t.key,sides); if (solidsOff) ctx.solids.addSegments(t.key,'deckSides',sides[lower?1:0]); }
       buildCuts(b.cuts, out, solid); buildWalls(b.walls, out, solid); for (const c of b.culverts) buildCulvert(c, t, out);
       if (!out.pier.empty) setWalls(ctx,t.key,wallFaces(out.pier));
-      for (const m of MATS) { const a = out[m]; if (a.empty) continue; const o = new THREE.Mesh(a.geometry(), mats[m]); o.name=m; o.receiveShadow = true; o.castShadow = m !== 'ballast' && m !== 'slope' && m !== 'marks' && m !== 'rail'; ctx.scene.add(o); objs.push(o); }
+      for (const m of MATS) { const a = out[m]; if (a.empty) continue; const o = new THREE.Mesh(a.geometry(), mats[m]); staticGeometry(o.geometry); o.name=m; o.receiveShadow = true; o.castShadow = m !== 'ballast' && m !== 'slope' && m !== 'marks' && m !== 'rail'; ctx.scene.add(o); objs.push(o); }
       if (solid.length) { wallSegs.set(t.key, solid); if (!solidsOff) ctx.solids.addSegments(t.key, 'structures', solid); }
       built.set(t.key, objs); (ctx as any).structuresDbg = built;
       if (affected) return prepareTile(t);

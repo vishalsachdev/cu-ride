@@ -82,6 +82,7 @@ export class Heights {
   private railG = new Grid<{ L: Deck; i: number }>();
   private cutG = new Grid<{ L: Cut; i: number }>(); private deckG = new Grid<{ L: Deck; i: number }>(); private voidG = new Grid<{ L: Deck; i: number }>();
   private zoneG = new Map<number, Zone[]>(); private waterG = new Map<number, Water[]>(); private lowG = new Grid<{ L: Deck; i: number }>();
+  private corrected = new Set<number>();
   private h = { i: 0, u: 0, s: 0, d: 0, px: 0, pz: 0 };
   constructor(public data: Data) {
     for (const L of data.grades??[]) for(let i=0;i+1<L.x.length;i++) this.paths.add({L,i,gentle:true},16);
@@ -97,6 +98,11 @@ export class Heights {
         if (d.low) this.lowG.add({ L: d, i }, d.w / 2 + 2.5);
       }
     }
+    // Building grids alone ask for 17,689 samples per tile. Most cells
+    // have no correction. Include low decks even where touches() is false.
+    for (const grid of [this.zoneG, this.waterG, this.paths.cells, this.deckG.cells,
+                        this.cutG.cells, this.voidG.cells, this.lowG.cells])
+      for (const k of grid.keys()) this.corrected.add(k);
   }
   /** true when this 32 m cell holds a cut or deck void (the ground there may need re-heighting) */
   touches(x: number, z: number) { return !!this.paths.at(x,z) || this.deckG.at(x, z) !== undefined || this.cutG.at(x, z) !== undefined || this.voidG.at(x, z) !== undefined || this.zoneG.has(key(x, z)) || this.waterG.has(key(x, z)); }
@@ -214,7 +220,10 @@ export class Heights {
   }
   /** added to the distance from a walled cut's axis: structures_split.ts asks for the height just inside (-) or just outside (+) of a wall line */ bias: Map<Cut, number> | null = null;
   /** Terrain height y at (x,z) after the underpass cuts and deck voids. */
-  fix(x: number, z: number, y: number): number { return this.terrain(x, z, y); }
+  fix(x: number, z: number, y: number): number {
+    if (!this.corrected.has(key(x,z))) { this.holdW = 0; return y; }
+    return this.terrain(x, z, y);
+  }
   private terrain(x: number, z: number, y: number): number {
     y = this.bank(x, z, this.zone(x, z, y));
     const dv = this.voidG.at(x, z);

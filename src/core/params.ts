@@ -17,7 +17,7 @@ const checks = new Map<string, Check>(Object.entries({
   cam: s => s.split(',').length === 6 && s.split(',').every(range(-14000, 14000)),
   layers: s => s.length <= 256 && (s === '' || s.split(',').every(id => /^[a-z][a-z0-9_-]*$/.test(id.trim()))),
   only: list(systems), off: list(systems), pp: list(effects),
-  hud: toggle, title: toggle, dyn: toggle, audio: toggle, tpre: toggle, shs: toggle,
+  hud: toggle, phone: toggle, title: toggle, dyn: toggle, audio: toggle, tpre: toggle, shs: toggle,
   raw: flag, trafficdebug: flag, nofix: flag, dbg: flag,
 } satisfies Record<string, Check>));
 

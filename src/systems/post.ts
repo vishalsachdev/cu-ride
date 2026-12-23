@@ -1,5 +1,6 @@
 import { createRainImpacts } from './rain_impacts';
 import { params as qp } from '../core/params';
+import { phone } from '../core/device';
 import * as THREE from 'three';
 import { EffectComposer, RenderPass, Pass, EffectPass, Effect, EffectAttribute, BlendFunction, SMAAEffect, SMAAPreset, BloomEffect, VignetteEffect, ShaderPass } from 'postprocessing';
 import { N8AOPostPass } from 'n8ao';
@@ -182,13 +183,21 @@ export function createPost(ctx: Ctx): System {
   const impacts = createRainImpacts(ctx);
   let fused = false, wetPass: WetSourcePass | null = null, sceneRT: THREE.WebGLRenderTarget | undefined, grade: GradeEffect, composer: EffectComposer, bloom: BloomEffect, W = 1, H = 1, base = 1, scale = 1;
   const fixed = qp.get('dyn') === '0'; // ?dyn=0 pins the full resolution for benchmarks
-  let autoQ: { level: number; label: string } | null = null; const levels = () => {
-    const b = base, s1 = Math.min(1, 1.25 / b), ms = (s: number) => (b * s >= 1.249 ? 2 : 4), L = [{ label: 'High ' + +b.toFixed(2), s: 1, ms: ms(1), bal: false }]; // 2 samples once pixels are small (effective ratio 1.25 or more)
-    if (s1 < 0.999) L.push({ label: 'High 1.25', s: s1, ms: 2, bal: false }); L.push({ label: 'Balanced', s: s1, ms: 0, bal: true }); return L;
+  let autoQ: { level: number; label: string } | null = null, aoPass: InstanceType<typeof N8AOPostPass> | null = null;
+  /** A phone on Auto starts at its own top step and has more below it than a computer: the pixels first, then the multisampling and the tree detail, then the ambient occlusion. Its last step down, 'low', is a fresh page load. */
+  const phoneAuto = () => phone && ctx.quality === 'medium' && !!(ctx as any).auto;
+  const levels = (): { label: string; s: number; ms: number; bal: boolean; ao: boolean }[] => {
+    const b = base, s1 = Math.min(1, 1.25 / b), ms = (s: number) => (b * s >= 1.249 ? 2 : 4);
+    if (phoneAuto()) {
+      const L = [{ label: 'Phone 1.25', s: s1, ms: 2, bal: false, ao: true }, { label: 'Phone balanced', s: s1, ms: 0, bal: true, ao: true }, { label: 'Phone light', s: Math.min(1, 1 / b), ms: 0, bal: true, ao: false }];
+      return L.filter((x, i) => !i || x.s !== L[i - 1].s || x.ms !== L[i - 1].ms || x.bal !== L[i - 1].bal || x.ao !== L[i - 1].ao);
+    }
+    const L = [{ label: 'High ' + +b.toFixed(2), s: 1, ms: ms(1), bal: false, ao: true }]; // 2 samples once pixels are small (effective ratio 1.25 or more)
+    if (s1 < 0.999) L.push({ label: 'High 1.25', s: s1, ms: 2, bal: false, ao: true }); L.push({ label: 'Balanced', s: s1, ms: 0, bal: true, ao: true }); return L;
   };
   let lvl = -1, mf: number[] = [], skip = 0, overT = 0, applied = false, measuring = false;
   const keep = (v: string) => { try { sessionStorage.setItem('cuRide.auto', v); } catch { /* private mode */ } };
-  const setLevel = (i: number) => { const L = levels()[i]; lvl = i; apply(L.s); (ctx as any).setMsaa?.(L.ms); (ctx as any).treeBalance?.(L.bal); autoQ!.label = L.label; win.length = 0; since = 0; overN = 0; };
+  const setLevel = (i: number) => { const L = levels()[i]; lvl = i; apply(L.s); (ctx as any).setMsaa?.(L.ms); (ctx as any).treeBalance?.(L.bal); if (aoPass && !L.ao) { /* only ever stepping down: the occlusion pass leaves for good and gives its buffers back */ composer.removePass(aoPass); for (const v of Object.values(aoPass)) (v as { isWebGLRenderTarget?: boolean; dispose?(): void } | null)?.isWebGLRenderTarget && (v as { dispose(): void }).dispose(); aoPass = null; } autoQ!.label = L.label; win.length = 0; since = 0; overN = 0; };
   let rode = false, settled = false, ahead = false, sun: any = null; ctx.on('start', () => { rode = true; });
   const sunP = new THREE.Vector3(); let ex = -1, since = 0, overN = 0, started = false, probing = 0; const win: number[] = [];
   /** The canvas keeps its full size (resizing it costs a frame of 130 to 290 ms); only the buffers behind it shrink, and the last pass stretches them over the canvas. */
@@ -206,9 +215,9 @@ export function createPost(ctx: Ctx): System {
       autoQ = ctx.quality === 'low' || qp.get('dyn') === '0' ? null : ((ctx as any).auto as { level: number; label: string } | null ?? null);
       const { scene, camera, renderer, quality } = ctx, dbg = new Set((qp.get('pp') ?? '').split(',')) /* debug: noao, nomsaa, raw */, hi = quality === 'high' || quality === 'ultra';
       // MSAA on the scene pass cleans thin geometry (window mullions, wires, spokes, rims) before it is tone mapped: 4 samples on high and ultra, 2 on medium (measured: window trim went from crawling lines to clean)
-      composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: dbg.has('msaa2') ? 2 : dbg.has('msaa4') ? 4 : dbg.has('nomsaa') ? 0 : quality === 'low' ? 0 : quality === 'medium' ? 2 : 4 });
+      composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: dbg.has('msaa2') ? 2 : dbg.has('msaa4') ? 4 : dbg.has('nomsaa') ? 0 : quality === 'low' ? 0 : quality === 'medium' || phone ? 2 : 4 });
       if (dbg.has('outns')) { composer.outputBuffer.samples = 0; composer.outputBuffer.dispose(); } // experiment
-      const ms = dbg.has('msaa2') ? 2 : dbg.has('msaa4') ? 4 : dbg.has('nomsaa') ? 0 : quality === 'low' ? 0 : quality === 'medium' ? 2 : 4;
+      const ms = dbg.has('msaa2') ? 2 : dbg.has('msaa4') ? 4 : dbg.has('nomsaa') ? 0 : quality === 'low' ? 0 : quality === 'medium' || phone ? 2 : 4;
       if (dbg.has('oldmsaa') || ms === 0) composer.addPass(new RenderPass(scene, camera));
       else {
         composer.multisampling = 0; const v = renderer.getDrawingBufferSize(new THREE.Vector2());
@@ -223,12 +232,12 @@ export function createPost(ctx: Ctx): System {
         ao.autoDetectTransparency = false; ao.configuration.transparencyAware = false; // transparency-aware mode renders the scene again: far too dear
         ao.setQualityMode('Performance');
         // radius ~1.4 m reads as contact shadow under wheels, eaves and tree trunks; the falloff and depth-aware upsample keep halos off silhouettes
-        Object.assign(ao.configuration, { aoRadius: 1.4, distanceFalloff: 0.7, intensity: quality === 'medium' ? 2.2 : 2.8, halfRes: quality !== 'ultra' && !dbg.has('aofull'), gammaCorrection: false, aoSamples: quality === 'ultra' ? 16 : hi ? 10 : 8, denoiseSamples: quality === 'ultra' ? 8 : 4, denoiseRadius: 8, denoiseIterations: dbg.has('di1') ? 1 : 2, depthMips: dbg.has('dm1') });
-        composer.addPass(ao);
+        Object.assign(ao.configuration, { aoRadius: 1.4, distanceFalloff: 0.7, intensity: quality === 'medium' ? 2.2 : 2.8, halfRes: quality !== 'ultra' && !dbg.has('aofull'), gammaCorrection: false, aoSamples: quality === 'ultra' ? 16 : hi ? 10 : phone ? 6 : 8, denoiseSamples: quality === 'ultra' ? 8 : 4, denoiseRadius: 8, denoiseIterations: dbg.has('di1') ? 1 : 2, depthMips: dbg.has('dm1') });
+        composer.addPass(aoPass = ao);
       }
       if (dbg.has('inject')) composer.addPass(injectPass()); // positive control for the guard below
       if (!dbg.has('noclean') && !fused) composer.addPass(cleanPass(dbg.has('bad')));
-      bloom = new BloomEffect({ intensity: 0.32, luminanceThreshold: 1.25, luminanceSmoothing: 0.4, mipmapBlur: true, radius: 0.72, levels: 7 });
+      bloom = new BloomEffect({ intensity: 0.32, luminanceThreshold: 1.25, luminanceSmoothing: 0.4, mipmapBlur: true, radius: 0.72, levels: phone && quality !== 'high' ? 5 : 7 });
       grade = new GradeEffect();
       const smaa = new SMAAEffect({ preset: { low: SMAAPreset.LOW, medium: SMAAPreset.MEDIUM, high: SMAAPreset.HIGH, ultra: SMAAPreset.ULTRA }[quality] });
       composer.addPass(new EffectPass(camera, ...[dbg.has('nobloom') ? null : bloom, grade, dbg.has('nosmaa') ? null : smaa, new VignetteEffect({ darkness: 0.3, offset: 0.35 })].filter((e): e is Effect => !!e))); // pp=nobloom,nosmaa: profiling only
@@ -246,7 +255,7 @@ export function createPost(ctx: Ctx): System {
         if (autoQ && lvl >= 0) {
           // The middle High step disappears at 1x. Preserve Balanced by name.
           const last = levels().length - 1;
-          setLevel(balanced ? last : Math.min(lvl, last - 1));
+          setLevel(phoneAuto() ? Math.min(lvl, last) : balanced ? last : Math.min(lvl, last - 1));
           if (!measuring) keep(String(lvl));
         } else apply(1);
       };
