@@ -1,7 +1,7 @@
-# A pull request must fix an approved report. The rules come from main, never from the pull request, and nothing in it is run here.
+# A pull request must fix an approved report. The rules come from main, not from the pull request. The token can only read.
 name: Approved report
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, reopened, synchronize]
 permissions:
   contents: read
