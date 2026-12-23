@@ -1,5 +1,6 @@
 import { workAt } from './land_rules';
 import * as THREE from 'three';
+import { phone } from '../core/device';
 import type { Ctx, System, TileData } from '../core/types';
 import { NOISE } from '../core/textures';
 import { LAMP_GLSL, lampUniforms } from './props';
@@ -180,7 +181,7 @@ export function createBikeInfra(ctx: Ctx): System {
   type Rec = { objs: THREE.Object3D[]; bikes: Bike[] };
   // Parked bikes are rebuilt into instance buffers a few times a second from the tiles near the rider: full model close, a coarse one out to about 100 m,
   // nothing beyond. Only the instances shown are counted, so the triangle bill follows what is near and not how many bikes the loaded ring holds.
-  const NEAR = 16, MID = 100, CAP = [260, 900], pools: THREE.InstancedMesh[][] = [[], []], tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpS = new THREE.Vector3(1, 1, 1), tmpP = new THREE.Vector3(), tmpC = new THREE.Color();
+  const lean = phone && ctx.quality !== 'high' && ctx.quality !== 'ultra', NEAR = lean ? 10 : 16, MID = lean ? 60 : 100, CAP = [260, 900], pools: THREE.InstancedMesh[][] = [[], []], tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpE = new THREE.Euler(), tmpS = new THREE.Vector3(1, 1, 1), tmpP = new THREE.Vector3(), tmpC = new THREE.Color();
   let dirty = true, lastX = 1e9, lastZ = 1e9;
   const refill = (recs: Iterable<[string, Rec]>, px: number, pz: number, T: number) => {
     const n = [[0, 0, 0], [0, 0, 0]];

@@ -1,5 +1,5 @@
 import { workAt } from './land_rules';
-import { readCut } from '../core/cut';
+import { readCut, waysByTile, WAY_TILE, type Way } from '../core/cut';
 import { DATA } from '../core/world';
 
 /**
@@ -41,7 +41,7 @@ export class Net {
       for (let k = 0; k + 3 < p.length; k += 2) { const L = Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]), m = Math.max(1, Math.ceil(L / 32)); for (let q = 0; q <= m; q++) n.cell(p[k] + ((p[k + 2] - p[k]) * q) / m, p[k + 1] + ((p[k + 3] - p[k + 1]) * q) / m, i); }
     });
     if (X) { n.routes = X.routes.filter((q) => q.ap.every((a) => n.edges[a >> 1])); for (const q of n.routes) { q.cum = []; let s = 0; for (const a of q.ap) { q.cum.push(s); s += n.edges[a >> 1].len; } q.len = s; } }
-    n.allWays = g.edges;
+    n.waysByTile = waysByTile(g.edges);
     { // approaches from which every way ends (a cul-de-sac, the edge of the map): nobody is sent or put there, or it would arrive at a place with no way on
       n.dead = new Uint8Array(g.edges.length * 2); const into = new Map<number, number[]>(), left = new Int32Array(g.edges.length * 2), todo: number[] = [];
       for (const l of n.out.values()) for (const a of l) { const o = n.out.get(n.end(a)) ?? []; left[a] = o.length - (o.includes(a ^ 1) ? 1 : 0); if (!left[a]) todo.push(a); const q = into.get(n.end(a)); if (q) q.push(a); else into.set(n.end(a), [a]); }
@@ -62,7 +62,8 @@ export class Net {
   }
   /** true when a footway or cycleway crossing mapped in OSM passes within about r metres */
   crossingNear(x: number, z: number, r: number) { for (let a = Math.floor((x - r) / 8); a <= Math.floor((x + r) / 8); a++) for (let b = Math.floor((z - r) / 8); b <= Math.floor((z + r) / 8); b++) if (this.cross.has(Net.K(a, b))) return true; return false; }
-  /** every mapped way (streets, service roads, cycleways, footways), for the parked cars */ allWays: { p: number[]; h: string }[] = []; private wayGrid: Promise<Map<number, number[]>> | null = null;
+  private waysByTile = new Map<string, Way[]>();
+  private parkingGrids = new Map<string, Map<number, number[]>>();
   /** depth in metres of a body L x W at (x, z, h) in another one, 0 when apart */
   static depth(x: number, z: number, h: number, L: number, W: number, x2: number, z2: number, h2: number, L2: number, W2: number) {
     const dx = x2 - x, dz = z2 - z, c = Math.abs(Math.cos(h - h2)), s = Math.abs(Math.sin(h - h2)); let m = 9;
@@ -76,10 +77,32 @@ export class Net {
   }
   /** metres that must stay free beside the line of a way: 1.5 on each side of anything that is driven on (a 3 m lane), 1 for cycleways, 0.6 for walks */
   static clearOf(h: string) { return h === 'cycleway' ? 1 : /^(footway|path|pedestrian|steps|corridor|bridleway|track)$/.test(h) ? 0.6 : 1.5; }
-  /** pieces of ways (x0, z0, x1, z1, clear) by 32 m cell; built once, in slices */
-  ways() { return (this.wayGrid ??= (async () => { const g = new Map<number, number[]>(); let n = 0, t0 = performance.now(); for (const e of this.allWays) { const p = e.p, c = Net.clearOf(e.h); if ((++n & 255) === 0 && performance.now() - t0 > 4) { await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); }
-    for (let k = 0; k + 3 < p.length; k += 2) { const L = Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]), m = Math.max(1, Math.ceil(L / 24)); for (let q = 0; q < m; q++) { const x0 = p[k] + (p[k + 2] - p[k]) * q / m, z0 = p[k + 1] + (p[k + 3] - p[k + 1]) * q / m, x1 = p[k] + (p[k + 2] - p[k]) * (q + 1) / m, z1 = p[k + 1] + (p[k + 3] - p[k + 1]) * (q + 1) / m, K = Net.K(Math.floor((x0 + x1) / 64), Math.floor((z0 + z1) / 64)) /* the middle, in cells of 32 m */; let l = g.get(K); if (!l) g.set(K, (l = [])); l.push(x0, z0, x1, z1, c); } } }
-    this.allWays = []; return g; })()); }
+  // Only parking uses this fine grid. Query at the actual stall, even for a
+  // kerbside row owned by a different tile. The 100 m margin covers the
+  // 18 m search plus the full 32 m cells indexed by segment midpoints.
+  ways(x: number, z: number) {
+    const key = Math.floor(x / WAY_TILE) + '_' + Math.floor(z / WAY_TILE);
+    const hit = this.parkingGrids.get(key);
+    if (hit) return hit;
+    const g = new Map<number, number[]>();
+    for (const e of this.waysByTile.get(key) ?? []) {
+      const p = e.p, c = Net.clearOf(e.h);
+      for (let k = 0; k + 3 < p.length; k += 2) {
+        const dx = p[k+2] - p[k], dz = p[k+3] - p[k+1], m = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 24));
+        for (let q = 0; q < m; q++) {
+          const x0 = p[k] + dx * q / m, z0 = p[k+1] + dz * q / m;
+          const x1 = p[k] + dx * (q+1) / m, z1 = p[k+1] + dz * (q+1) / m;
+          const K = Net.K(Math.floor((x0+x1) / 64), Math.floor((z0+z1) / 64)); // midpoint in 32 m cells
+          let list = g.get(K);
+          if (!list) g.set(K, list = []);
+          list.push(x0, z0, x1, z1, c);
+        }
+      }
+    }
+    if (this.parkingGrids.size >= 12) this.parkingGrids.delete(this.parkingGrids.keys().next().value!);
+    this.parkingGrids.set(key, g);
+    return g;
+  }
   /** where cars drive within r metres of a point, in the format of ways(): every lane and every turn, with the metres that must stay free beside its line (half a car and a hand; more where a bus runs, more in turns, where the tail cuts the corner). For the parked cars: a street with OSM lane tags has its lanes where the paint is, and that can be the kerb. In slices of 3 ms */
   async lanes(cx: number, cz: number, r: number) {
     const g = new Map<number, number[]>(), seen = new Set<number>(); let t0 = performance.now(); this.near(cx, cz, r, (e) => { if (!e.bike) seen.add(e.id); });

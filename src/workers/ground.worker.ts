@@ -186,22 +186,25 @@ function frames(sf: Uint8Array, walks: Float32Array, plaza: Uint8Array, plazaDeg
 
 // ---- aerial photo (farm tone), loaded on demand
 let aerial: Promise<{ d: Uint8ClampedArray; w: number; h: number } | null> | null = null;
-function loadAerial(url: string) {
-  return aerial ??= within(2500, async signal => {
-    const r = await fetch(url,{signal});
-    if (!r.ok) throw new Error('No aerial');
-    const bm = await createImageBitmap(await r.blob(), {resizeWidth:2048, resizeQuality:'medium'});
-    try {
-      signal.throwIfAborted();
-      const g = new OffscreenCanvas(bm.width,bm.height).getContext('2d',{willReadFrequently:true})!;
-      g.drawImage(bm,0,0);
-      return {d:g.getImageData(0,0,bm.width,bm.height).data,w:bm.width,h:bm.height};
-    } finally { bm.close(); }
-  }).catch(() => { aerial=null; return null; });
+/** `url` is the smaller copy on a phone; `full` is asked for when that one is missing or damaged. Both share one time limit: a tile must not wait longer for its farm tone. */
+function loadAerial(url: string, full = url) {
+  return aerial ??= within(2500, signal => readAerial(url,signal).catch(e => { if (url === full || signal.aborted) throw e; return readAerial(full,signal); }))
+    .catch(() => { aerial=null; return null; });
+}
+async function readAerial(url: string, signal: AbortSignal) {
+  const r = await fetch(url,{signal});
+  if (!r.ok) throw new Error('No aerial');
+  const bm = await createImageBitmap(await r.blob(), {resizeWidth:2048, resizeQuality:'medium'});
+  try {
+    signal.throwIfAborted();
+    const g = new OffscreenCanvas(bm.width,bm.height).getContext('2d',{willReadFrequently:true})!;
+    g.drawImage(bm,0,0);
+    return {d:g.getImageData(0,0,bm.width,bm.height).data,w:bm.width,h:bm.height};
+  } finally { bm.close(); }
 }
 
 interface Req {
-  id: number; ox: number; oz: number; sf: Uint8Array; low: number[]; tr: Uint16Array | null; bl: Int32Array; segs: Float32Array; plaza: Float32Array; walks: Float32Array; kb: Uint16Array | null; gp: Uint16Array; gi: Uint16Array | Uint32Array; gl: Uint8Array; farm: boolean; aerialUrl: string; box: [number, number, number, number];
+  id: number; ox: number; oz: number; sf: Uint8Array; low: number[]; tr: Uint16Array | null; bl: Int32Array; segs: Float32Array; plaza: Float32Array; walks: Float32Array; kb: Uint16Array | null; gp: Uint16Array; gi: Uint16Array | Uint32Array; gl: Uint8Array; farm: boolean; aerialUrl: string; aerialFull?: string; box: [number, number, number, number];
 }
 self.onmessage = async (e: MessageEvent<Req>) => {
   const q = e.data, sf = q.sf, lowSet = new Set(q.low);
@@ -291,7 +294,7 @@ self.onmessage = async (e: MessageEvent<Req>) => {
   for (let i = 0; i < hd.length; i++) hd[i] = half(dir2[i]);
   // farm tone from the aerial photo (4 m texels, smoothed): info.b luminance, kind.b greenness
   if (q.farm) {
-    const ae = await loadAerial(q.aerialUrl);
+    const ae = await loadAerial(q.aerialUrl, q.aerialFull);
     if (ae) {
       const [bx0, bz0, bx1, bz1] = q.box, S = 64, lum = new Float32Array(S * S), grn = new Float32Array(S * S);
       for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {

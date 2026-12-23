@@ -16,18 +16,56 @@ export async function within<T>(ms: number, run: (signal: AbortSignal) => Promis
  * A caller's cancellation must win. Requests with their own retry policy (tile,
  * range and catalogue requests) keep it. Buffer ordinary static bodies once so
  * a broken stream is retryable before sharing a Response with other readers. */
+/** Hook for a smaller copy of a file (src/core/phone_assets.ts sets it on a phone). Not imported here: the ground and skyline workers import this file for `within`, and a worker has no matchMedia for device.ts. */
+let phoneUrl: (url: string) => string = (url) => url;
+export function setUrlRewrite(rewrite: (url: string) => string) { phoneUrl = rewrite; }
+/** Big .bin files that the host sends as they are: tools/pack_bins.mjs keeps a gzip copy beside each as <file>.pk */
+const PACKED = /\/(models\/(rider\/rider5|cars\/bus|trees\/trees|people\/(p\/)?people)|landmarks\/alma_(near|mid|far))\.bin$/;
 export function assetFetch(native: typeof fetch): typeof fetch {
+  const plain = assetFetchPlain(native);
+  // A phone asks for the smaller copy of a file (src/core/phone_assets.ts); if that is missing, for the original.
+  return async (input,init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : '', small = url && init?.cache !== 'reload' ? phoneUrl(url) : url; // 'reload' = the smaller copy was damaged: the original
+    if (url && (!init || init.cache === 'reload') && PACKED.test(url.split('?')[0])) { // the gzip copy, inflated here; without it the file itself
+      // A cut file can arrive with status 200: inflate it here, so that it is asked for once more past the stored copy.
+      for (const again of [false,true]) try {
+        const z = await (again ? readAll(native,url + '.pk',{cache:'reload'}) : plain(url + '.pk',init));
+        if (!z.ok || !z.body) break;
+        return new Response(await new Response(z.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), { status: 200 });
+      } catch { /* damaged or cut */ }
+    }
+    if (small === url) return plain(input,init);
+    const r = await plain(small,init).catch(() => null);
+    return r?.ok ? r : plain(input,init);
+  };
+}
+/** The whole file. The limit is for a connection that stands still (15 s without a byte), not for a slow one: the trees need 21 s at 1 Mbit/s. */
+async function readAll(native: typeof fetch, input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+  const stop = new AbortController(); let timer: ReturnType<typeof setTimeout> | undefined;
+  const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('No data for 15 s')),15000); };
+  try {
+    alive();
+    const r = await native(input,{...init,signal:stop.signal});
+    if (!r.ok || !r.body) return r;
+    const parts: BlobPart[] = [], reader = r.body.getReader();
+    for (;;) { alive(); const { done, value } = await reader.read(); if (done) break; parts.push(value as BlobPart); (globalThis as any).__boot?.alive?.(); }
+    return new Response(await new Blob(parts).arrayBuffer(),r);
+  } finally { clearTimeout(timer); }
+}
+function assetFetchPlain(native: typeof fetch): typeof fetch {
   return async (input,init) => {
     const outer = init?.signal ?? (input instanceof Request ? input.signal : undefined);
     const get = (again = false) => {
       const limit = String(input).endsWith('/venues.json') ? AbortSignal.timeout(2500) : AbortSignal.timeout(15000);
       return native(input,{...init,...(again && {cache:'reload' as const}),signal:outer ? AbortSignal.any([outer,limit]) : limit});
     };
+    if (init?.cache === 'reload' && !init.signal && !init.headers && typeof input === 'string') return readAll(native,input,init);
     if (init || input instanceof Request) return get();
     // Right after a new version goes online, a file can be missing for some seconds, and a host may
     // answer with a web page. Neither is an answer: ask again, past any stored copy.
     const page = (r: Response) => (r.headers.get('content-type') ?? '').startsWith('text/html') && !/\.html?($|\?)/.test(String(input));
     async function read(again: boolean) {
+      if (!String(input).endsWith('/venues.json')) return readAll(native,input,again ? {cache:'reload'} : {});
       const r = await get(again);
       if (!r.ok || !r.body || page(r)) return r;
       return new Response(await r.arrayBuffer(),r);
@@ -50,13 +88,20 @@ type ImageLoad = { load(url: string, done?: (image: HTMLImageElement) => void, p
 export function retryImages(loader: { prototype: ImageLoad }) {
   const load = loader.prototype.load;
   loader.prototype.load = function (url,done,progress,failed) {
-    return load.call(this,url,done,progress,error => {
+    const original = url; // a phone loads the smaller copy of a picture; after a failure the retry below asks window.fetch for the original, which tries the smaller copy first and then the original
+    return load.call(this,phoneUrl(url),done,progress,error => {
       void (async () => {
-        const r = await fetch(url);
+        const r = await fetch(original);
         if (!r.ok) throw error;
         const copy = URL.createObjectURL(await r.blob()), free = () => URL.revokeObjectURL(copy);
         load.call(this,copy,image => { free(); done?.(image); },undefined,e => { free(); failed?.(e); });
       })().catch(() => failed?.(error));
     });
   };
+}
+
+/** A picture as a bitmap. When it arrives damaged, the original is asked for once, past the stored copy. */
+export async function loadBitmap(url: string, options: ImageBitmapOptions): Promise<ImageBitmap> {
+  const get = async (init?: RequestInit) => { const r = await fetch(url,init); if (!r.ok) throw new Error('Missing picture ' + url); return createImageBitmap(await r.blob(),options); };
+  return get().catch(() => get({cache:'reload'}));
 }

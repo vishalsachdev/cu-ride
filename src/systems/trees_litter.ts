@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { phone } from '../core/device';
 import type { Ctx, TileData } from '../core/types';
 import { LAMP_GLSL, lampUniforms } from './props_mat';
 /**
@@ -11,7 +12,7 @@ const hash = (a: number, b: number, c: number) => { let h = (Math.imul(a, 374761
 const noise = (x: number, z: number) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, u = f * f * (3 - 2 * f), v = g * g * (3 - 2 * g), a = hash(i, j, 77), b = hash(i + 1, j, 77), c = hash(i, j + 1, 77), d = hash(i + 1, j + 1, 77); return (a + (b - a) * u) * (1 - v) + (c + (d - c) * u) * v; };
 
 export function createLitter(ctx: Ctx, url: string, around: (x: number, z: number, r: number, out: Dropper[]) => void) {
-  const Q = ctx.quality, SIDE = Q === 'low' ? 20 : Q === 'medium' ? 26 : 30, K = Q === 'low' ? 6 : 12, LIE = SIDE * SIDE * K, FALL = Q === 'low' ? 40 : 130, reach = SIDE / 2 - 1.5;
+  const Q = phone && ctx.quality === 'medium' ? 'low' : ctx.quality /* a phone's medium carries the leaf budget of low: 2400 lying leaves in place of 8000 */, SIDE = Q === 'low' ? 20 : Q === 'medium' ? 26 : 30, K = Q === 'low' ? 6 : 12, LIE = SIDE * SIDE * K, FALL = Q === 'low' ? 40 : 130, reach = SIDE / 2 - 1.5;
   const data = new Float32Array((LIE + FALL) * STRIDE), buf = new THREE.InstancedInterleavedBuffer(data, STRIDE); buf.setUsage(THREE.DynamicDrawUsage);
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, -.5, .5, 0, -.5, -.5, 0, .5, .5, 0, .5], 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 1, 1, 1, 0, 0, 1, 0], 2)); g.setIndex([0, 2, 1, 1, 2, 3]);
   g.setAttribute('lP', new THREE.InterleavedBufferAttribute(buf, 4, 0)); g.setAttribute('lC', new THREE.InterleavedBufferAttribute(buf, 4, 4)); g.setAttribute('lF', new THREE.InterleavedBufferAttribute(buf, 4, 8)); g.instanceCount = LIE + FALL;

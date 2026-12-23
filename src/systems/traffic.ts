@@ -1,3 +1,5 @@
+import { phone } from '../core/device';
+import { staticGeometry } from '../core/world_static';
 import { workAt } from './land_rules';
 import * as THREE from 'three';
 import type { Ctx, System, TileData } from '../core/types';
@@ -33,12 +35,12 @@ export function createTraffic(ctx: Ctx): System {
   const net: { v: Net | null } = { v: null }, tiles = new Map<string, ParkedTile>(), tileCtl = new Map<string, { stops: number[]; sigs: number[] }>();
   const paintCol = PAINTS.map(([h]) => new THREE.Color(h)), paintW = PAINTS.map((p) => p[1]);
   const hi = ctx.quality === 'low' ? 0 : ctx.quality === 'medium' ? 1 : ctx.quality === 'high' ? 2 : 3;
-  const MAXN = [28, 52, 82, 98][hi], PARK_R = [70, 100, 130, 170][hi], POOL_N = 24;
+  const MAXN = phone ? 24 : [28, 52, 82, 98][hi], PARK_R = phone ? 80 : [70, 100, 130, 170][hi], POOL_N = 24;
   const group = new THREE.Group(); group.name = 'traffic';
 
   // ---------------------------------------------------------------- materials and instanced meshes
   // per type and level of detail: near (full body, transparent glass, real wheels), middle (baked wheels), far; parked cars come first in each buffer, moving cars after them
-  const mat = carMaterials(), cap = [110, 280, 700], LODN = 3, NEAR_D = [26, 30, 34, 38][hi], MID_D = [64, 76, 90, 104][hi];
+  const mat = carMaterials(), cap = [110, 280, 700], LODN = 3, NEAR_D = phone ? 18 : [26, 30, 34, 38][hi], MID_D = phone ? 48 : [64, 76, 90, 104][hi];
   const mk = (g: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], n: number, color = false) => { const o = new THREE.InstancedMesh(g, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (color) { o.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); o.instanceColor.setUsage(THREE.DynamicDrawUsage); } o.frustumCulled = false; o.castShadow = false; o.count = 0; o.visible = false; group.add(o); return o; };
   let bodies!: THREE.InstancedMesh[][], lampMs!: (THREE.InstancedMesh | null)[], glasses!: (THREE.InstancedMesh | null)[], proxies!: THREE.InstancedMesh[], wheelsNear!: THREE.InstancedMesh[], nT = 0, parkN!: Int32Array[], nProx!: Int32Array, parkWS!: Int32Array, wmS!: Int32Array, cnt!: Int32Array[], pcnt!: Int32Array, parkBlob = 0;
   /** builds the instanced meshes once the car types exist (scanned bodies loaded, or the procedural ones as a fallback) */
@@ -48,9 +50,12 @@ export function createTraffic(ctx: Ctx): System {
     types = ts; nT = ts.length;
     bodies = ts.map((t) => t.lod.slice(0, LODN).map((g, l) => mk(g, mat.body, cap[l], true))); glasses = ts.map((t, i) => { if (!t.glass.index) return null; const o = new THREE.InstancedMesh(t.glass, mat.glass, cap[0]); o.instanceMatrix = bodies[i][0].instanceMatrix; o.frustumCulled = false; o.count = 0; o.visible = false; o.renderOrder = 2; group.add(o); return o; });
     // lamp lenses of the near level: same instance index as the body, per-instance head and tail level (iLamp) drive the emission
-    lampMs = ts.map((t, i) => { if (!t.lamps) return null; const g = t.lamps.clone(); g.setAttribute('iLamp', new THREE.InstancedBufferAttribute(new Float32Array(cap[0] * 4), 4)); (g.getAttribute('iLamp') as THREE.InstancedBufferAttribute).setUsage(THREE.DynamicDrawUsage); const o = new THREE.InstancedMesh(g, mat.lamp, cap[0]); o.instanceMatrix = bodies[i][0].instanceMatrix; o.frustumCulled = false; o.count = 0; o.visible = false; o.renderOrder = 1; group.add(o); return o; });
+    lampMs = ts.map((t, i) => { if (!t.lamps) return null; const g = t.lamps; g.setAttribute('iLamp', new THREE.InstancedBufferAttribute(new Float32Array(cap[0] * 4), 4)); (g.getAttribute('iLamp') as THREE.InstancedBufferAttribute).setUsage(THREE.DynamicDrawUsage); const o = new THREE.InstancedMesh(g, mat.lamp, cap[0]); o.instanceMatrix = bodies[i][0].instanceMatrix; o.frustumCulled = false; o.count = 0; o.visible = false; o.renderOrder = 1; group.add(o); return o; });
     proxies = ts.map((t) => { const o = mk(t.lod[3], mat.proxy, 900); o.castShadow = true; return o; });
     wheelsNear = wheelGeos.map((g) => mk(g, mat.body, cap[0] * 4 + 60));
+    // The per-instance transforms, paint and light levels stay writable.
+    for (const meshes of [...bodies, glasses, lampMs, proxies, wheelsNear, [drivers, toppers]])
+      for (const mesh of meshes) if (mesh) staticGeometry(mesh.geometry);
     parkN = ts.map(() => new Int32Array(LODN)); nProx = new Int32Array(nT); parkWS = new Int32Array(wheelGeos.length); wmS = new Int32Array(wheelGeos.length); cnt = ts.map(() => new Int32Array(LODN)); pcnt = new Int32Array(nT);
   };
   const NC = 14, riderOf = new Map<Veh, Rider>(), lookRng = mulberry(77123); // the other cyclists: people.ts draws body and bike from these records
@@ -469,13 +474,13 @@ void main() { float a = vP.y, w = 1.05 + .105 * a, l = abs(vP.x), side = 0.; for
     // ---- obstacles on the path ahead
     const look = Math.min(52, v.v * 3 + 10); let hx = 0, hz = 0; { const a = pointAt(v, 0.5, sq); hx = a.tx; hz = a.tz; } const rm = t.W * 0.5 + 0.08, fx = hx, fz = hz;
     const passed = P.speed > 0.8 && (P.pos.x - v.x) * Math.sin(v.h) - (P.pos.z - v.z) * Math.cos(v.h) < front * 0.6 && Math.cos(P.heading - v.h) > 0.85; // the rider is beside or behind: drive on, do not stop in front of them
-    let gap = 1e9, vL = 0, hard = false, nn = 0, who = -9, gw = ''; { const R = look + t.L + 6, R2 = R * R; for (let j = 0; j < nd; j++) { const dx = disc[j * 3] - v.x, dz = disc[j * 3 + 1] - v.z; if (dx * dx + dz * dz < R2) nb[nn++] = j; } }
-    for (let k = 0; k < STEPS.length && STEPS[k] <= look; k++) {
+    let gap = 1e9, vL = 0, hard = false, nn = 0, who = -9, gw = ''; { const R = look + t.L + 6, R2 = R * R; for (let j = 0; j < nd; j++) { const dx = disc[j * 3] - v.x, dz = disc[j * 3 + 1] - v.z; if (dx * dx + dz * dz < R2 && owner[j] !== v.pi && !(passed && owner[j] === -1)) nb[nn++] = j; } }
+    for (let k = 0; nn && k < STEPS.length && STEPS[k] <= look; k++) {
       const d = STEPS[k], a = pointAt(v, front + d, sp);
       for (let q = 0; q < nn; q++) {
         const j = nb[q], dx = a.x - disc[j * 3], dz = a.z - disc[j * 3 + 1], rr = (owner[j] === -2 && Math.max(v.stuck, v.waiting ? v.waitT : 0) > 10 ? 0.35 : v.mode === 1 && owner[j] === -1 ? 0.65 /* the outlines keep it off, intoRider() */ : disc[j * 3 + 2]) + rm; if (dx * dx + dz * dz > rr * rr) continue; // after a long wait at a busy crossing it takes a smaller gap between people
-        const o = owner[j]; if (o === -1 && passed) continue; if (o < 0) { hard = true; if (d - 1.8 < gap) { gap = d - 1.8; who = -1; gw = o === -1 ? 'rider' : 'person'; vL = o === -1 ? Math.max(0, P.speed * Math.cos(P.heading - v.h)) * (P.speed > 1 ? 0.92 : 0) : 0; } continue; }
-        if (o === v.pi) continue; if (o >= MAXV) { if (d - 1 < gap) { gap = d - 1; const c = cycs[o - MAXV]; vL = c ? Math.max(0, c.v * Math.cos(c.h - v.h)) : 1.5; } continue; } const w = pool[o]; if (!w.live) continue;
+        const o = owner[j]; if (o < 0) { hard = true; if (d - 1.8 < gap) { gap = d - 1.8; who = -1; gw = o === -1 ? 'rider' : 'person'; vL = o === -1 ? Math.max(0, P.speed * Math.cos(P.heading - v.h)) * (P.speed > 1 ? 0.92 : 0) : 0; } continue; }
+        if (o >= MAXV) { if (d - 1 < gap) { gap = d - 1; const c = cycs[o - MAXV]; vL = c ? Math.max(0, c.v * Math.cos(c.h - v.h)) : 1.5; } continue; } const w = pool[o]; if (!w.live) continue;
         const cs = Math.sin(w.h) * fx - Math.cos(w.h) * fz, same = cs > 0.5;
         if (same) { if (w.stuck < 20 || v.stuck < 20 || cs > 0.87) { if (d - 0.8 < gap) { gap = d - 0.8; vL = w.v; who = w.id; gw = 'lead'; } } continue; }
         if (v.stuck > 20 || w.stuck > 20) continue; // gridlock breaker
@@ -651,15 +656,15 @@ void main() { float a = vP.y, w = 1.05 + .105 * a, l = abs(vP.x), side = 0.; for
       if (t.bus && signs && v.sign >= 0 && sigN < 10 && d2 < 14400) signs.set(sigN++, M, v.sign);
       if (l === 0 && t.moto) { const st = t.wheel, b = parkWS[st] + wmS[st]; if (b + 2 <= wheelsNear[st].instanceMatrix.count) { wheelAt(M, 0, t.R, t.zf, t.R, v.steer, v.spin, b, st); wheelAt(M, 0, t.R, t.zr, t.R, 0, v.spin, b + 1, st); wmS[st] += 2; } }
       else if (l === 0 && parkWS[t.wheel] + wmS[t.wheel] + 4 <= wheelsNear[t.wheel].instanceMatrix.count) { const wy = t.R - 0.01, st = t.wheel, b = parkWS[st] + wmS[st]; wheelAt(M, t.track, wy, t.zf, t.R, v.steer, v.spin, b, st); wheelAt(M, -t.track, wy, t.zf, t.R, v.steer, v.spin, b + 1, st); wheelAt(M, t.track, wy, t.zr, t.R, 0, v.spin, b + 2, st); wheelAt(M, -t.track, wy, t.zr, t.R, 0, v.spin, b + 3, st); wmS[st] += 4; if (t.dual && b + 6 <= wheelsNear[st].instanceMatrix.count) { wheelAt(M, t.track - 0.31, wy, t.zr, t.R, 0, v.spin, b + 4, st); wheelAt(M, 0.31 - t.track, wy, t.zr, t.R, 0, v.spin, b + 5, st); wmS[st] += 2; } }
-      const dd = Math.sqrt(d2); if (ne < MAXV) { const o = ne++ * 4, sn = Math.sin(v.h), cs = -Math.cos(v.h); carEmit[o] = v.x; carEmit[o + 1] = v.z; carEmit[o + 2] = sn * v.v; carEmit[o + 3] = cs * v.v; }
-      if (dd > 140 || lampN > MAXV * 8 - 8) continue;
+      if (ne < MAXV) { const o = ne++ * 4, sn = Math.sin(v.h), cs = -Math.cos(v.h); carEmit[o] = v.x; carEmit[o + 1] = v.z; carEmit[o + 2] = sn * v.v; carEmit[o + 3] = cs * v.v; }
+      if (d2 > 140 * 140 || lampN > MAXV * 8 - 8) continue;
       const lf = t.lf, lr = t.lr, on = Math.sin(tt * 10.5) > 0;
       if (lmesh) { const la = lmesh.geometry.getAttribute('iLamp').array as Float32Array; la[i * 4] = Math.max(nt > 0.02 ? 3.2 * nt : 0, v.drl ? 0.8 : 0) + (v.flash > 0 && Math.sin(tt * 26) > 0 ? 5 : 0); la[i * 4 + 1] = 0.1 + (nt > 0.02 ? 0.25 * nt : 0) + v.brake * 0.95; la[i * 4 + 2] = v.blink > 0 && on ? 3 : 0; la[i * 4 + 3] = v.blink < 0 && on ? 3 : 0; }
       else if (nt > 0.02) { const k = 3.2 * nt; for (const sg of [1, -1]) lamp(M, sg * lf.x, lf.y, lf.z, lf.w * 0.8, lf.h * 0.7, k, k * 0.93, k * 0.78); }
       const tl = 0.1 + (nt > 0.02 ? 0.25 * nt : 0) + v.brake * 0.95; if (!lmesh) for (const sg of [1, -1]) lamp(M, sg * lr.x, lr.y, lr.z, lr.w * 0.8, lr.h * 0.7, tl, tl * 0.04, tl * 0.03);
       if (v.blink && on && !(lmesh && t.own)) { const sgn = v.blink; lamp(M, sgn * (t.W / 2 - 0.2), lf.y - 0.05, lf.z - 0.004, 0.13, 0.05, 3, 1.4, 0.05); lamp(M, sgn * (t.W / 2 - 0.2), lr.y + 0.04, lr.z + 0.004, 0.13, 0.05, 3, 1.4, 0.05); }
-      if (nt > 0.15 && poolN < POOL_N && dd < 80) {
-        const c = Math.sin(v.h), e = -Math.cos(v.h), nose = t.L / 2 - 0.4; compose(M, v.x, v.y, v.z, v.h, 0, 0); sc.set(PW, 1, PL); q.identity(); p3.set(0, 0, -nose); Lm.compose(p3, q, sc); W.multiplyMatrices(M, Lm); pools.setMatrixAt(poolN, W); poolK.setX(poolN, 1 - THREE.MathUtils.smoothstep(dd, 50, 80));
+      if (nt > 0.15 && poolN < POOL_N && d2 < 80 * 80) {
+        const c = Math.sin(v.h), e = -Math.cos(v.h), nose = t.L / 2 - 0.4; compose(M, v.x, v.y, v.z, v.h, 0, 0); sc.set(PW, 1, PL); q.identity(); p3.set(0, 0, -nose); Lm.compose(p3, q, sc); W.multiplyMatrices(M, Lm); pools.setMatrixAt(poolN, W); poolK.setX(poolN, 1 - THREE.MathUtils.smoothstep(Math.sqrt(d2), 50, 80));
         for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) { const f = nose + b * PL / 3, l = (a - 1) * PW / 2; poolH[a].setComponent(poolN, b, ctx.groundAt(v.x + c * f - e * l, v.z + e * f + c * l)); }
         poolN++; }
     }
@@ -697,13 +702,15 @@ void main() { float a = vP.y, w = 1.05 + .105 * a, l = abs(vP.x), side = 0.; for
   let fill = 0, atX = 1e9, atZ = 1e9, frameN = 0, ready = false; const netP = Net.load().then((n) => { net.v = n; });
   /** car bodies: the reduced scanned set, else the procedural one; meshes are made in separate tasks so no frame stalls */
   const modelsP = loadCarModels(new URL('models/cars/cars.bin', document.baseURI).href).then((m) => { if (m) setup(m.types, m.wheels, m.extra); else setup(buildTypes(), [buildWheel()]); });
-  void Promise.all([netP, modelsP]).then(() => { const bt = types.find((t) => t.bus && t.own); if (bt && net.v!.routes.length) { signs = busSigns(net.v!.routes, bt.L, 10); group.add(signs.mesh); } ready = true; });
+  const prepared = Promise.all([netP, modelsP]).then(() => { const bt = types.find((t) => t.bus && t.own); if (bt && net.v!.routes.length) { signs = busSigns(net.v!.routes, bt.L, 10); group.add(signs.mesh); } ready = true; });
+  // Loading starts before init. The init guard reports a failure when it awaits prepared.
+  prepared.catch(() => {});
   const api = { /** parked cars of all loaded tiles, for tools/cars_ways.mjs */ parkedAll: () => { const o: number[][] = []; for (const pt of tiles.values()) for (let k = 0; k < pt.n; k++) { const ty = types[pt.rec[k * REC + 3]]; o.push([pt.rec[k * REC], pt.rec[k * REC + 1], pt.rec[k * REC + 2], ty.L, ty.W]); } return o; }, stopPasses: 0, stopRuns: 0, stopSpeed: 0, sigPasses: 0, redRuns: 0, /** counters for tools/cars_flow.mjs */ rtor: 0, passes: 0, rounds: 0, jams: 0, turnoffs: 0, laneChanges: 0, busStops: 0, leaves: 0, horns: 0, holds: 0, backs: 0, dodges: 0, knocks: 0, links: 0, ghosts: 0, errors: 0, /** triangles and draw calls this system submits per pass (shadow pass again) */ drawStats() { let tr = 0, dc = 0, st = 0, sc2 = 0; group.traverse((o: any) => { if (o.isInstancedMesh && o.visible && o.count) { const g = o.geometry, per = (g.index ? g.index.count : g.attributes.position.count) / 3; tr += per * o.count; dc++; if (o.castShadow) { st += per * o.count; sc2++; } } }); return { tris: Math.round(tr), calls: dc, shadowTris: Math.round(st), shadowCalls: sc2, total: Math.round(tr + st) }; }, updMs: 0, tStep: 0, tRender: 0, tPark: 0, tPre: 0, tCyc: 0, ahead(v: Veh, d: number) { const a = pointAt(v, d, sq); return { x: a.x, z: a.z, h: Math.atan2(a.tx, -a.tz) }; }, get live() { return live.length; }, get cyclists() { return cycs; }, get target() { return targetN; }, get net() { return net.v; }, vehicles: () => live, stops: () => net.v ? [net.v.stops.size, net.v.signals.size] : [0, 0], parked: () => { const o: number[][] = []; for (const t of tiles.values()) for (let k = 0; k < t.n; k++) o.push([...t.rec.slice(k * REC, k * REC + REC)]); return o; }, parkedCount: () => [...tiles.values()].reduce((a, b) => a + b.n, 0), get types() { return types; } };
   (globalThis as any).__traffic = api;
 
   return {
     name: 'traffic',
-    async init() { ctx.scene.add(group); await netP; await modelsP; },
+    async init() { ctx.scene.add(group); await prepared; },
     async onTile(t: TileData) {
       await netP; await modelsP; const n = net.v!, T = ctx.index.tile; if (!t.live) return;
       // junction control from this tile's props: a stop sign belongs to the approach that ends at the nearest junction with the sign on its right
@@ -724,7 +731,7 @@ void main() { float a = vP.y, w = 1.05 + .105 * a, l = abs(vP.x), side = 0.; for
       tileCtl.set(t.key, ctl);
       { const bl: { x: number; z: number; key: number }[] = []; for (const pr of t.meta.p) if (pr[0] === 'bus_stop') { const x = t.ox + pr[1], z = t.oz + pr[2]; bl.push({ x, z, key: Math.round(x) * 100003 + Math.round(z) }); } if (bl.length) { busByTile.set(t.key, bl); busRefresh(); } }
       const pk = await buildParked(ctx, n, t, types, paintW); void T;
-      if (!t.live) { ctx.solids.remove(t.key, 'traffic'); return; }
+      if (!t.live) return; // offTile already removed this visit. The key may now belong to another.
       if (pk) { tiles.set(t.key, pk); parkDirty = true; }
       // tiles beside this one may have been judged before this one loaded: check their cars again against the surfaces that exist now
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { const k = (t.tx + dx) + '_' + (t.tz + dz), pt = tiles.get(k), tl = ctx.tiles.get(k); if (pt && tl) { const r = revalidate(ctx, tl, pt, types); if (r !== pt) { if (r) tiles.set(k, r); else tiles.delete(k); parkDirty = true; } } }
@@ -752,11 +759,17 @@ void main() { float a = vP.y, w = 1.05 + .105 * a, l = abs(vP.x), side = 0.; for
       nBk = 0; if (P.speed > 0.5) { const b = bk[nBk++]; b.x = P.pos.x; b.z = P.pos.z; b.h = P.heading; b.v = P.speed; b.k = -1; } for (const c of cycs) if (nBk < bk.length) { const b = bk[nBk++]; b.x = c.x; b.z = c.z; b.h = c.h; b.v = c.v; b.k = c.id; }
       { const fx = Math.sin(P.heading), fz = -Math.cos(P.heading), sp = Math.max(0, P.speed); for (const tm of [0, 1.2, 2.4]) { disc[nd * 3] = P.pos.x + fx * sp * tm; disc[nd * 3 + 1] = P.pos.z + fz * sp * tm; disc[nd * 3 + 2] = tm === 0 ? 0.9 : 0.8; owner[nd++] = -1; } }
       { const pp = (globalThis as any).__people; if (pp?.ags) for (const a of pp.ags) { if (!a.on || a.waitE >= 0 || (a.lead >= 0 && pp.ags[a.lead].waitE >= 0) || nd > MAXV * 3 + 170) continue; const dx = a.x - P.pos.x, dz = a.z - P.pos.z; if (dx * dx + dz * dz > 6400) continue; const onX = a.e >= 0 && pp.net?.cross?.[a.e] && a.v > 0.2, go = onX || (a.nextE >= 0 && pp.net?.cross?.[a.nextE] && a.v > 0.4 && pp.crossOk?.(a.nextE)); if (!go && ctx.surfaceAt(a.x, a.z) !== 0) continue; disc[nd * 3] = a.x; disc[nd * 3 + 1] = a.z; disc[nd * 3 + 2] = 0.85; owner[nd++] = -2; if (go) { disc[nd * 3] = a.x + a.fx * a.v * 1.4; disc[nd * 3 + 1] = a.z + a.fz * a.v * 1.4; disc[nd * 3 + 2] = 0.85; owner[nd++] = -2; } } } // people standing or walking on the road (crossings) stop traffic
-      frameN++; for (const v of live) { const d2 = (v.x - P.pos.x) ** 2 + (v.z - P.pos.z) ** 2, per = d2 > 130 * 130 ? 4 : d2 > 60 * 60 ? 2 : 1; v.skip = per > 1 && (frameN + v.id) % per !== 0; } // cars beyond 60 m think every second frame, beyond 130 m every fourth (their elapsed time is added up)
+      frameN++;
+      for (const v of live) {
+        const d2 = (v.x - P.pos.x) ** 2 + (v.z - P.pos.z) ** 2;
+        const per = d2 > 130 * 130 ? (phone ? 6 : 4) : d2 > 60 * 60 ? (phone ? 3 : 2) : 1;
+        // Seed a new car's prediction immediately and respect the 100 ms step limit.
+        v.skip = per > 1 && (frameN + v.id) % per !== 0 && (!phone || (v.born !== ctx.time && v.acc + dt < .099));
+      }
       for (const v of live) if (!v.skip) for (let k = 0; k < TAUS.length; k++) { const o = (v.pi * TAUS.length + k) * 6, d = v.v * TAUS[k], f = v.t.L / 2 - 1.1; const a = pointAt(v, d, sp); pred[o] = a.x; pred[o + 1] = a.z; pred[o + 2] = a.x + a.tx * f; pred[o + 3] = a.z + a.tz * f; pred[o + 4] = a.x - a.tx * f; pred[o + 5] = a.z - a.tz * f; } // centre from the path, front and rear discs along its tangent (one path lookup per look-ahead time, not three)
       const m1 = performance.now(); api.tPre += (m1 - t0 - api.tPre) * 0.05;
       const drawn = Math.abs(ctx.time - RIDERS_DRAWN.at) < 1; if (!drawn) for (let i = cycs.length - 1; i >= 0; i--) retireCyc(i); // no body on the screen, no body on the road
-      if (drawn && (cycCool -= dt) <= 0 && cycs.length < Math.min(NC, 2 + hi * 3)) { cycCool = 1.5; spawnCyc(); }
+      if (drawn && (cycCool -= dt) <= 0 && cycs.length < Math.min(phone ? 3 : NC, 2 + hi * 3)) { cycCool = 1.5; spawnCyc(); }
       for (const c of cycs) if (tileLoaded(c.x,c.z)) stepCyc(c, dt);
       for (let i = cycs.length - 1; i >= 0; i--) { const c = cycs[i]; if (workAt(c.x,c.z,1.1) || Math.hypot(c.x - P.pos.x, c.z - P.pos.z) > 240 || !tileLoaded(c.x, c.z) || ((c.wait > 1.5 || c.stuck > 20) && !inView(c.x, c.z, 240))) retireCyc(i); }
       api.tCyc += (performance.now() - m1 - api.tCyc) * 0.05;

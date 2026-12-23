@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SunLight } from 'three/examples/jsm/lights/SunLight.js';
+import { phone } from '../core/device';
 import type { Ctx, System } from '../core/types';
 import { lampUniforms } from './props_mat';
 import { DATA } from '../core/world';
@@ -177,7 +178,8 @@ export function createSky(ctx: Ctx): System {
   const S = { uSun: { value: new THREE.Vector3(0, 1, 0) }, uNightK: { value: 0 }, uDeep: { value: 0 }, uSkyK: { value: SKY_K }, uRainK: { value: 0 }, uOvL: { value: 0.3 }, uFill: { value: new THREE.Color(0, 0, 0) }, uNoise: { value: noise }, uWind: { value: wind } };
   const geo = new THREE.SphereGeometry(1, 32, 16), envMat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, depthWrite: false, fog: false, side: THREE.BackSide,
     uniforms: { ...S, uBelow: { value: new THREE.Color() }, uCam: { value: new THREE.Vector3(0, 212, 0) }, uSunCol: { value: new THREE.Color() }, uAmb: { value: new THREE.Color() }, uTime: { value: 0 }, uCover: { value: 0.4 }, uWetK: { value: 0 }, uGrey: { value: 0 } } });
-  const small = ctx.quality === 'low', maps = createSkyMaps(ctx.renderer, ATMOS, S, small ? 1024 : 1536, small ? 384 : 576, wind), M = maps.uniforms, [t0, t1] = maps.textures();
+  // a phone below 'high' (Auto starts at medium there): smaller sky pictures, a 1024 px shadow cascade and a shorter shadow range
+  const lean = phone && ctx.quality !== 'high' && ctx.quality !== 'ultra', small = ctx.quality === 'low' || lean, maps = createSkyMaps(ctx.renderer, ATMOS, S, small ? 1024 : 1536, small ? 384 : 576, wind), M = maps.uniforms, [t0, t1] = maps.textures();
   const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: DOME, depthWrite: false, fog: false, side: THREE.BackSide, uniforms: { tA: { value: t0 }, tB: { value: t1 }, uNoise: S.uNoise, uDrift: { value: maps.drift }, uMix: { value: 1 }, uSun: S.uSun, uNightK: S.uNightK, uHazeC: { value: air.uHazeC }, uHazeD: { value: air.uHazeD },
     uMoon: { value: new THREE.Vector3(0, -1, 0) }, uMoonC: { value: new THREE.Color() }, uMoonK: { value: 0 }, uDisc: { value: new THREE.Color() }, uBelow: { value: new THREE.Color() }, uBow: { value: 0 }, uFlash: { value: 0 }, uFlashD: { value: new THREE.Vector3(1, 0.1, 0).normalize() } } }), D = mat.uniforms;
   const dome = new THREE.Mesh(geo, mat); dome.frustumCulled = false; dome.renderOrder = 1000; dome.scale.setScalar(9000);
@@ -185,7 +187,7 @@ export function createSky(ctx: Ctx): System {
   const cube = new THREE.WebGLCubeRenderTarget(128, { type: THREE.HalfFloatType, generateMipmaps: false, depthBuffer: false }), eye = new THREE.CubeCamera(0.1, 2000, cube);
   const sun = new SunLight(0xffffff, SUN_E), pm = new THREE.PMREMGenerator(ctx.renderer), weather = createWeather(ctx), W = weather.state;
   let ovL = 0.3, autoExposure = 1, envRT: THREE.WebGLRenderTarget | null = null, shown = ctx.env.hour, lastHour = -99, lastWet = -9, lastCloud = -9, lastRain = -9, envAt = -9, envDue = false, frame = 0, still = 0, sx = 0, sy = 0, sz = 0, dx = 0, dz = 0, mistY = NaN, open = 1, fast = 0, /** frames left in which the weather counts as changing */ turning = 0, shopAt = 0, lastC = 0, lastR = 0, skew = 0, px = 0, pz = 0, drawn = false;
-  const Q = { low: [1024, 3], medium: [1536, 3], high: [2048, 1], ultra: [3072, 1] }[ctx.quality] as [number, number]; { const c = url.get('shc'); if (c) Q[1] = +c; }
+  const Q = (lean ? { low: [1024, 3], medium: [1024, 3] } as Record<string, [number, number]> : { low: [1024, 3], medium: [1536, 3], high: [2048, 1], ultra: [3072, 1] } as Record<string, [number, number]>)[ctx.quality]; { const c = url.get('shc'); if (c) Q[1] = +c; }
   const sunDir = S.uSun.value, moonDir = D.uMoon.value as THREE.Vector3, tmp = new THREE.Vector3(), fogBase = new THREE.Color(), lightDir = new THREE.Vector3(0, 1, 0), trueSun = new THREE.Color();
   let mistK = 0, mist = 0, grass = 1, grassAim = 1, ring = 0;
 
@@ -261,7 +263,10 @@ export function createSky(ctx: Ctx): System {
     name: 'sky',
     init() {
       ctx.scene.background = null; ctx.scene.add(dome, sun);
-      sun.castShadow = true; const sh = sun.shadow; sh.mapSize.set(Q[0], Q[0]); sh.camera.far = +(url.get('shr') ?? 270); sh.bias = -0.0003; sh.normalBias = 0.05; sh.radius = 1.5;
+      sun.castShadow = true; const sh = sun.shadow; sh.mapSize.set(Q[0], Q[0]); sh.camera.far = +(url.get('shr') ?? (lean ? 170 : 270)); if (lean) { // three makes the shadow picture with a colour layer nothing reads (RGBA8, 8 MB at 2048x1024): own target with a 1 byte layer and the same depth texture
+        const w = Q[0] * 2, h = Q[0], rt = new THREE.WebGLRenderTarget(w, h, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), d = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+        d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.name = sun.name + '.shadowMap'; rt.depthTexture = d; sh.map = rt; }
+      sh.bias = -0.0003; sh.normalBias = 0.05; sh.radius = 1.5;
       ctx.scene.fog = new THREE.FogExp2(0xffffff, 0.00018); place(); ambient(); void loadShops(DATA);
     },
     update(dt) {

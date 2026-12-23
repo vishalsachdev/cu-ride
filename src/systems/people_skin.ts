@@ -1,3 +1,5 @@
+import { phone } from '../core/device';
+import { staticGeometry, staticTexture } from '../core/world_static';
 import * as THREE from 'three';
 import { bakeFrame, FR, makeRig, NB, NCLIP, PERIOD, type Rig } from './people_pose';
 /**
@@ -8,7 +10,7 @@ import { bakeFrame, FR, makeRig, NB, NCLIP, PERIOD, type Rig } from './people_po
  */
 export interface Arch { id: string; fem: number; age: number; height: number; parts: string[]; lods: { level: number; v: number; t: number; vo: number; io: number }[]; pivots: number[][]; palmL: number[]; palmR: number[]; foot: number[]; headc: number[]; skull: number[] }
 /** clips side by side in the pose texture, so that its height stays far below what small GPUs allow */ const CC = 4;
-export const NV = 2; // variants of every clip per body: gait width, which leg carries the weight, which hand holds the strap
+export const NV = phone ? 1 : 2; // variants of every clip per body: gait width, which leg carries the weight, which hand holds the strap
 export interface Model { arch: Arch[]; far: Arch; geo: THREE.BufferGeometry[][]; farGeo: THREE.BufferGeometry; anim: THREE.DataTexture; rows: number[]; rigs: Rig[]; tris: number[][] }
 /** worn or carried things, bits of the look flags (bit 3 = backpack is read by tools/robot) */
 export const WEAR = { tote: 0, phones: 8, helmet: 1, glasses: 2, pack: 3, cup: 4, beanie: 5, scarf: 6, phone: 7 };
@@ -28,16 +30,32 @@ function meshOf(buf: ArrayBuffer, l: { v: number; t: number; vo: number; io: num
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(bone, 4, false)); g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2, true));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf.slice(l.io, l.io + l.t * 6)), 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2); g.boundingBox = new THREE.Box3(new THREE.Vector3(-1, 0, -1), new THREE.Vector3(1, 2, 1));
+  staticGeometry(g);
   return g;
+}
+
+/** The description and the bodies as one pair: offsets from one folder never meet bytes from the other. */
+export async function loadPair(url: string, small: boolean): Promise<{ meta: any; buf: ArrayBuffer } | null> {
+  let why: unknown;
+  for (const dir of small ? [url + 'p/', url] : [url]) for (const init of [undefined, { cache: 'reload' as const }]) try { // damaged: once more, past the stored copies
+    const [jr, br] = await Promise.all([fetch(dir + 'people.json', init), fetch(dir + 'people.bin', init)]); if (!jr.ok || !br.ok) { why = 'missing'; break; }
+    const meta = await jr.json(), buf = await br.arrayBuffer(); if (meta.stride !== 28) throw new Error('people.bin has another layout');
+    for (const a of meta.arch as Arch[]) for (const l of a.lods) {
+      if (Math.max(l.io + l.t * 6, l.vo + l.v * 28) > buf.byteLength) throw new Error('people.bin is too short');
+      const dv = new DataView(buf, l.io, l.t * 6); for (let i = 0; i < l.t * 6; i += 2) if (dv.getUint16(i, true) >= l.v) throw new Error('people.json and people.bin do not belong together');
+    }
+    return { meta, buf };
+  } catch (e) { why = e; }
+  console.warn('people files', why); return null;
 }
 
 export async function loadModel(url: string, onSlice?: (ms: number) => void): Promise<Model | null> {
   try {
-    const [jr, br] = await Promise.all([fetch(url + 'people.json'), fetch(url + 'people.bin')]); if (!jr.ok || !br.ok) return null;
-    const meta = await jr.json(); if (meta.stride !== 28) throw new Error('people.bin has another layout'); const buf = await br.arrayBuffer(), all: Arch[] = meta.arch, far = all.find((a) => a.id === 'far')!, arch = all.filter((a) => a.id !== 'far');
+    const pair = await loadPair(url, phone); if (!pair) return null;
+    const { meta, buf } = pair, all: Arch[] = meta.arch, far = all.find((a) => a.id === 'far')!, arch = all.filter((a) => a.id !== 'far');
     const geo: THREE.BufferGeometry[][] = [], tris: number[][] = []; let t0 = now();
     const yieldIf = async () => { const d = now() - t0; if (d > 1.5) { onSlice?.(d); await tick(); t0 = now(); } };
-    for (const a of arch) { const g: THREE.BufferGeometry[] = [], t: number[] = []; for (const l of a.lods) { g[l.level] = meshOf(buf, l); t[l.level] = l.t; await yieldIf(); } geo.push(g); tris.push(t); }
+    for (const a of arch) { const g: THREE.BufferGeometry[] = [], t: number[] = []; for (const l of a.lods) { if (phone && l.level === 0) continue; g[l.level] = meshOf(buf, l); t[l.level] = l.t; await yieldIf(); } geo.push(g); tris.push(t); }
     const farGeo = meshOf(buf, far.lods[0]); tris.push([far.lods[0].t]); await yieldIf();
     // bone matrices: one row per (body, variant, clip, frame)
     const bodies = [...arch, far], rowsPer = Math.ceil(NCLIP / CC) * FR, W = NB * 12, LINE = W * NV * CC, data = new Uint16Array(bodies.length * rowsPer * LINE), rows: number[] = [], rigs: Rig[] = [], one = new Float32Array(W), half = THREE.DataUtils.toHalfFloat;
@@ -46,6 +64,7 @@ export async function loadModel(url: string, onSlice?: (ms: number) => void): Pr
       for (let v = 0; v < NV; v++) for (let c = 0; c < NCLIP; c++) for (let f = 0; f < FR; f++) { bakeFrame(rig, c, f, 0.137 + 0.0713 * i + 0.4321 * v + 0.0191 * c, one); const o = (i * rowsPer + Math.floor(c / CC) * FR + f) * LINE + ((c % CC) * NV + v) * W; for (let k = 0; k < W; k++) data[o + k] = half(one[k]); if ((f & 7) === 7) await yieldIf(); }
     }
     const tex = new THREE.DataTexture(data, NB * 3 * NV * CC, bodies.length * rowsPer, THREE.RGBAFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    staticTexture(tex);
     return { arch, far, geo, farGeo, anim: tex, rows, rigs, tris };
   } catch (e) { console.warn('people model', e); return null; }
 }
@@ -64,7 +83,7 @@ float gReg = 0.;
 void infl(int k, out int b, out float w) { float v = aBone[k]; if (k == 0) { gReg = floor(v / 8192.); v -= gReg * 8192.; } float wb = floor(v / 32.); b = int(v - wb * 32. + .5); w = wb / 255.; }
 float gVar = 0., gHead = 0.; vec3 gPiv = vec3(0.);
 void skinClip(float clip, float u, vec3 p, vec3 n, out vec3 po, out vec3 no) {
-  float f = u * FRn, f0 = floor(f), t = f - f0, base = uRow0 + floor(clip / 4. + .01) * FRn; int x0 = int(mod(clip, 4.) * 2. + gVar + .5) * 69; int ra = int(base + mod(f0, FRn) + .5), rb = int(base + mod(f0 + 1., FRn) + .5);
+  float f = u * FRn, f0 = floor(f), t = f - f0, base = uRow0 + floor(clip / 4. + .01) * FRn; int x0 = int(mod(clip, 4.) * ${NV}. + gVar + .5) * 69; int ra = int(base + mod(f0, FRn) + .5), rb = int(base + mod(f0 + 1., FRn) + .5);
   po = vec3(0.); no = vec3(0.); gHead = 0.;
   for (int k = 0; k < 4; k++) { int b; float w; infl(k, b, w); if (w <= 0.) continue; int x = x0 + b * 3;
     vec4 r0 = mix(texelFetch(uAnim, ivec2(x, ra), 0), texelFetch(uAnim, ivec2(x, rb), 0), t), r1 = mix(texelFetch(uAnim, ivec2(x + 1, ra), 0), texelFetch(uAnim, ivec2(x + 1, rb), 0), t), r2 = mix(texelFetch(uAnim, ivec2(x + 2, ra), 0), texelFetch(uAnim, ivec2(x + 2, rb), 0), t);
@@ -179,8 +198,13 @@ export function makeHide() {
   m.customProgramCacheKey = () => 'people-hide';
   return m;
 }
-const loader = () => new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
+const loader = () => new THREE.ImageBitmapLoader().setOptions({
+  premultiplyAlpha: 'none', colorSpaceConversion: 'none',
+  ...(phone ? {resizeWidth:256, resizeHeight:256} : {})
+});
 /** one atlas; the bitmap is decoded off the main thread */
 export async function loadAtlas(url: string, srgb: boolean): Promise<THREE.Texture> {
-  const b = await loader().loadAsync(url), t = new THREE.Texture(b as any); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t;
+  const b = await loader().loadAsync(url), t = new THREE.Texture(b as any); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true;
+  if (phone) t.onUpdate = () => b.close();
+  return t;
 }

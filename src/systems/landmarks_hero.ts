@@ -3,8 +3,10 @@ import { outsideOpeningView } from '../core/opening';
 import { reserve, showReplacement, release, type Replacement } from '../landmarks_hero/fallback';
 import * as THREE from 'three';
 import type { Ctx, System, TileData } from '../core/types';
-import { landmarkJSON, HEADER_BYTES, levelBytes, parseHeader, type Header, type LevelRec } from '../landmarks_hero/format';
+import { checkIndices, landmarkJSON, HEADER_BYTES, levelBytes, parseHeader, type Header, type LevelRec } from '../landmarks_hero/format';
 import { edgesNear, loadGraph } from '../ui/geo';
+import { phone } from '../core/device';
+import { slices } from '../landmarks_hero/shuffle';
 import { loadFloors, stairSegments } from '../landmarks_hero/floors';
 export { landmarkFloor } from '../landmarks_hero/floors';
 import { createClock, type ClockDef } from '../landmarks_hero/clock';
@@ -21,7 +23,7 @@ export interface HeroDef {
   /** distances in metres at which near, middle and far levels take over; beyond the last the model is hidden */ lod?: [number, number, number];
   hide?: { names?: string[]; ring?: number[]; ids?: number[]; pad?: number; far?: string[] };
   /** extra names the old systems must skip (core_outlines names, venue keys) */ skip?: string[];
-  /** gzip-packed copy (tools/hero_pack.mjs): one blob per level, table after the header */ pack?: string;
+  /** gzip-packed copy (tools/hero_pack.mjs): one blob per level, table after the header */ pack?: string; /** bytes at the start of the packed file: header, table and the far level (tools/hero_pack.mjs) */ early?: number;
   /** halls behind glass, model space: x0,y0,z0,x1,y1,z1, storey height, 0 pale .. 1 timber (tools/hero/extras.json) */ halls?: number[][];
   /** doors: x, z, outward direction x, z, width; world metres (tools/hero/extras.json) */ doors?: number[][];
   /** closed rings [x,z,...] in world metres */ collide?: number[][]; collideLines?: number[][]; circles?: number[][];
@@ -69,7 +71,7 @@ export const heroReady: Promise<void> = (async () => {
   } catch (e) { console.error('[landmarks_hero] index', e); }
 })();
 
-const SHADOW_RANGE = 350, FADE_S = .6, HOLD_S = 5;
+const PHONE_NEAR = .35, SHADOW_RANGE = 350, FADE_S = .6, HOLD_S = 5;
 interface Lvl { rec: LevelRec; meshes: THREE.Mesh[]; geos: THREE.BufferGeometry[]; mats: THREE.Material[]; lu: LevelUniforms; vis: number; idle: number }
 // One visibility bit per ride and landmark, also read by the distant city.
 const states = new WeakMap<Ctx, Map<string, Item>>();
@@ -82,7 +84,7 @@ export function skylineLandmarks(ctx: Ctx) {
 export const landmarkShown = (ctx: Ctx, slug: string) => !!states.get(ctx)?.get(slug)?.shown;
 interface Item { stairs?: number[]; clock?: ReturnType<typeof createClock>;
   shown: boolean;
-  pk?: number[][]; d: HeroDef; ring: Float32Array | null; yaw: number; y: number; r: number; lod: [number, number, number]; head?: Header; full?: ArrayBuffer; headBusy?: boolean; replacements: Map<TileData, Replacement>;
+  pk?: number[][]; /** packed with the byte layout of shuffle.ts (table "hp" 2) */ shuffled?: boolean; d: HeroDef; ring: Float32Array | null; yaw: number; y: number; r: number; lod: [number, number, number]; head?: Header; full?: ArrayBuffer; /** bytes of the first request: header, table and far level */ pre?: ArrayBuffer; headBusy?: boolean; replacements: Map<TileData, Replacement>;
   retries: Map<number, { at: number; delay: number }>;
   lv: (Lvl | undefined)[]; busy: boolean[]; shadow?: THREE.Mesh; shadowGeo?: THREE.BufferGeometry; dist: number; want: number; floods: LevelUniforms['floods']; inside: Pick<LevelUniforms, 'hallA' | 'hallB' | 'org'>; idle: number;
 }
@@ -103,7 +105,7 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
   const urlOf = (it: Item) => BASE + ((it.d.pack ?? it.d.model) ?? it.d.slug + '.bin');
   // Header (-1), levels (0..2) and shadow (3) fail independently.
   function failed(it: Item, k: number, error: unknown) {
-    it.full = undefined;
+    it.full = it.pre = undefined; // the next try asks the server again
     const delay = Math.min(30000, (it.retries.get(k)?.delay ?? 500) * 2);
     it.retries.set(k, { at: performance.now() + delay, delay });
     if (delay === 1000) console.warn('[landmark]', it.d.slug, k, error);
@@ -125,25 +127,32 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
   /** Uncompressed bytes [a,b) of a model. Packed files (.hp) hold one gzip blob per level; the table sits after the 4096-byte header. A server that ignores Range sends the whole file once (kept in it.full). */
   async function raw(it: Item, a: number, b: number, k: number): Promise<ArrayBuffer> {
     let pa = a, pb = b; if (it.pk) { const c = it.pk.find((c) => c[0] === a && c[1] === b); if (!c) throw new Error('no packed chunk ' + a); pa = c[2]; pb = c[3]; }
-    const z = it.full ? it.full.slice(pa, pb) : await range(it, pa, pb, k);
+    const z = it.full ? it.full.slice(pa, pb) : it.pre && pb <= it.pre.byteLength ? it.pre.slice(pa, pb) : await range(it, pa, pb, k);
     const bytes = it.pk ? await inflate(z) : z;
     if (bytes.byteLength !== b - a) throw new Error('Incomplete landmark level');
+    if (it.shuffled) { // hp 2: put the bytes of the level back in their places (shuffle.ts), a few ms at a time
+      const rec = it.head!.levels.find((l) => levelBytes(l)[0] === a); if (!rec) throw new Error('no level at ' + a);
+      let t0 = performance.now(); for (const _ of slices(new Uint8Array(bytes), a, rec, -1)) if (performance.now() - t0 > 2) { await new Promise<void>((r) => setTimeout(r, 0)); t0 = performance.now(); }
+      checkIndices(bytes, a, rec);
+    }
     return bytes;
   }
   async function loadHead(it: Item) {
     it.headBusy = true;
     try {
-      const b = await range(it, 0, it.d.pack ? 2 * HEADER_BYTES : HEADER_BYTES);
+      // a packed file starts with its header, its table and the far level (index.json "early" bytes): one request carries all three
+      const b = await range(it, 0, it.d.pack ? Math.max(2 * HEADER_BYTES, it.d.early ?? 0) : HEADER_BYTES);
       const head = parseHeader(b);
-      if (it.d.pack) it.pk = JSON.parse(new TextDecoder().decode(new Uint8Array(b, HEADER_BYTES, HEADER_BYTES)).replace(/[\0\s]+$/, '')).c;
+      if (it.d.pack) { const table = JSON.parse(new TextDecoder().decode(new Uint8Array(b, HEADER_BYTES, HEADER_BYTES)).replace(/[\0\s]+$/, '')); const two = /\.hp\.bin$/.test(it.d.pack); if ((table.hp === 2) !== two) throw new Error('Landmark pack has another layout'); it.pk = table.c; it.shuffled = two; it.pre = b; }
       it.head = head;
       it.retries.delete(-1);
     } catch (e) { failed(it, -1, e); }
     finally { it.headBusy = false; }
   }
   async function loadLevel(it: Item, k: number) {
-    const h = it.head!, kind = ['near', 'mid', 'far'][k], rec = h.levels.find((l) => l.kind === kind); if (!rec || it.busy[k] || waiting(it, k)) return; it.busy[k] = true;
+    if (it.busy[k] || waiting(it, k)) return; it.busy[k] = true;
     try {
+      const kind = ['near', 'mid', 'far'][k], rec = it.head!.levels.find((l) => l.kind === kind); if (!rec) { it.busy[k] = false; return; }
       const [a, b] = levelBytes(rec), ready = (async () => { if (k < 2) await mats.ensure(); await precompile(k === 2); })(); // the far level carries its own colours: it shows at once and stands in until the textures are up
       ready.catch(() => {}); const buf = await raw(it, a, b, k); await ready; // the bytes travel while the textures are built
       jobs.push(() => {
@@ -241,7 +250,7 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
           floods.p.value[i].set(P.x, P.y, P.z, f.power ?? 1); floods.d.value[i].set(dir.x, dir.y, dir.z, Math.cos(((f.cone ?? 40) * Math.PI) / 180));
         });
         if (d.flood?.[0]?.color) floods.c.value.set(...(d.flood[0].color as [number, number, number]));
-        const lod = d.lod ?? [110, 360, 3500]; items.push({ d, shown: false, replacements: new Map(), retries: new Map(), ring: null, yaw, y, r: d.radius ?? 40, lod: lod as [number, number, number], lv: [], busy: [false, false, false, false], dist: 1e9, want: -1, floods, inside: inside(d, y), idle: 0 });
+        const lod = d.lod ?? [110, 360, 3500]; /* a phone draws the full near level (100 to 260 k triangles) only within 35 % of the distance */ items.push({ d, shown: false, replacements: new Map(), retries: new Map(), ring: null, yaw, y, r: d.radius ?? 40, lod: (phone ? [lod[0] * PHONE_NEAR, lod[1], lod[2]] : lod) as [number, number, number], lv: [], busy: [false, false, false, false], dist: 1e9, want: -1, floods, inside: inside(d, y), idle: 0 });
         if (d.clocks?.length) items[items.length - 1].clock = createClock(ctx, d.clocks, d.x, y, d.z, yaw);
       }
       states.set(ctx, new Map(items.map(it => [it.d.slug, it])));

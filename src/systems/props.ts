@@ -1,3 +1,5 @@
+import { waysByTile, WAY_TILE, type Way } from '../core/cut';
+import { staticGeometry } from '../core/world_static';
 import { greenUnderpassRail, lampBlocked, workAt } from './land_rules';
 import * as THREE from 'three';
 import type { Ctx, System, TileData } from '../core/types';
@@ -53,9 +55,9 @@ interface Rec { tall: THREE.Mesh | null; tallLo: THREE.Mesh | null; small: THREE
 
 // A single nearest centreline misses the wider of two intersecting
 // roads. Index every carriageway including service roads across tile edges.
-function roadTest(net:Net) {
+function roadCells(edges: Way[]) {
   const cells=new Map<number,number[]>(), key=(i:number,j:number)=>i*8192+j;
-  for(const {h,p,w=7} of net.edges) {
+  for(const {h,p,w=7} of edges) {
     if (!ROAD.test(h) && !/^(service|driveway|busway|motorway|motorway_link)$/.test(h)) continue;
     for(let i=2;i<p.length;i+=2) {
       const x=p[i-2],z=p[i-1],dx=p[i]-x,dz=p[i+1]-z,pad=w/2+3;
@@ -66,8 +68,20 @@ function roadTest(net:Net) {
         }
     }
   }
+  return cells;
+}
+function roadTest(net: Net) {
+  const bins = waysByTile(net.source);
+  const cache = new Map<string, ReturnType<typeof roadCells>>();
   return (x:number,z:number,r:number)=>{
-    const list=cells.get(key(Math.floor(x/32),Math.floor(z/32)));if(!list)return false;
+    const k = Math.floor(x/WAY_TILE) + '_' + Math.floor(z/WAY_TILE);
+    let cells = cache.get(k);
+    if (!cells) {
+      cells = roadCells(bins.get(k) ?? []);
+      if (cache.size >= 12) cache.delete(cache.keys().next().value!);
+      cache.set(k, cells);
+    }
+    const list=cells.get(Math.floor(x/32)*8192+Math.floor(z/32));if(!list)return false;
     for(let i=0;i<list.length;i+=6) {
       const a=x-list[i],b=z-list[i+1],dx=list[i+2],dz=list[i+3];
       const u=Math.max(0,Math.min(1,(a*dx+b*dz)*list[i+4]));
@@ -436,11 +450,11 @@ export function createProps(ctx: Ctx): System {
     await tick(); if (!t.live) return null;
     // ---------- meshes
     if (circles.length) ctx.solids.addCircles(t.key, 'props', circles); if (segs.length) ctx.solids.addSegments(t.key, 'props', segs);
-    const mk = (o: Out, mat: THREE.Material, cast: boolean) => { const g = o.geometry(); if (!g) return null; const m = new THREE.Mesh(g, mat); m.position.set(ox, 0, oz); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); ctx.scene.add(m); return m; };
+    const mk = (o: Out, mat: THREE.Material, cast: boolean) => { const g = o.geometry(); if (!g) return null; staticGeometry(g); const m = new THREE.Mesh(g, mat); m.position.set(ox, 0, oz); m.castShadow = cast; m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); ctx.scene.add(m); return m; };
     let fxm: THREE.Mesh | null = null;
     if (fx.n) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(fx.pos, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(fx.q, 2)); g.setAttribute('aA', new THREE.Float32BufferAttribute(fx.a, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(fx.k, 3)); g.setAttribute('aE', new THREE.Float32BufferAttribute(fx.e, 2)); g.setIndex(fx.n < 65535 ? new THREE.Uint16BufferAttribute(fx.idx, 1) : new THREE.Uint32BufferAttribute(fx.idx, 1));
-      g.computeBoundingSphere(); g.boundingSphere!.radius += 16; fxm = new THREE.Mesh(g, mats.fx); fxm.position.set(ox, 0, oz); fxm.matrixAutoUpdate = false; fxm.updateMatrix(); fxm.renderOrder = 5; ctx.scene.add(fxm);
+      g.computeBoundingSphere(); g.boundingSphere!.radius += 16; staticGeometry(g); fxm = new THREE.Mesh(g, mats.fx); fxm.position.set(ox, 0, oz); fxm.matrixAutoUpdate = false; fxm.updateMatrix(); fxm.renderOrder = 5; ctx.scene.add(fxm);
     }
     const clear = mk(oC, mats.clear, false); if (clear) clear.renderOrder = 4;
     stats.lamps += lamps.length / 4;

@@ -1,3 +1,5 @@
+import { phone } from '../core/device';
+import { staticTexture } from '../core/world_static';
 import * as THREE from 'three';
 import type { Ctx } from '../core/types';
 
@@ -62,7 +64,8 @@ async function loadArrays(size: number, aniso: number) {
 }
 
 export async function createMaterials(ctx: Ctx, atlas: THREE.Texture, sig: THREE.Texture) {
-  const lo = ctx.quality === 'low', arr = await loadArrays(lo ? 256 : 512, 8);
+  const lo = phone || ctx.quality === 'low', arr = await loadArrays(lo ? 256 : 512, 8);
+  for (const texture of [arr.c, arr.n, arr.a]) staticTexture(texture);
   const shared = { uNight: ctx.uniforms.uNight, uTime: ctx.uniforms.uTime, uSig: { value: sig }, ...lampUniforms };
   const vert = (s: THREE.WebGLProgramParametersWithUniforms, props: boolean) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;${props ? 'attribute vec4 aC; attribute vec2 aE; varying vec4 vC; varying vec2 vEm; varying vec2 vUvP;' : ''}`)
