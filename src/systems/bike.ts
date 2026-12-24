@@ -1,3 +1,4 @@
+import { rescueWay } from './place_rescue';
 import { cameraClearance } from './camera_clearance';
 import * as THREE from 'three';
 import type { Ctx, System, TileData } from '../core/types';
@@ -41,7 +42,7 @@ export const TUNE = {
   kerbLoss: 0.14, // speed lost climbing a full-height kerb head-on
   hopSpeed: 2.3, // m/s take-off for the bunny hop
   riderR: 0.3, riderOff: 0.36, // two collision discs, this far in front of and behind the centre
-  wedgeHeld: 2.7, wedgeSeconds: 1.5, // try a turn first, keep checked recovery for an enclosure
+  wedgeHeld: 2.7, wedgeSeconds: 1.5, bankSeconds: 1.05, // try a turn first, keep checked recovery for an enclosure
   wallPivot: 1.3, // extra rad/s turn-in-place while touching a wall, so steering away from it always wins
   wallBrake: 9, wallBrakeMax: 18, // m/s2: heading straight at a wall the rider brakes over the last metres, never harder than this
   crash: { from: 1.3, full: 8.3, /** impact speed, m/s: no reaction below, the strongest at */ touch: 0.22, touchMax: 1.7, /** part of the approach speed still there at the wall */ hold: 0.42, /** s at most without pedalling */ rebound: 0.95, lift: 1.55, kick: 0.2 /* m, camera */ },
@@ -67,10 +68,10 @@ const snap = (): Snap => Object.fromEntries(KEYS.map((k) => [k, 0])) as Snap;
 export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?:number): Controls }): System & { view: 'chase' | 'first'; reset(x: number, z: number, heading: number): void; readonly gear: number; readonly rig: ReturnType<typeof buildRig> } {
   const P = ctx.player, solids = ctx.solids as SolidsEx, rig = buildRig(), streets = createStreets(), T = TUNE;
   // ---- simulation state (fixed step); `prev` is the state one step earlier, for interpolation
-  let wetT = 0, wallT = 0, edgeAt = -99, crumbX = 0, crumbZ = 0, tuck = 0, lagT = 0, hidden = false, x = 0, z = 0, h = 0, v = 0, wa = 0, lean = 0, leanF = 0, steer = 0, yF = 0, yR = 0, vF = 0, vR = 0, ha = 0, vh = 0, crank = 0, crankW = 0, wheel = 0, gear = 1, auto = true, shiftT = 0, stamina = 1, fd = 0, sprint = 0, look = 0, still = 0, ph = 0, jointD = 0, vib = 0, rough = 0;
-  let contact = 0, hitAt = -9, stuckT = 0, deepT = 0, lastBump = 0, lastRecover = -9, assistT = 0, assistErr = 0, assistOn = 0, hopQ = false, braking = false, coasting = false, wasPedal = false, gF0 = 0, gR0 = 0, revT = 0, alpha = 0, acc = 0, pit = 0, yaw = 0, idle = 0, camH = 0, camD = T.cam.dist, camY = 0, camReady = false, view: 'chase' | 'first' = 'chase', lastView: 'chase' | 'first' | '' = '', shake = 0, simT = 0, bellCool = 0;
-  const crumbs: number[] = [], cur = snap(), prv = snap(), out = snap(), look3 = new THREE.Vector3(), eye = new THREE.Vector3(), ride = { speed: 0, rpm: 0, surface: 0, rough: 0, braking: false, coasting: false, gear: 1, lean: 0, footDown: 0, wet: 0, steer: 0 };
-  let wob = 0, wobA = 0, wallV = 0, hardBrake = false, swing = 0, swingTo = 0, lastWedgeX = 1e9, lastWedgeZ = 1e9, lastWedge = -99, camRX = 0, camRY = 0, camRZ = 0, lookK = 1;
+  let wetT = 0, wallT = 0, edgeAt = -99, tuck = 0, lagT = 0, hidden = false, x = 0, z = 0, h = 0, v = 0, wa = 0, lean = 0, leanF = 0, steer = 0, yF = 0, yR = 0, vF = 0, vR = 0, ha = 0, vh = 0, crank = 0, crankW = 0, wheel = 0, gear = 1, auto = true, shiftT = 0, stamina = 1, fd = 0, sprint = 0, look = 0, still = 0, ph = 0, jointD = 0, vib = 0, rough = 0;
+  let contact = 0, hitAt = -9, stuckT = 0, deepT = 0, lastBump = 0, lastRecover = -99, assistT = 0, assistErr = 0, assistOn = 0, hopQ = false, braking = false, coasting = false, wasPedal = false, gF0 = 0, gR0 = 0, revT = 0, alpha = 0, acc = 0, pit = 0, yaw = 0, idle = 0, camH = 0, camD = T.cam.dist, camY = 0, camReady = false, view: 'chase' | 'first' = 'chase', lastView: 'chase' | 'first' | '' = '', shake = 0, simT = 0, bellCool = 0;
+  const cur = snap(), prv = snap(), out = snap(), look3 = new THREE.Vector3(), eye = new THREE.Vector3(), ride = { speed: 0, rpm: 0, surface: 0, rough: 0, braking: false, coasting: false, gear: 1, lean: 0, footDown: 0, wet: 0, steer: 0 };
+  let wob = 0, wobA = 0, wallV = 0, hardBrake = false, swing = 0, swingTo = 0, camRX = 0, camRY = 0, camRZ = 0, lookK = 1, rideCamY = 0;
   // the rider's body: what it feels (surge = smoothed acceleration), the knees and arms as springs (bob), the crash reaction (lurch forward, lurchS sideways) and the camera kick
   let surge = 0, vWas = 0, push = 0, stand = 0, bob = 0, bobV = 0, svWas = 0, lurch = 0, lurchV = 0, lurchS = 0, lurchSV = 0, lift = 0, liftV = 0, crashAt = -9, crashK = 0, holdT = 0, reb = 0, footOut = false, kick = 0, kickV = 0, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // grip events: the rear wheel locked by a full brake (lock 0..1), the tail stepping out (tail, rad, about the front wheel), wet leaves, wobble at walking pace, the outside pedal down in a bend
@@ -103,6 +104,7 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
   // distance checkpoint. One sample per tenth of a second, no allocation.
   const history=new Float64Array(64);
   let samples=0, sampleTime=0;
+  const atBank=()=>ctx.deckRide?.near(x,z) || wetCount(x,z)>=2;
   function noProgress(dt:number, trying:boolean) {
     if (!trying) { samples=0; sampleTime=stuckT=0; return false; }
     sampleTime+=dt;
@@ -110,9 +112,11 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
     sampleTime-=.1;
     let n=0;
     if (simT-hitAt<1.5) {
+      // On a steep bank rolling a wheel length out of trouble is progress.
+      const limit=simT-lastRecover<20 || atBank() ? .6 : 1;
       while (n<Math.min(samples,32)) {
         const i=((samples-1-n)&31)*2;
-        if ((x-history[i])**2+(z-history[i+1])**2>1) break;
+        if ((x-history[i])**2+(z-history[i+1])**2>limit*limit) break;
         n++;
       }
     }
@@ -127,17 +131,31 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
   // Choose once, not on every contact. At an inside corner the deepest
   // normal alternates between the two faces. Chasing it pins the bike.
   function guideOut() {
+    // A flat sweep misses shorelines and the vertical sides of a deck.
+    // Check the exit on the current level, without advancing DeckRide.
+    const decks=ctx.deckRide, bridge=decks?.near(x,z), wet=wetCount(x,z), bank=bridge || wet>=2;
+    const shore=bank && wet>0 ? wetNormal(x,z,fx(),fz()) : null;
     let best=-Infinity;
     for (let i=0;i<24;i++) {
       const a=h+i*TAU/24, ux=Math.sin(a), uz=-Math.cos(a);
-      const room=3*solids.sweep(x,z,x+3*ux,z+3*uz,T.riderR-.005);
+      let room=3*solids.sweep(x,z,x+3*ux,z+3*uz,T.riderR-.005);
       if (room<1.05 || waterNear(x+ux,z+uz,.4)) continue;
-      const score=room+.8*Math.cos(a-h)+(solids.free(x+ux,z+uz,.55) ? .45 : 0);
+      if (bank) {
+        let y=ground(x,z);
+        for (let s=.025;s<room;s+=.18) {
+          const a=x+ux*s,b=z+uz*s,next=ground(a,b);
+          if (wetCount(a,b)>Math.max(2,wet) || Math.abs(next-y)>.3 ||
+              (bridge && decks && !decks.clear(a,b,0,decks.height(a,b)))) { room=s-.18; break; }
+          y=next;
+        }
+        if (room<1.05) continue;
+      }
+      const score=room+(shore ? 3*(ux*shore[0]+uz*shore[1]) : 0)+.8*Math.cos(a-h)+(solids.free(x+ux,z+uz,.55) ? .45 : 0);
       if (score>best) { best=score; goal=a; }
     }
     if (best===-Infinity) { hint(); return; }
-    guide=1.12;
-    backing=Math.abs(wrap(goal-h))>2.42 && !solids.free(x,z,.7);
+    guide=bank ? 1.65 : 1.12;
+    backing=!shore && Math.abs(wrap(goal-h))>2.42 && !solids.free(x,z,.7);
   }
 
   // Make room for the handlebars before the tyre reaches a narrow
@@ -175,8 +193,8 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
   let settle:{x:number;z:number}|undefined, resetId=0, waitingForTravel=false;
   function place(px: number, pz: number, heading: number) {
     if (locked) ctx.emit('skid', { on: false, speed: 0, surface: 0, wet: ctx.env.wet });   // before the state is cleared, or the skid would sound on
-    guide=0; backing=false; hitAt=-9; dive=diveV=0; samples=sampleTime=0;
-    x = px; z = pz; h = heading; v = 0; wa = 0; wallT = 0; wobA = wallV = 0; swing = swingTo = 0; crumbX = px; crumbZ = pz; stuckT = 0; lean = leanF = 0; steer = 0; ha = vh = 0; vF = vR = 0; wheel = wheel % TAU; fd = 0; still = 0; contact = 0; deepT = 0; surge = vWas = push = stand = bob = bobV = svWas = lurch = lurchV = lurchS = lurchSV = lift = liftV = holdT = reb = kick = kickV = 0; crashAt = -9; footOut = false; locked = corner = false; lock = brakeT = tail = tailV = grab = crouch = coastT = 0; arcV = 99; leafD = 9; marks.end();
+    lastRecover=-99; guide=0; backing=false; hitAt=-9; dive=diveV=0; samples=sampleTime=0;
+    x = px; z = pz; h = heading; v = 0; wa = 0; wallT = 0; wobA = wallV = 0; swing = swingTo = 0; stuckT = 0; lean = leanF = 0; steer = 0; ha = vh = 0; vF = vR = 0; wheel = wheel % TAU; fd = 0; still = 0; contact = 0; deepT = 0; surge = vWas = push = stand = bob = bobV = svWas = lurch = lurchV = lurchS = lurchSV = lift = liftV = holdT = reb = kick = kickV = 0; crashAt = -9; footOut = false; locked = corner = false; lock = brakeT = tail = tailV = grab = crouch = coastT = 0; arcV = 99; leafD = 9; marks.end();
     const decks=ctx.deckRide;
     if(decks) {
       const same=P.pos.x===px && P.pos.z===pz;
@@ -190,12 +208,37 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
     settle=undefined;
     ++resetId; waitingForTravel=false;
     recover(ctx,px,pz,heading,why==='settle',p=>{
-      crumbs.length=0;
+      // Keep a checked nearby bank for an isolated pond with no local street.
+      if (why!=='settle' && (why!=='water' || p.kind)) p=rescueWay(ctx,p);
       P.pos.set(p.x,p.y ?? ctx.heights.at(p.x,p.z),p.z);
       place(p.x,p.z,p.heading);
       P.pos.y=cur.y; P.heading=p.heading; P.speed=0;
+      // A new launch must not inherit the last turn, gear shift or wobble
+      // phase from the approach that got stuck.
+      assistT=assistOn=assistErr=shiftT=revT=wobPh=arcT=0;
+      if (auto) gear=2;
+      lastRecover=simT;
       ctx.emit('recover',{why,x:p.x,z:p.z});
     });
+  }
+
+  // Stop before the front tyre reaches an unfinished tile. Check both
+  // crossings when the braking path clips the corner of a second tile.
+  let waitingForStreet=false;
+  function streetLimit(ux:number,uz:number) {
+    const {tile:T,x0,x1,z0,z1}=ctx.index;
+    const i=Math.floor(x/T),j=Math.floor(z/T),sx=Math.sign(ux),sz=Math.sign(uz);
+    const dx=ux ? ((i+(ux>0?1:0))*T-x)/ux : Infinity;
+    const dz=uz ? ((j+(uz>0?1:0))*T-z)/uz : Infinity;
+    const reach=1.1+v*v/8;
+    const missing=(a:number,b:number)=>a>=x0 && a<x1 && b>=z0 && b<z1 && !ctx.tiles.get(a+'_'+b)?.done;
+    // The street under the rider can be gone too, after a cancelled trip: its walls went with it.
+    if (missing(i,j)) return 0;
+    if (dx>reach && dz>reach) return Infinity;
+    if (dx<=dz && missing(i+sx,j)) return dx;
+    if (dz<=dx && missing(i,j+sz)) return dz;
+    if (Math.max(dx,dz)<=reach && missing(i+sx,j+sz)) return Math.max(dx,dz);
+    return Infinity;
   }
 
   // ---------------------------------------------------------------- one fixed step
@@ -309,6 +352,18 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
     still = (av < 0.75 || v < 0) && effort < 0.05 ? still + dt : 0; { const dn = still > 0.03 || footOut; fd += ((dn ? 1 : 0) - fd) * Math.min(1, dt * (footOut ? 9 : dn ? 7 : 7)); } if (v < -0.05) walkPh += (av / 0.55) * TAU * dt; if (!footOut && (v > 1.2 || effort > 0.3)) fd = Math.max(0, fd - dt * 6);
 
     // move, then slide along water, the map edge and solids (two discs: front and rear wheel). A step is at most about 0.17 m, under half the disc radius, so nothing is crossed.
+    // Offline scene probes can run without a streamer. In the app radius
+    // is always set, including when the player chooses a small neighbourhood.
+    const streaming=ctx.radius!==undefined;
+    const sign=v<0?-1:1;
+    const room=streaming ? streetLimit(f[0]*sign,f[1]*sign) : Infinity;
+    if (room<Infinity) {
+      v=sign*Math.min(Math.abs(v),Math.sqrt(8*Math.max(0,room-1)));
+      if (!waitingForStreet) ctx.emit('placementStatus','Waiting for the street to load…');
+      waitingForStreet=true;
+    } else if (waitingForStreet) {
+      waitingForStreet=false;ctx.emit('placementStatus','');
+    }
     const lateral=v>.5 && ha<.05 ? passPost(f[0],f[1],v*dt) : 0;
     let nx = x + f[0] * v * dt - f[1]*lateral, nz = z + f[1] * v * dt + f[0]*lateral, wallN: { nx: number; nz: number; depth: number } | null = null;
     if (av > 0.001) {
@@ -330,6 +385,13 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       if (nx < lo0 || nx > hi0 || nz < lo1 || nz > hi1) { const ex = nx < lo0 ? 1 : nx > hi0 ? -1 : 0, ez = nz < lo1 ? 1 : nz > hi1 ? -1 : 0; nx = clamp(nx, lo0, hi0); nz = clamp(nz, lo1, hi1); wallN = { nx: ex, nz: ez, depth: 0.02 }; const l = Math.hypot(ex, ez) || 1; wallN.nx /= l; wallN.nz /= l; if (simT - edgeAt > 12) { edgeAt = simT; ctx.emit('edge', { message: 'You have reached the edge of the modelled area. Turn back toward the city.', x, z }); } } }
     const px0 = nx, pz0 = nz; let hitN: { nx: number; nz: number; depth: number } | null = null;
     for (const [fw, rr] of DISCS) { const q = { x: nx + f[0] * fw, z: nz + f[1] * fw }, qx = q.x, qz = q.z, r = solids.resolve(q, rr); if (r) { nx += q.x - qx; nz += q.z - qz; if (!hitN || r.depth > hitN.depth) hitN = r; } }
+    // A sideways collision correction can also cross a seam.
+    if (streaming) {
+      const T=ctx.index.tile,i=Math.floor(nx/T),j=Math.floor(nz/T);
+      if ((i!==Math.floor(x/T)||j!==Math.floor(z/T)) && !ctx.tiles.get(i+'_'+j)?.done) {
+        nx=x; nz=z; v=0; hitN=null;
+      }
+    }
     // Commit the level only after water, steering and both wheel contacts.
     // A side or a vertical bank can still be solid while tiles stream in.
     if (ctx.deckRide && !ctx.deckRide.move(x,z,nx,nz)) {
@@ -357,18 +419,13 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
     } else { contact = Math.max(0, contact - dt * 2); wallT = Math.max(0, wallT - dt * 6); }
     deepT = pushed > 0.1 ? deepT + dt : Math.max(0, deepT - dt);
     x = nx; z = nz;
-    // breadcrumbs: remember dry, open places behind us to come back to
-    if (!hitN && simT - hitAt > 0.6 && Math.hypot(x - crumbX, z - crumbZ) > 3 && solids.free(x, z, 0.9) && !waterNear(x, z, 1)) { crumbX = x; crumbZ = z; crumbs.push(x, z); if (crumbs.length > 32) crumbs.splice(0, 2); }
-    const sampled=noProgress(dt,(c.throttle>.2 && c.brake<.1) || v<-.05);
-    if (sampled && stuckT>=T.wedgeSeconds && guide<=0 && c.throttle>.2 && c.brake<.1)
+    const sampled=noProgress(dt,!waitingForStreet && ((c.throttle>.2 && c.brake<.1) || v<-.05));
+    if (sampled && stuckT>=T.bankSeconds && (stuckT>=T.wedgeSeconds || simT-lastRecover<20 || atBank()) && guide<=0 && c.throttle>.2 && c.brake<.1)
       guideOut();
     if (sampled && stuckT>=T.wedgeHeld) {
       hint();
-      samples=stuckT=0; let done=false;
-      // wedged again in the same pocket within a minute (a way that leads into a wall, a notch narrower than the bike): go well back, not two metres
-      const again = simT - lastWedge < 60 && Math.hypot(x - lastWedgeX, z - lastWedgeZ) < 8, least = again ? 12 : 2; lastWedge = simT; lastWedgeX = x; lastWedgeZ = z;
-      for (let i = crumbs.length - 2; i >= 0 && !done; i -= 2) { const qx = crumbs[i], qz = crumbs[i + 1]; if (Math.hypot(qx - x, qz - z) < least || Math.hypot(qx-x,qz-z)>40 || !tilesDone(ctx,qx,qz) || !bikeSpot(qx,qz,P.pos.y) || !solids.free(qx, qz, 0.8) || !dryAt(qx, qz)) continue; const hd = Math.atan2(qx - x, -(qz - z)); P.pos.set(qx,ctx.placementDeck?.(qx,qz,P.pos.y) || ctx.heights.at(qx,qz),qz); place(qx, qz, hd); ctx.emit('recover', { why: 'wedged', x: qx, z: qz }); done = true; }
-      if (!done) toStreet('wedged'); return;
+      samples=stuckT=0;
+      toStreet('wedged'); return;
     }
     if (deepT > 0.4) { deepT = 0; toStreet('embedded'); return; }
     // standing in water (a teleport, a data edge): walk out of it by the nearest dry spot
@@ -412,7 +469,7 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
   }
 
   const pose: Pose = { steer: 0, lean: 0, crank: 0, wheel: 0, effort: 0, brake: 0, sprint: 0, footDown: 0, look: 0, t: 0, vib: 0, speed: 0, surge: 0, bob: 0, lurch: 0, lurchS: 0, rock: 0 };
-  const fwdV = new THREE.Vector3(), space=cameraClearance(ctx);
+  const previousEye=new THREE.Vector3(), fwdV = new THREE.Vector3(), space=cameraClearance(ctx);
 
   // ---------------------------------------------------------------- camera
   function camera(dt: number, o: Snap, c: Controls) {
@@ -422,9 +479,10 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
     shake *= Math.exp(-dt * 7); const roll = -o.lean * (calm ? 0.3 : 1); camInto = camReady ? camInto + (clamp(o.wa * T.cam.into, -T.cam.intoMax, T.cam.intoMax) * (calm ? 0.5 : 1) - camInto) * (1 - Math.exp(-dt * 4)) : 0;
     if (view === 'first') {
       if (lastView !== 'first') { cam.near = 0.08; cam.updateProjectionMatrix(); tuck = 0; hidden = false; }
+      previousEye.copy(cam.position);
       rig.root.updateMatrixWorld(true); eye.copy(rig.eyeFP); rig.body.localToWorld(eye); cam.position.copy(eye); if (!calm) cam.position.y += (Math.random() - 0.5) * shake * 0.004;
       const hh = o.h + yaw + camInto * 0.8, cp = Math.cos(T.cam.fpPitch - pit * 0.6); fwdV.set(Math.sin(hh) * cp, Math.sin(T.cam.fpPitch - pit * 0.6), -Math.cos(hh) * cp); look3.copy(cam.position).addScaledVector(fwdV, 10); cam.up.set(0, 1, 0); cam.lookAt(look3); cam.rotateZ(roll * 0.4);
-      const fov = T.cam.fpFov + (calm ? 0 : sp * 0.8); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
+      const fov = T.cam.fpFov + (calm ? 0 : sp * 0.4); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
     } else {
       if (lastView === 'first') { camReady=false; cam.near = 0.25; cam.updateProjectionMatrix(); hidden = false; rig.hideRider(false); rig.setFirstPerson(false); }
       camH = camReady ? camH + wrap(o.h - camH) * (1 - Math.exp(-dt * T.cam.headingRate)) : o.h; camY = camReady ? camY + (o.y - camY) * (1 - Math.exp(-dt * 9)) : o.y;
@@ -532,7 +590,12 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       if (close!==cam.near<.2) { cam.near=close ? .08 : .25; cam.updateProjectionMatrix(); }
       if (hidden!==inside) { hidden=inside; rig.hideRider(inside); }
       const cx=ax_+rx,cz=az_+rz;
-      cam.position.set(cx,Math.max(ground(cx,cz)+.4,camY+ry)+(calm?0:(Math.random()-.5)*shake*.03),cz);
+      // The floor can fall away in one sample at the lip of a bank.
+      // Keep immediate upward clearance and ease back down to the arm.
+      const floor=ground(cx,cz)+.4, wanted=Math.max(floor,camY+ry);
+      const down=camReady ? Math.max(0,rideCamY-wanted) : 0;
+      const lag=Math.max(0,down-5*dt); rideCamY=wanted+lag; // not cam.position: photo mode moves that
+      cam.position.set(cx,wanted+lag+(calm?0:(Math.random()-.5)*shake*.03),cz);
       const aim=(1-Math.min(1,Math.abs(swing)/1.5))*clamp((flat-1)/3,0,1);
       lookK+=(Math.max(shoulder,aim)-lookK)*(camReady?1-Math.exp(-dt*6):1);
       const la=o.h+yaw+camInto, lead=2.6*Math.max(lookK,shoulder*.5);
@@ -550,6 +613,18 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       const p=cam.position,t=space.sweep(o.x,o.z,p.x,p.z,.26,T.cam.pass);
       p.x=o.x+(p.x-o.x)*t; p.z=o.z+(p.z-o.z)*t;
       space.resolve(p);
+      // Padding can push the eye through a second, close wall. Prefer
+      // the rider's clear anchor over crossing the wall to get more room.
+      if ((!space.clearEye(p.x,p.z) || space.sweep(o.x,o.z,p.x,p.z,.08,0)<1)
+          && space.clearEye(o.x,o.z)) { p.x=o.x; p.z=o.z; }
+      if (camReady && lastView==='first') {
+        const distance=p.distanceTo(previousEye), limit=(Math.max(10,sp+4))*dt;
+        if (distance>limit && distance<2) {
+          eye.copy(previousEye).lerp(p,limit/distance);
+          if (space.clearEye(eye.x,eye.z) && space.sweep(o.x,o.z,eye.x,eye.z,.08,0)===1)
+            p.copy(eye);
+        }
+      }
     }
     lastView=view; camReady=true;
   }
@@ -606,7 +681,7 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
         }
       }
       settle=street && !tilesDone(ctx,px,pz) ? {x:px,z:pz} : undefined;
-      crumbs.length=0; place(px,pz,heading); yaw=pit=0; gear=2; camD_=camD;
+      place(px,pz,heading); yaw=pit=0; gear=2; camD_=camD;
       P.pos.set(px,cur.y,pz); P.heading=heading; P.speed=0;
     },
     /** test hook: internal state */
@@ -619,7 +694,9 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       if (recovering(ctx)) {
         v=cur.speed=prv.speed=0;
         advanceRecovery(ctx);
-        if (recovering(ctx)) return;
+        // Do not apply a whole frame of held controls to the instant of
+        // arrival just because the street search took more than one frame.
+        return;
       }
       if (settle && Math.hypot(x-settle.x,z-settle.z)>4) settle=undefined;
       if (settle && tilesDone(ctx,x,z)) {

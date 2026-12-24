@@ -1315,6 +1315,14 @@ def export(slug, lv, info=None, outdir=OUTDIR, write_json=True, verbose=True):
     if write_json and info is not None:
         jp = os.path.join(outdir, slug + '.json')
         if not os.path.exists(jp): d = dict(info); d['model'] = slug + '.bin'; json.dump(d, open(jp, 'w'), indent=1); print('  wrote starter', jp)
+    try:     # seat pieces that hang in the air (tools/landmark_floating.mjs, near level; only for a slug that is already in index.json: for a new one run it by hand after build_index.py)
+        import subprocess
+        for _ in range(4):
+            r = subprocess.run(['node', os.path.join(ROOT, 'tools', 'landmark_floating.mjs'), slug, outdir], cwd=ROOT, env=dict(os.environ, SETTLE='1'), capture_output=True, text=True)
+            if verbose and 'seated' in r.stdout: print('  ' + [l for l in r.stdout.splitlines() if 'seated' in l][0])
+            if r.returncode == 0 or 'seated 0' in r.stdout: break
+        if r.returncode: print('  WARNING floating pieces are left, or the check did not run:', (r.stderr.strip() or r.stdout.strip())[-400:])
+    except Exception as e: print('  floating pieces not seated:', e)
     try:
         import subprocess; subprocess.run([sys.executable, os.path.join(HERE, 'build_index.py')], check=True, capture_output=not verbose)
     except Exception as e: print('  index not rebuilt:', e)

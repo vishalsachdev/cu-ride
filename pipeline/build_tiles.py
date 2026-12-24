@@ -545,7 +545,11 @@ def prepare():
     G['bridges']=bridges; G['rails']=[dict(p=a.round(2).ravel().tolist(),b=1 if t.get('bridge') else 0) for id,t,a in rails]
     ot=[(x,z,t.get('species') or t.get('genus') or '',t.get('leaf_type','')) for id,t,x,z in N_ if t.get('natural')=='tree']
     G['otrees']=ot
-    # ---- buildings
+    import_buildings(W_,R_)
+
+
+def import_buildings(W_,R_):
+    """Overture and OSM buildings and building parts into G (also used by edge_buildings.py)"""
     import shapely.wkb as wkb
     db=duckdb.connect(); db.execute('load spatial')
     B=[]
@@ -620,7 +624,6 @@ def prepare():
     G['next_building_id']=next_id
     G['B']=B
     print('buildings',len(B),flush=True)
-
 
 def underground(t):
     return (t.get('location') == 'underground' or t.get('building') == 'underground'
@@ -1101,6 +1104,99 @@ def extract_crowns(lidar_path,veg,roofmask,X0,Z0,outlines):
         print('residual crowns',rnd,added,flush=True)
     return out
 
+EDGE_MIN=25.   # m2 of a building that must lie inside the map for its part to be kept
+def edge_clip(B):
+    """A building is drawn by the tile that holds its centre. One whose centre lies outside the map but whose footprint reaches in (Market Place Mall, w138519993: centre 13 m north of the edge) was dropped whole.
+    Its part inside the map edge is kept instead; the cut follows the edge. Pieces under EDGE_MIN m2 are left out of the tiles.
+    The far view still needs everything outside: a building wholly outside, one with no piece of EDGE_MIN m2 inside, and the part outside the edge of a cut one stay in the list with far=1
+    (measured like the rest, written to far.cut only, never to a tile). Same result as pipeline/edge_buildings.py: one far row for the piece inside, one for the part outside."""
+    edge=box(TX0*T,TZ0*T,TX1*T,TZ1*T); out=[]; late=[]; clipped=0
+    for b in B:
+        if in_extent(b['g'].centroid): out.append(b); continue
+        if not b['g'].intersects(edge): out.append(dict(b,far=1)); continue
+        n=0
+        for p in sorted(polys(shapely.set_precision(b['g'].intersection(edge),.01)),key=lambda p:-p.area):
+            if p.area>=EDGE_MIN and in_extent(p.centroid):
+                out.append(dict(b,g=p,i=b['i'] if not n else new_building_id())); n+=1
+        if not n: out.append(dict(b,far=1)); continue
+        clipped+=1
+        for p in sorted(polys(shapely.set_precision(b['g'].difference(edge),.01)),key=lambda p:-p.area):
+            if p.area>6: late.append(dict(b,g=p,far=1))
+    for b in late: out.append(dict(b,i=new_building_id()))      # numbers of the far-only parts come after those of the pieces in the tiles
+    print('buildings clipped at the map edge',clipped,flush=True)
+    return out
+def measure_one(b,bld,top,veg,X0,Z0,img,HERO,stats):
+    """One building as measured parts: roof form, height and colour from the lidar and the photo (used by measure() and edge_buildings.py)"""
+    ih,iw=img.shape[:2]
+    out=[]
+    g=b['g']
+    base=building_base(g)
+    jj,ii,inside=lidar_window(g,bld,X0,Z0)
+    z=bld[jj,ii]
+    m=inside&(z>0)
+    classified=m.copy()
+    if m.sum()<max(4,inside.sum()*.15):
+        z=top[jj,ii]
+        m=inside&(z>0)&(veg[jj,ii]<z-.3)
+    row,col=np.nonzero(m)
+    points=np.c_[col+ii.start+X0+.5,row+jj.start+Z0+.5]
+    values=z[m].astype(float)
+    opts,error=roof_fit(b,points,values,base)
+    hidden_by_hero=any(h.intersection(g).area>.3*g.area for h in HERO if h.intersects(g))
+    preferred=[] if hidden_by_hero else mapped_sections(b)
+    parts,part_error=section_model(b,preferred,points,values,base) if preferred else ([],np.inf)
+    method='mapped_parts' if parts else None
+    if (not hidden_by_hero and (not parts or part_error>4.5) and error>1.3 and g.area>85
+            and classified.sum()>80 and b.get('rs') not in ROOF_TYPES):
+        values_all=bld[jj,ii]
+        # Keep the survey geometry unless classified returns support a
+        # substantially better split and show a large mismatch.
+        ceiling=min(error*.75,error-.8,part_error*.7)
+        for sections in stepped_sections(b,values_all,classified,ii.start+X0,jj.start+Z0):
+            proposal,cost=section_model(b,sections,points,values,base)
+            if cost<min(ceiling,part_error):
+                parts,part_error=proposal,cost
+                method='stepped'
+        if g.area>1500 and error>2.5:
+            slopes,slope_error=pitched_sections(b,points,values,base,min(error,part_error) if parts else error)
+            if slopes and (method!='mapped_parts' or slope_error<ceiling):
+                parts=slopes
+                method='compound_roof'
+    if parts:
+        stats[method]+=1
+        # Retain the prior numeric building key on the largest piece.
+        parts.sort(key=lambda p:-p['g'].area)
+        for i,part in enumerate(parts):
+            part['parts']=1
+            if i:
+                part['i']=new_building_id()
+    else:
+        parts=[{**b,**opts}]
+        if error>2.5 and not opts['r']:
+            parts[0]['multi']=1
+    for part in parts:
+        p=part['g']
+        part['y']=base
+        # lidar of 2019 saw empty ground where a building was finished later: heights.rule order is mapped height, mapped levels, named source, class default
+        mh=heights_rule.missing_height(part['c'],p.area,part.get('f'),part.get('h'),part.get('n'),part.get('osm'),part['h_']+((part.get('rh') or 0) if part.get('r') else 0))
+        if mh: part['h_'],part['hsrc']=mh[0],mh[1]; part['r']=0; part.pop('rh',None); stats['height_from',mh[1]]+=1
+        q=p.buffer(-1.2)
+        if q.is_empty:
+            q=p
+        x0,z0,x1,z1=q.bounds
+        X,Z=np.meshgrid(np.linspace(x0,x1,8)[1:-1],np.linspace(z0,z1,8)[1:-1])
+        k=shapely.contains_xy(q,X.ravel(),Z.ravel())
+        if k.any():
+            lon,lat=xz2ll(X.ravel()[k],Z.ravel()[k])
+            u=np.clip(((lon-W)/(E-W)*iw).astype(int),0,iw-1)
+            w=np.clip(((N-lat)/(N-S)*ih).astype(int),0,ih-1)
+            part['col']=[int(c) for c in np.median(img[w,u],0)]
+        else:
+            part['col']=[120,115,110]
+        stats['roof',part['r']]+=1
+        out.append(part)
+    return out
+
 def measure():
     """Measure roof levels and colour, then extract tree centres from lidar."""
     with np.load(f'{RAW}/lidar.npz') as lidar:
@@ -1110,6 +1206,7 @@ def measure():
     img=np.asarray(naip()); ih,iw=img.shape[:2]
     clean_buildings(bld,X0,Z0)
     clear_building_conflicts()
+    G['B']=edge_clip(G['B'])
     stats=collections.Counter()
     HERO=hero_hidden(); print('hero footprints',len(HERO),flush=True)
     buildings=[]
@@ -1120,72 +1217,7 @@ def measure():
     for index,b in enumerate([] if cached else G['B']):
         if index and index%5000==0:
             print('roofs measured',index,flush=True)
-        g=b['g']
-        base=building_base(g)
-        jj,ii,inside=lidar_window(g,bld,X0,Z0)
-        z=bld[jj,ii]
-        m=inside&(z>0)
-        classified=m.copy()
-        if m.sum()<max(4,inside.sum()*.15):
-            z=top[jj,ii]
-            m=inside&(z>0)&(veg[jj,ii]<z-.3)
-        row,col=np.nonzero(m)
-        points=np.c_[col+ii.start+X0+.5,row+jj.start+Z0+.5]
-        values=z[m].astype(float)
-        opts,error=roof_fit(b,points,values,base)
-        hidden_by_hero=any(h.intersection(g).area>.3*g.area for h in HERO if h.intersects(g))
-        preferred=[] if hidden_by_hero else mapped_sections(b)
-        parts,part_error=section_model(b,preferred,points,values,base) if preferred else ([],np.inf)
-        method='mapped_parts' if parts else None
-        if (not hidden_by_hero and (not parts or part_error>4.5) and error>1.3 and g.area>85
-                and classified.sum()>80 and b.get('rs') not in ROOF_TYPES):
-            values_all=bld[jj,ii]
-            # Keep the survey geometry unless classified returns support a
-            # substantially better split and show a large mismatch.
-            ceiling=min(error*.75,error-.8,part_error*.7)
-            for sections in stepped_sections(b,values_all,classified,ii.start+X0,jj.start+Z0):
-                proposal,cost=section_model(b,sections,points,values,base)
-                if cost<min(ceiling,part_error):
-                    parts,part_error=proposal,cost
-                    method='stepped'
-            if g.area>1500 and error>2.5:
-                slopes,slope_error=pitched_sections(b,points,values,base,min(error,part_error) if parts else error)
-                if slopes and (method!='mapped_parts' or slope_error<ceiling):
-                    parts=slopes
-                    method='compound_roof'
-        if parts:
-            stats[method]+=1
-            # Retain the prior numeric building key on the largest piece.
-            parts.sort(key=lambda p:-p['g'].area)
-            for i,part in enumerate(parts):
-                part['parts']=1
-                if i:
-                    part['i']=new_building_id()
-        else:
-            parts=[{**b,**opts}]
-            if error>2.5 and not opts['r']:
-                parts[0]['multi']=1
-        for part in parts:
-            p=part['g']
-            part['y']=base
-            # lidar of 2019 saw empty ground where a building was finished later: heights.rule order is mapped height, mapped levels, named source, class default
-            mh=heights_rule.missing_height(part['c'],p.area,part.get('f'),part.get('h'),part.get('n'),part.get('osm'),part['h_']+((part.get('rh') or 0) if part.get('r') else 0))
-            if mh: part['h_'],part['hsrc']=mh[0],mh[1]; part['r']=0; part.pop('rh',None); stats['height_from',mh[1]]+=1
-            q=p.buffer(-1.2)
-            if q.is_empty:
-                q=p
-            x0,z0,x1,z1=q.bounds
-            X,Z=np.meshgrid(np.linspace(x0,x1,8)[1:-1],np.linspace(z0,z1,8)[1:-1])
-            k=shapely.contains_xy(q,X.ravel(),Z.ravel())
-            if k.any():
-                lon,lat=xz2ll(X.ravel()[k],Z.ravel()[k])
-                u=np.clip(((lon-W)/(E-W)*iw).astype(int),0,iw-1)
-                w=np.clip(((N-lat)/(N-S)*ih).astype(int),0,ih-1)
-                part['col']=[int(c) for c in np.median(img[w,u],0)]
-            else:
-                part['col']=[120,115,110]
-            stats['roof',part['r']]+=1
-            buildings.append(part)
+        buildings.extend(measure_one(b,bld,top,veg,X0,Z0,img,HERO,stats))
     if not cached:
         G['B']=sorted(buildings,key=lambda b:b['i'])
         if cache:
@@ -1195,7 +1227,7 @@ def measure():
     G['B']=changes_2025.rebuild(G['B'],building_base)      # new, gone and replaced buildings of September 2025, cited in changes_2025.json
     G['B']=facts_rules.rebuild(G['B'],G['facts_outlines'])
     # ---- trees: crowns measured from the lidar canopy height model, surveyed OSM trunks kept exactly
-    outlines = [b['g'] for b in G['B'] if in_extent(b['g'].centroid)]
+    outlines = [b['g'] for b in G['B'] if in_extent(b['g'].centroid) and not b.get('far')]
     G['tree_footprints'] = STRtree(outlines)
     roofmask = rasterize(outlines, out_shape=(H,Wd), transform=from_origin(X0,Z0,1,-1), dtype='uint8').view(bool)
     G['trees']=merge_rims(extract_crowns(lidar_path=f'{RAW}/lidar.npz',veg=veg,roofmask=roofmask,X0=X0,Z0=Z0,outlines=outlines))
@@ -1434,6 +1466,7 @@ def main():
     t0=time.time(); os.makedirs(f'{OUT}/t',exist_ok=True); prepare(); print(f'{time.time()-t0:.0f}s',flush=True); measure(); print(f'{time.time()-t0:.0f}s',flush=True)
     bt=collections.defaultdict(list); city=[]
     for b in G['B']:
+        if b.get('far'): continue      # outside the map (or the part of a cut building outside it): far.cut only
         c=b['g'].centroid; k=(math.floor(c.x/T),math.floor(c.y/T))
         if TX0<=k[0]<TX1 and TZ0<=k[1]<TZ1: bt[k].append(bmeta(b,k[0]*T,k[1]*T))
     G['bt']=bt; pt=collections.defaultdict(list)

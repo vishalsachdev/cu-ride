@@ -2,7 +2,7 @@
    Contrast: ink #f2efe8 and muted #c4cad1 on panel #12171d are above 10:1 and 8:1; accent #ff9a62 on panel is above 8:1. */
 :root{--panel:rgba(17,22,28,.93);--panel-solid:#151b22;--ink:#f2efe8;--muted:#c4cad1;--accent:#ff9a62;--accent-ink:#1d0e05;--good:#8fe0ac;--line:rgba(255,255,255,.16);--focus:#ffd166;--mm:96px;--fs:1;
   --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif}
-html,body{margin:0;height:100%;overflow:hidden;background:#10151c;color:var(--ink);font:calc(15px*var(--fs))/1.45 var(--font)}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#10151c;color:var(--ink);font:calc(15px*var(--fs))/1.45 var(--font)}
 #view{position:fixed;inset:0;width:100%;height:100%;display:block}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:10;font-variant-numeric:tabular-nums}
 #ui *{box-sizing:border-box}
@@ -67,6 +67,9 @@ body{--instruments:134px;--sound-space:0px}
 .veil .chip{max-width:100%;overflow-wrap:anywhere;padding:14px 22px;text-align:center}
 .veil .bar,.boot-bar{height:6px;border-radius:3px;background:#ffffff26;overflow:hidden;margin-top:10px}
 .veil .bar span,.boot-bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+/* ---------- first hint: one line for a stranger who stands still after Start (src/ui/first_hint.ts) ---------- */
+.first-hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--instruments) + 16px);z-index:9;max-width:min(92vw,520px);padding:8px 14px;font-weight:600;text-align:center;border-color:var(--accent);pointer-events:none}
+html.nohud .first-hint,body:has(#boot:not(.gone,.hidden),.scrim,.map,.photo,.veil) .first-hint{display:none}
 /* hud=0 leaves just the map credit. */
 html.nohud #ui>*:not(.credit){display:none!important}
 .touch-controls{position:fixed;right:10px;bottom:28px;display:flex;gap:6px;z-index:5;pointer-events:none}
@@ -101,8 +104,11 @@ html.nohud .touch-controls,body:has(#boot:not(.gone,.hidden),.scrim,.map,.photo,
 .boot-keys dd,.keys dd{margin:0;min-width:0;color:var(--muted)}
 .touch-note{display:none;margin:10px 0 0;color:var(--muted);font-size:14px}
 @media (pointer:coarse){.touch-note{display:block}}
+/* a phone or tablet without a mouse has no keys: the key table would be noise, the note says what to touch */
+@media (pointer:coarse) and (hover:none){.boot-keys dl{display:none}.touch-note{margin-top:0;font-size:16px;color:var(--ink)}}
 .legal{margin:22px 0 0;font-size:12.5px;color:var(--muted);max-width:56ch}
 .legal a,.sheet a{color:var(--accent)}
+.legal.cta a{display:inline-flex;align-items:center;min-height:44px}
 .noscript{position:fixed;inset:auto 0 0 0;padding:16px;background:#12171d;color:#f2efe8;z-index:40;margin:0}
 
 /* ---------- sheets (menu, settings, lists) ---------- */

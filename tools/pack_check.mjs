@@ -4,7 +4,7 @@
 import { readFileSync, existsSync } from 'node:fs'; import { gunzipSync, gzipSync, inflateSync } from 'node:zlib'; import { isDeepStrictEqual } from 'node:util';
 import { assetFetch } from '../src/core/deadline.ts'; import { restore, isPacked } from '../src/core/columns.ts'; import { readRecords } from '../src/core/records.ts';
 let failed = 0; const say = (ok, name, info = '') => { if (!ok) failed++; console.log(ok ? 'PASS' : 'FAIL', name, typeof info === 'string' ? info : JSON.stringify(info)); };
-const root = 'http://h/', bins = ['models/trees/trees.bin', 'models/people/people.bin', 'models/people/p/people.bin', 'models/rider/rider5.bin', 'models/cars/bus.bin', 'landmarks/alma_near.bin', 'landmarks/alma_mid.bin', 'landmarks/alma_far.bin'], cuts = ['data/heights.cut', 'data/graph.cut', 'data/far.cut'];
+const root = 'http://h/', bins = ['models/trees/trees.bin', 'models/people/people.bin', 'models/people/p/people.bin', 'models/rider/rider5.bin', 'models/rider/p/rider5.bin', 'models/cars/bus.bin', 'landmarks/alma_near.bin', 'landmarks/alma_mid.bin', 'landmarks/alma_far.bin'], cuts = ['data/heights.cut', 'data/graph.cut', 'data/far.cut'];
 let asked = [], fault = () => ''; const flip = (b, at) => { b = Buffer.from(b); b[at] ^= 1; return b; };
 const native = async (u, i) => {
   const url = String(u), f = 'public/' + url.slice(root.length); asked.push(url.slice(root.length) + (i?.cache === 'reload' ? ' reload' : '')); const bad = fault(url);

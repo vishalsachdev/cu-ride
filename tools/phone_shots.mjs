@@ -1,5 +1,6 @@
 // node tools/phone_shots.mjs <build dir> <out prefix> [phone=1|0] "name|cam=x,y,z,tx,ty,tz" ...   (y above ground; world metres, +z south)
 // Pictures as a phone gives them: 390x844, touch, dpr 2, the page served by the same kind of host as tools/phone.mjs (Cache-Control, Range for bin/jpg/png/webp). No slow-down: for the picture, not for time.
+// "name|at=x,z,heading[,h,view]": the normal ride camera at that place (heading in degrees from north, h the hour, view first or chase) with the scene as the game gives it, no camera of its own.
 // Files go to shots/<prefix>_<name>.jpg. Waits until the landmarks near the camera are drawn.
 import { mkdirSync as mkd, rmSync, writeFileSync, readFileSync as rf } from 'node:fs'; import { tmpdir } from 'node:os'; import { createServer } from 'node:http'; import { gzipSync } from 'node:zlib'; import { existsSync, readFileSync, statSync, mkdirSync } from 'node:fs'; import { join, resolve, extname } from 'node:path'; import { chromium } from 'playwright'; import { EXE } from './lib.mjs';
 // the same lock as tools/phone.mjs: one heavy browser job at a time on this machine, so the timing rows of the others stay true
@@ -11,9 +12,9 @@ const srv = createServer((q, s) => { const f0 = join(dir, decodeURIComponent(q.u
 await new Promise((r) => srv.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${srv.address().port}/`;
 const b = await chromium.launch({ executablePath: EXE, args: ['--headless=new', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 for (const sh of shots) {
-  const [name, camS] = sh.split('|'), cam = camS?.replace(/^cam=/, '').split(',').map(Number); const cx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await cx.newPage(), errors = [];
+  const [name, camS] = sh.split('|'), at = camS?.startsWith('at=') ? camS.slice(3).split(',') : null, cam = at ? undefined : camS?.replace(/^cam=/, '').split(',').map(Number); const cx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await cx.newPage(), errors = [];
   page.on('pageerror', (e) => errors.push(e.message.slice(0, 200)));
-  const [x, , z, tx, , tz] = cam ?? [0, 0, 0, 0, 0, 0], near = cam ? `&x=${Math.round(x)}&z=${Math.round(z)}` : '';
+  const [x, , z, tx, , tz] = cam ?? [0, 0, 0, 0, 0, 0], near = cam ? `&x=${Math.round(x)}&z=${Math.round(z)}` : at ? `&x=${at[0]}&z=${at[1]}&a=${at[2]}${at[3] ? '&h=' + at[3] : ''}${at[4] ? '&v=' + at[4] : ''}` : '';
   await page.goto(`${base}?phone=${ph}${near}`, { waitUntil: 'commit' }); await page.waitForFunction(() => window.CU?.ready, null, { timeout: 90000, polling: 200 }).catch(() => errors.push('NOT READY'));
   if (cam) await page.evaluate((c) => { const [x, y, z, a, b, d] = c, C = window.CU, g = C.ctx.heights.at(x, z), k = C.ctx.render; C.ctx.render = (t) => { C.camera.position.set(x, g + y, z); C.camera.lookAt(a, C.ctx.heights.at(a, d) + b, d); C.camera.updateMatrixWorld(); k(t); }; }, cam);
   // the landmarks within 700 m of the camera: wait until none is waiting for its level, then a little for the fade

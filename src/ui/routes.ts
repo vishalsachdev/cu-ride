@@ -3,7 +3,7 @@ import type { Ctx } from '../core/types';
 import { DATA } from '../core/world';
 import { h, fmtDist } from './dom';
 import { loadGraph, planRoute, positionAt, rideTime, type Route } from './geo';
-import { progress, touch } from './store';
+import { progress, touch, routeNight } from './store';
 
 type Point = [number, number];
 export interface RouteDef { id: string; name: string; blurb: string; stops: string[]; night?: boolean }
@@ -76,10 +76,8 @@ export function createRoutes(ctx: Ctx, toast: (k: string, t: string, b: string) 
   let line: number[] | null = null;
   function publish(pts: number[] | null) { line = pts; onLine(pts); }
   let active: Ride | null = null, hint: Hint | null = null, acc = 0;
-  let previousHour: number | undefined;
   function restoreClock() {
-    if (previousHour !== undefined && ctx.env.hour === 22) ctx.env.hour = previousHour;
-    previousHour = undefined;
+    if (active?.def.night && ctx.env) ctx.env.hour = routeNight(false, ctx.env.hour);
   }
   const pointsOf = (def: RouteDef) => def.stops.map(n => places.get(n)!).filter(Boolean);
   function begin(def: RouteDef, wps: Point[], route: Route, ridden = 0) {
@@ -108,7 +106,7 @@ export function createRoutes(ctx: Ctx, toast: (k: string, t: string, b: string) 
     if (!fromHere && await travel(x,z,def.stops[0],heading,current) === false) return false;
     if (!current()) return false;
     restoreClock();
-    if (def.night && ctx.env) { previousHour = ctx.env.hour; ctx.env.hour = 22; }
+    if (def.night && ctx.env) ctx.env.hour = routeNight(true, ctx.env.hour);
     begin(def, wps, route);
     const reverse = Math.cos(ctx.player.heading - heading) < -.6;
     const cue = active?.approach ? 'The first line points straight to the start. Use a clear path.' : reverse ? 'Turn around when clear to follow the blue line.' : 'Follow the blue line on the minimap.';

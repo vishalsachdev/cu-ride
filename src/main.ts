@@ -1,6 +1,6 @@
 import { params as q, checkPosition, isQuality, resumeURL } from './core/params';
 import { separateLandmarks } from './landmarks_hero/fallback';
-import { settings } from './ui/store';
+import { settings, touch } from './ui/store';
 import { ridePlacement } from './core/ride_place';
 import { assetFetch, retryImages } from './core/deadline';
 import { latest } from './core/latest';
@@ -10,8 +10,9 @@ import { loadGraph } from './ui/geo';
 import * as THREE from 'three';
 import { createWarm } from './core/warm';
 import { phone } from './core/device';
+import { createIdleCap } from './core/idle_cap';
 import { OPENING } from './core/opening_files';
-import { createInput } from './core/input'; import { createSolids } from './core/solids'; import { World, loadHeights, loadIndex } from './core/world';
+import { createFirstHint } from './ui/first_hint'; import { createInput } from './core/input'; import { createSolids } from './core/solids'; import { World, loadHeights, loadIndex, startPlace } from './core/world';
 import type { Ctx, Quality, System } from './core/types';
 import { createGround, rampLevel } from './systems/ground'; import { createBuildings } from './systems/buildings'; import { createTrees } from './systems/trees'; import { createSky } from './systems/sky'; import { createFar } from './systems/far'; import { createBike } from './systems/bike'; import { createHud } from './systems/hud'; import { createLayers } from './layers'; import { createPost } from './systems/post';
 import { createLandmarksCore } from './systems/landmarks_core'; import { createLandmarksVenues } from './systems/landmarks_venues'; import { createProps } from './systems/props'; import { createBikeInfra } from './systems/bikeinfra'; import { createStructures } from './systems/structures'; import { createTraffic } from './systems/traffic'; import { createPeople } from './systems/people'; import { createFlora } from './systems/flora'; import { createAudio } from './systems/audio';
@@ -59,7 +60,11 @@ const sessLevel = (() => {
 const auto = !q.has('q') && savedQ === 'auto';
 // Automatic quality starts at 'high' on a computer. A phone starts at 'medium' (own phone steps in post.ts) and its last step down is 'low', which starts with the next page load.
 const quality = onPhone((q.get('q') ?? (auto ? (phone ? (sessLevel === 'M' ? 'low' : 'medium') : sessLevel === 'M' ? 'medium' : 'high') : savedQ)) as Quality);
-const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+// No WebGL 2 (an old browser, hardware acceleration switched off, a blocked driver): say so in words, not 'something went wrong'. three throws when the context cannot be made.
+let renderer!: THREE.WebGLRenderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }); }
+catch (e) { boot.fail('This browser cannot draw the ride: it needs WebGL 2. Try a current Chrome, Edge, Firefox or Safari, and switch hardware acceleration on in its settings.'); throw e; }
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .25, 14000); const [index, heights] = await Promise.all([loadIndex(), loadHeights()]).catch(error => {
   endOpening(); boot.fail('The map could not load. Check your connection and try again.');
   throw error;
@@ -73,10 +78,10 @@ const ctx: Ctx = { scene, camera, renderer, index, heights, quality, radius: +(q
   groundAt(x, z) { const s = ctx.surfaceAt(x, z), r = s === 11 ? NaN : rampLevel(x, z); /* on a lowered kerb: the drawn ramp */ return heights.at(x, z) + (r === r ? r : low.has(s) ? 0 : index.kerb) - (s === 11 ? .6 : 0); }, hidden: new Set(), paused: false, render() { renderer.render(scene, camera); }, resize(w, h) { renderer.setSize(w, h, false); },
   emit(e, d) { evs.get(e)?.forEach((f) => f(d)); }, on(e, f) { evs.set(e, [...(evs.get(e) ?? []), f]); } };
 ctx.on('missingStreet', () => { if (!boot.loaded) boot.fail('Some nearby streets could not load. Check your connection and try again.'); });
-const input = createInput(canvas, (c) => { if (c === 'KeyC') bike.view = bike.view === 'chase' ? 'first' : 'chase'; if (c === 'KeyT') ctx.env.hour = (ctx.env.hour + 1) % 24; ctx.emit('key', c); }, () => ctx.inputScreen?.() ?? 'ride');
-const bike = createBike(ctx, input), sky = createSky(ctx);
+const input = createInput(canvas, (c) => { if (c === 'KeyC') { settings.camera = bike.view = bike.view === 'chase' ? 'first' : 'chase'; touch(); } if (c === 'KeyT') ctx.env.hour = (ctx.env.hour + 1) % 24; ctx.emit('key', c); }, () => ctx.inputScreen?.() ?? 'ride');
+const bike = createBike(ctx, input), sky = createSky(ctx); createFirstHint(ctx, input, q);
 // start: Green St at Wright, looking south to Alma Mater and Altgeld; override with ?x=&z=&a=(deg)
-ctx.player.pos.set(+(q.get('x') ?? -17.1), 0, +(q.get('z') ?? -31.9)); ctx.player.heading = (+(q.get('a') ?? 134) * Math.PI) / 180; if (q.get('v') === 'first') bike.view = 'first';
+ctx.player.pos.set(+(q.get('x') ?? -17.1), 0, +(q.get('z') ?? -31.9)); ctx.player.heading = (+(q.get('a') ?? 134) * Math.PI) / 180; bike.view = q.has('v') ? (q.get('v') === 'first' ? 'first' : 'chase') : settings.camera;
 // ?off=trees,people or ?only=ground,sky isolates systems for profiling
 const off = new Set((q.get('off') ?? '').split(',')), only = q.get('only')?.split(',');
 /** Optional systems can drop out. Missing streets, buildings or controls require a retry. */
@@ -130,25 +135,27 @@ const jumps = latest();
 if (!boot.error && (!q.has('raw') || q.has('y'))) {
   await loadGraph().catch(e => console.warn('[start] no street graph',e));
   const p = ctx.player.pos;
-  const s = await safePlaceAsync(p.x,p.z,q.has('x') && !q.has('a') ? undefined : ctx.player.heading,
+  const s = await startPlace(p.x,p.z,q.has('x') && !q.has('a') ? undefined : ctx.player.heading,
     q.has('y') ? {y:Number(q.get('y'))} : undefined).catch(() => null);
   if (!s || !ctx.placeBike!(s)) boot.fail('No clear starting point could be checked. Please try again.');
 }
 // ?wet=0..1 sets the wetness for a test link after the HUD has read the saved weather (the HUD only writes env.wet while it eases towards its setting)
 if (q.has('wet')) ctx.env.wet = Math.max(0, Math.min(1, +(q.get('wet') ?? 0) || 0));
 endOpening();
-resume = () => resumeURL(ctx.player, ctx.env.hour);
+resume = () => resumeURL({ pos: ctx.confirmed ?? ctx.player.pos, heading: ctx.player.heading }, ctx.env.hour);
 size();
 const warm = createWarm(ctx, () => (ctx as any).sceneTarget?.() ?? null);
 // Direct links, graphics recovery and HUD-free rides skip the button. All listeners are now installed.
 if (!boot.error && !ctx.awaitingStart) ctx.emit('start', {});
 /* the start button waits for the first tiles and the landmarks beside the rider to be on the GPU (at most 4 s) and for the automatic level (at most 2.5 s; on a phone it goes on behind the title) */ { let t0 = 0; world.hold = () => { if (!ctx.awaitingStart) return false; const now = performance.now(), dt = now - (t0 ||= now); return ((!warm.idle || !!ctx.heroPending) && dt < 4000) || (!phone && !!(ctx as any).levelOpen && dt < 2500); }; }
 let last = performance.now(); const stats = { ms: 0, frames: 0, calls: 0, tris: 0 };
+const idle = createIdleCap(ctx, world);
 const frame = (now: number) => {
   if (screenRatio !== devicePixelRatio) size();
   const dt = Math.min(.05, (now - last) / 1000); stats.ms = stats.ms * .95 + (now - last) * .05; last = now; ctx.time += dt; ctx.uniforms.uTime.value = ctx.time; world.update(ctx.awaitingStart && world.ready < 9 ? 30 : 4);
   checkLate();
   for (const s of systems) s.update?.(dt); if (boot.error) return;
+  if (idle.skip(now)) return; // phone only: the systems ran, the picture is not redrawn (src/core/idle_cap.ts)
   renderer.info.reset(); warm.before(!!ctx.awaitingStart); try { ctx.render(dt); } finally { warm.after(); } stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; stats.frames++;
 };
 const draw = (now: number) => {

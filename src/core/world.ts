@@ -1,3 +1,5 @@
+import { within } from './deadline';
+import { preparePlace, safePlaceAsync } from './place';
 import { outsideOpeningView } from './opening';
 import { readCut } from './cut';
 import type { CityIndex, Ctx, System, TileData } from './types';
@@ -14,6 +16,13 @@ export function placementTile(tx: number, tz: number) {
   prepared.set(key, job);
   job.catch(() => { if (prepared.get(key) === job) prepared.delete(key); });
   return job;
+}
+// Only startup waits for the cold tile transfer. Keep the ordinary short
+// search and retry window for map travel and already loaded neighbourhoods.
+export async function startPlace(...args:Parameters<typeof safePlaceAsync>) {
+  // Out of time is no failure yet: what has arrived may be enough, and the search asks once more.
+  await within(12000,()=>preparePlace(args[0],args[1])).catch(()=>{});
+  return safePlaceAsync(...args);
 }
 function takeTile(key: string) {
   const job = prepared.get(key);
@@ -32,7 +41,10 @@ export async function loadIndex(): Promise<CityIndex> {
 /** Streams tiles near the player: fetch near-first, then run each system's onTile inside a per-frame time budget. */
 export class World {
   private loading = new Set<string>(); private jobs: { t: TileData; s: System; d: number }[] = []; private busy = 0; ready = 0; /** while this says so, finished tiles are not marked done (behind the title: until their programs and buffers are on the GPU) */ hold: () => boolean = () => false; private fin: { tile: TileData; scan: number }[] = []; /** jobs that held the main thread for 5 ms or more: [system, tile, kind, ms, wall-clock s]; read it from CU.world.slow while riding */ slow: [string, string, string, number, number][] = []; /** key -> [attempts, retry not before (ms)] */ private failed = new Map<string, [number, number]>(); private left = new Map<TileData, number>();
-  constructor(private ctx: Ctx, private systems: System[]) {}
+  constructor(private ctx: Ctx, private systems: System[]) {
+    // Back on the line: ask at once for what failed, not up to 30 s later. The rider stops in front of a missing street.
+    globalThis.addEventListener?.('online', () => { for (const f of this.failed.values()) f[1] = 0; });
+  }
   dist(k: string) { const [x, z] = k.split('_').map(Number), T = this.ctx.index.tile, p = this.ctx.player.pos; return Math.max(Math.abs((x + 0.5) * T - p.x), Math.abs((z + 0.5) * T - p.z)) / T; /* in tiles; a (2R+1) square is <= R+0.5 */ }
   get pending() { return this.loading.size + this.jobs.length + this.busy; }
   update(budgetMs: number) {

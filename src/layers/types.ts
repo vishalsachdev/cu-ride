@@ -13,7 +13,7 @@ export interface Toolkit {
   route(points: readonly Point[], color?: number): Stop;
   card(title: string, text: string, link?: string): Stop;
   prompt(text: string, announce?: boolean): void;
-  sound(which?: 'bell' | 'chime'): void;
+  sound(which?: 'bell' | 'chime', tower?: 'altgeld' | 'carillon'): void;
   frame(fn: (seconds: number) => void | Promise<void>): Stop;
   near(at: Point, radius: number, enter: Action, leave?: Action): Stop;
   bump(fn: Action): Stop;

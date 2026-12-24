@@ -11,8 +11,8 @@ export function lampLit(s: { uniforms: Record<string, THREE.IUniform>; vertexSha
 const NEAR = 30, FAR = 42;
 
 /** One metre of a clipped hedge: flat sides that lean in a little, a flat top with a worn edge. x along the hedge, y 0 to 1, sizes come from the instance. */
-export function hedgeGeometry(): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(1.04, 1, 1, 3, 4, 3).translate(0, .5, 0); g.deleteAttribute('uv'); const p = g.attributes.position;
+export function hedgeGeometry(coarse = false): THREE.BufferGeometry {
+  const g = (coarse ? new THREE.BoxGeometry(1.04, 1, 1, 2, 2, 2) : new THREE.BoxGeometry(1.04, 1, 1, 3, 4, 3)).translate(0, .5, 0); g.deleteAttribute('uv'); const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), lean = 1 - .1 * y, edge = y > .99 && Math.abs(z) > .49; p.setXYZ(i, x, edge ? .94 : y > .99 ? 1 + .02 * Math.sin(x * 9 + z * 7) : y, z * lean * (edge ? .93 : 1)); }
   g.computeVertexNormals(); return g;
 }

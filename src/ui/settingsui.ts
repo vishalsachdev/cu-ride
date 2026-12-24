@@ -26,13 +26,17 @@ export function settingsBody(apply: (k: keyof Settings) => void, running: Qualit
   const presets = h('div', { class: 'presets' }, ...SUN.map(([n, v]) => h('button', { class: 'btn small', type: 'button', onclick: () => { hour.value = String(v); hour.dispatchEvent(new Event('input')); }, text: n })));
   const q = seg('quality', 'Graphics quality', [['auto', ((window as any).CU?.ctx?.auto?.label ? 'Auto (' + (window as any).CU.ctx.auto.label + ')' : 'Auto')], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High'], ...(phone ? [] : [['ultra', 'Ultra']])] as [Quality | 'auto', string][], 'Quality changes need a reload. Your position and progress are kept.');
   const reload = h('button', { class: 'btn small primary', type: 'button', hidden: (pending ?? running) === running, text: 'Reload to apply quality', onclick: () => {
-    save(true);
+    if (!save(true)) {
+      warning.textContent = 'Couldn’t save your ride. Check browser storage and try again.';
+      return;
+    }
     const url = new URL(location.href);
     url.searchParams.delete('q');
     history.replaceState(history.state, '', url);
     location.reload();
   } });
-  q.addEventListener('change', () => { reload.hidden = settings.quality === running; }); q.append(reload);
+  const warning = h('div', { class: 'note', role: 'alert' });
+  q.addEventListener('change', () => { reload.hidden = settings.quality === running; warning.textContent = ''; }); q.append(reload, warning);
   return h('div', {},
     h('fieldset', { class: 'group' }, h('legend', { text: 'World' }),
       h('div', { class: 'field' }, h('label', { for: 'set-hour', text: 'Time of day' }), hour, clock), presets,

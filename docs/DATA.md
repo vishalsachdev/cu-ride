@@ -46,7 +46,7 @@ Downtown Champaign, downtown Urbana and the Campustown side streets are the last
    then `pipeline/green_street.py` (shop fronts and storeys of Green Street from the cited table `pipeline/green_street.json`; writes `fronts.json` and takes the shops of those buildings out of `uses.json`; `--check` tests side, order, house numbers, walls and sources)
    then `pipeline/downtown_fronts.py` (the same for the two downtowns and the side streets; run it after every run of `green_street.py`; `--check` tests the table). Then `node tools/downtown_signs.mjs`: it fails when a sign has no place on the sign sheet or the app warns
 2. `pipeline/pave_shops.py` (concrete from curb to shop front where shops line the street)
-   (its reach once went in 2 m steps and left combs of lawn in the paving. `--combs` repaired the finished tiles on 2026-12-23: inside such a comb the photo draws the line between paving and lawn. Not needed after a rebuild)
+   (its reach once went in 2 m steps and left combs of lawn in the paving. `--combs` repaired the finished tiles on 2026-12-23 and again on 2026-12-24 (153 m2 in 46 tiles to 2 m2 in 1 tile, 8_-2; after it `seams.py --apply` for those tiles and `end_paving.py --write`; `seams.py --apply` still adds a few triangles on each rerun, 656030, 656040, 656044): inside such a comb the photo draws the line between paving and lawn. Not needed after a rebuild)
    then `pipeline/site_ground.py` (Altgeld Hall's building site drawn as the lawn and walks under it; the Illini Hall pit stays)
 3. `pipeline/fix_heights.py --apply`
 4. `pipeline/removed_trees.py` (after any other change to the trees run `pave_shops.py` again: it leaves soil around each trunk)

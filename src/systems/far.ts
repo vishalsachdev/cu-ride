@@ -514,7 +514,7 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
           if (slice.hidden?.()) moved.push(slice);
         }
         geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
-        updates.push(indexBatch(geometry, batch.indices, slices, frustum, done, phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? { eye: lastEye, metres: 4500 } : undefined, phone ? 1500 : 0, false)); staticGeometry(geometry); // a phone below 'high': building masses to 4.5 km (haze takes over from there)
+        updates.push(indexBatch(geometry, batch.indices, slices, frustum, done, phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? { eye: lastEye, metres: 3200 } : undefined, phone ? 1500 : 0, false)); staticGeometry(geometry); // a phone below 'high': building masses to 3.2 km (4.5 km before; haze takes over from there)
         const mesh = new THREE.Mesh(geometry, massMaterials);
         mesh.name = 'far buildings';
         register(mesh);

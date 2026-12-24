@@ -125,7 +125,7 @@ export default function firstday(kit: Toolkit & Extra) {
     else if ('ride' in s) walk(s.ride, forward);
     else if ('race' in s) {
       lastRace ??= kit.ride;
-      clock = 0;
+      if (clock < 0) clock = 0;
       walk(s.race, () => {
         const t = clock, won = t <= s.race.seconds; clock = -1; lastRace = null;
         if (interrupted || t <= 0) {
@@ -133,7 +133,7 @@ export default function firstday(kit: Toolkit & Extra) {
           speak([['kit', 'You found the tower! Try the chapter again without a shortcut to race the bells.']], forward);
           return;
         }
-        kit.sound('chime');
+        kit.sound('chime', 'carillon');
         kit.best('chimes', t, 'Chimes ' + t.toFixed(1) + ' s', 'min');
         mode = 'talk'; clear(); ui.goal(won ? 'Before the last note' : 'Just after the last note', t.toFixed(1) + ' seconds');
         speak(won ? s.won : s.late, forward);
@@ -143,7 +143,7 @@ export default function firstday(kit: Toolkit & Extra) {
       done.add(chapter);
       keep((chapter + 1) % chapters.length); menu();
       kit.best('boxes', done.size, `${done.size} of ${chapters.length} boxes`);
-      kit.sound('chime');
+      kit.sound('chime', raced ? 'carillon' : 'altgeld');
       ui.goal(`Box ${chapter + 1} of ${chapters.length}`, s.box);
       speak([['dot', s.note]], null);
     }
@@ -301,11 +301,16 @@ export default function firstday(kit: Toolkit & Extra) {
     if (wish >= 0) { const w = wish; wish = -1; begin(w); return; }
     if (lastRace) {
       const me = kit.ride;
-      if (me.trips !== lastRace.trips || gap(me, lastRace) > 5) interrupted = true;
+      const moved = gap(me, lastRace);
+      if (me.trips !== lastRace.trips || moved > 5) interrupted = true;
+      // The rider can leave while Kit is still talking. Count stops after departure too.
+      if (!interrupted && (clock > 0 || moved > 0)) {
+        if (clock <= 0) { clock = 0; kit.sound('chime', 'carillon'); }
+        clock += dt;
+      }
       lastRace = me;
     }
     if (need > 0 && (shown += dt) > need) nextLine();
-    if (mode === 'ride' && !interrupted && clock >= 0 && (clock > 0 || Math.abs(kit.ride.speed) > .5)) { if (!clock) kit.sound('chime'); clock += dt; }
     if ((tick += dt) >= .2) { tick = 0; look(); }
   });
 

@@ -210,10 +210,15 @@ export function makeSkinMaterial(sh: SkinShared, o: SkinOpts) {
       reflectedLight.directDiffuse /= 1. + max(0., max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g) - .2) * 1.7 * uNight;
       reflectedLight.directSpecular += vec3(1., .86, .68) * min(E, .8) * (.003 + .014 * fr * fr) * uNight; reflectedLight.indirectDiffuse += (diffuseColor.rgb * .6 + vec3(.010, .008, .007)) * uLift; }
 #endif
+#if ATLAS
+    if (reg == 1) { // the soft band of light that lies across hair on the upper front of the head, broken up by the strands: without it a plain cap reads as a helmet. Only where direct light falls
+      float E = min(1., 3. * dot(reflectedLight.directDiffuse, vec3(.33)) / max(.004, dot(diffuseColor.rgb, vec3(.33)))), off = (normal.y - .52) * 3., bnd = exp(-off * off) * smoothstep(-.2, .35, normal.z);
+      reflectedLight.directSpecular += (diffuseColor.rgb * .5 + vec3(.020, .019, .017)) * E * bnd * (.6 + saturate(.5 + strand * 2.)) * (1. - uNight); } // by day only: under a lamp it turned dark hair grey and patchy
+#endif
     if (reg != 0 && reg != 7 && reg != 8) { float rim = 1. - saturate(dot(normal, normalize(vViewPosition))); reflectedLight.indirectDiffuse *= 1. + rim * rim * rim * (reg == 1 ? .9 : .45); } // fibres that stand off the cloth catch light at the outline
     reflectedLight.indirectDiffuse += diffuseColor.rgb * uLift; } // a little sky light at night so dark coats are not black cut-outs`);
   };
-  mat.customProgramCacheKey = () => 'people7-skin-' + A;
+  mat.customProgramCacheKey = () => 'people10-skin-' + A;
   return mat;
 }
 export function makeSkinDepth(sh: SkinShared, o: SkinOpts) {

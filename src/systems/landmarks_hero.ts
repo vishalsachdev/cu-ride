@@ -19,7 +19,7 @@ import { BASE, HeroMaterials, palette, proxyMaterial, type LevelUniforms } from 
  */
 export interface HeroDef {
   /** dials that show the time of the app, see landmarks_hero/clock.ts */ clocks?: ClockDef[];
-  slug: string; name: string; model?: string; base?: never; x: number; z: number; y?: number; yaw?: number; radius?: number;
+  slug: string; name: string; /** phone: the full model, taken when the phone copy fails */ whole?: { pack: string; early?: number }; model?: string; base?: never; x: number; z: number; y?: number; yaw?: number; radius?: number;
   /** distances in metres at which near, middle and far levels take over; beyond the last the model is hidden */ lod?: [number, number, number];
   hide?: { names?: string[]; ring?: number[]; ids?: number[]; pad?: number; far?: string[] };
   /** extra names the old systems must skip (core_outlines names, venue keys) */ skip?: string[];
@@ -66,7 +66,8 @@ export const heroReady: Promise<void> = (async () => {
     const index = await landmarkJSON(BASE + 'index.json');
     defs = (index.landmarks ?? []).filter((d: HeroDef) =>
       !d.base && /^[\w.-]+\.(hp|bin)$/.test(d.pack ?? d.model ?? d.slug + '.bin'));
-    // optional second index of models kept off GitHub; absent (404, or the dev server's HTML fallback) means the generic buildings stay, silently
+    // a phone asks for the copies with a thinner near level (tools/hero_phone.py, p/index.json); a failure leaves the full ones
+    if (phone) try { const p = await landmarkJSON(BASE + 'p/index.json'); for (const d of defs) { const m = p.models?.[d.slug]; if (m && /^p\/[\w.-]+\.hp\.bin$/.test(m.pack) && d.pack) { d.whole = { pack: d.pack, early: d.early }; d.pack = m.pack; d.early = m.early; } } } catch { /* no phone copies: the full models */ }
     for (const d of defs) { for (const n of [d.slug, d.name, ...(d.hide?.names ?? []), ...(d.skip ?? [])]) heroNames.add(norm(n)); for (const f of d.hide?.far ?? []) heroFarSkip.add(f); }
   } catch (e) { console.error('[landmarks_hero] index', e); }
 })();
@@ -84,7 +85,7 @@ export function skylineLandmarks(ctx: Ctx) {
 export const landmarkShown = (ctx: Ctx, slug: string) => !!states.get(ctx)?.get(slug)?.shown;
 interface Item { stairs?: number[]; clock?: ReturnType<typeof createClock>;
   shown: boolean;
-  pk?: number[][]; /** packed with the byte layout of shuffle.ts (table "hp" 2) */ shuffled?: boolean; d: HeroDef; ring: Float32Array | null; yaw: number; y: number; r: number; lod: [number, number, number]; head?: Header; full?: ArrayBuffer; /** bytes of the first request: header, table and far level */ pre?: ArrayBuffer; headBusy?: boolean; replacements: Map<TileData, Replacement>;
+  pk?: number[][]; /** packed with the byte layout of shuffle.ts (table "hp" 2) */ shuffled?: boolean; d: HeroDef; ring: Float32Array | null; yaw: number; y: number; r: number; lod: [number, number, number]; head?: Header; full?: ArrayBuffer; /** bytes of the first request: header, table and far level */ pre?: ArrayBuffer; headBusy?: boolean; /** levels fail again and again: the header may belong to an older version of the file */ stale?: boolean; replacements: Map<TileData, Replacement>;
   retries: Map<number, { at: number; delay: number }>;
   lv: (Lvl | undefined)[]; busy: boolean[]; shadow?: THREE.Mesh; shadowGeo?: THREE.BufferGeometry; dist: number; want: number; floods: LevelUniforms['floods']; inside: Pick<LevelUniforms, 'hallA' | 'hallB' | 'org'>; idle: number;
 }
@@ -108,7 +109,11 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
     it.full = it.pre = undefined; // the next try asks the server again
     const delay = Math.min(30000, (it.retries.get(k)?.delay ?? 500) * 2);
     it.retries.set(k, { at: performance.now() + delay, delay });
+    if (it.d.whole && delay > 1000) { // the phone copy failed twice: from now on the full model, from its header on
+      it.d.pack = it.d.whole.pack; it.d.early = it.d.whole.early; it.d.whole = undefined; it.head = undefined; it.pk = undefined; it.shuffled = false; it.stale = false; it.retries.clear(); console.warn('[landmark]', it.d.slug, 'phone copy given up', error); return;
+    }
     if (delay === 1000) console.warn('[landmark]', it.d.slug, k, error);
+    else if (k >= 0) it.stale = true; // second failure of a level: a new version may have gone online during the ride, with its levels at other places in the file
   }
   const waiting = (it: Item, k: number) => (it.retries.get(k)?.at ?? 0) > performance.now();
   const range = (it: Item, a: number, b: number, k = -1) => net(() => it.dist + (k < 0 || k === it.want ? 0 : k === 2 ? 30 : 90) + (it.want === 2 ? 400 : 0), async () => {
@@ -144,23 +149,23 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
       const b = await range(it, 0, it.d.pack ? Math.max(2 * HEADER_BYTES, it.d.early ?? 0) : HEADER_BYTES);
       const head = parseHeader(b);
       if (it.d.pack) { const table = JSON.parse(new TextDecoder().decode(new Uint8Array(b, HEADER_BYTES, HEADER_BYTES)).replace(/[\0\s]+$/, '')); const two = /\.hp\.bin$/.test(it.d.pack); if ((table.hp === 2) !== two) throw new Error('Landmark pack has another layout'); it.pk = table.c; it.shuffled = two; it.pre = b; }
-      it.head = head;
+      it.head = head; it.stale = false;
       it.retries.delete(-1);
     } catch (e) { failed(it, -1, e); }
     finally { it.headBusy = false; }
   }
   async function loadLevel(it: Item, k: number) {
-    if (it.busy[k] || waiting(it, k)) return; it.busy[k] = true;
+    if (it.busy[k] || waiting(it, k)) return; it.busy[k] = true; const head = it.head; // another header later on: another file, and this work is void
     try {
       const kind = ['near', 'mid', 'far'][k], rec = it.head!.levels.find((l) => l.kind === kind); if (!rec) { it.busy[k] = false; return; }
       const [a, b] = levelBytes(rec), ready = (async () => { if (k < 2) await mats.ensure(); await precompile(k === 2); })(); // the far level carries its own colours: it shows at once and stands in until the textures are up
       ready.catch(() => {}); const buf = await raw(it, a, b, k); await ready; // the bytes travel while the textures are built
       jobs.push(() => {
-        try { build(it, k, rec, buf, a); it.retries.delete(k); }
+        try { if (it.head === head) { build(it, k, rec, buf, a); it.retries.delete(k); } }
         catch (e) { failed(it, k, e); }
         finally { it.busy[k] = false; }
       });
-    } catch (e) { failed(it, k, e); it.busy[k] = false; }
+    } catch (e) { if (it.head === head) failed(it, k, e); it.busy[k] = false; }
   }
   /** hall boxes and origin for the glass shader */
   const inside = (d: HeroDef, y: number) => { const v = (i: number, a: number[]) => new THREE.Vector4(...(a.map((k) => d.halls?.[i]?.[k] ?? 0) as [number, number, number, number])); return { hallA: { value: [v(0, [0, 1, 2, 6]), v(1, [0, 1, 2, 6])] }, hallB: { value: [v(0, [3, 4, 5, 7]), v(1, [3, 4, 5, 7])] }, org: { value: new THREE.Vector3(d.x ?? 0, y, d.z ?? 0) } }; };
@@ -214,12 +219,12 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
     it.lv[k] = L;
   }
   function buildShadow(it: Item) {
-    const rec = it.head!.levels.find((l) => l.kind === 'shadow'); if (!rec || it.shadow || it.busy[3] || waiting(it, 3)) return; it.busy[3] = true;
+    const rec = it.head!.levels.find((l) => l.kind === 'shadow'); if (!rec || it.shadow || it.busy[3] || waiting(it, 3)) return; it.busy[3] = true; const head = it.head;
     (async () => { try {
       const [a, b] = levelBytes(rec); let buf: ArrayBuffer;
       buf = await raw(it, a, b, 3);
-      jobs.push(() => { it.busy[3] = false; it.retries.delete(3); if (it.shadow) return; const { out, idx } = attrs(rec, buf, a), g = new THREE.BufferGeometry(); g.setAttribute('position', out.position); g.setIndex(new THREE.BufferAttribute(idx, 1)); sphere(it, g); const m = new THREE.Mesh(g, proxyMat); m.castShadow = true; m.receiveShadow = false; place(it, m, .01); m.position.y -= .4; m.updateMatrix(); /* its flat base must not lie in the lawn: that striped the ground */ m.visible = false; it.shadow = m; it.shadowGeo = g; });
-    } catch (e) { failed(it, 3, e); it.busy[3] = false; } })();
+      jobs.push(() => { it.busy[3] = false; if (it.head !== head) return; it.retries.delete(3); if (it.shadow) return; const { out, idx } = attrs(rec, buf, a), g = new THREE.BufferGeometry(); g.setAttribute('position', out.position); g.setIndex(new THREE.BufferAttribute(idx, 1)); sphere(it, g); const m = new THREE.Mesh(g, proxyMat); m.castShadow = true; m.receiveShadow = false; place(it, m, .01); m.position.y -= .4; m.updateMatrix(); /* its flat base must not lie in the lawn: that striped the ground */ m.visible = false; it.shadow = m; it.shadowGeo = g; });
+    } catch (e) { if (it.head === head) failed(it, 3, e); it.busy[3] = false; } })();
   }
   function drop(it: Item, k: number) {
     if (k===0 && it.lv[k]) dropLandmarkWalls(ctx,it.d.slug);
@@ -332,7 +337,7 @@ export function createLandmarksHero(ctx: Ctx, buildings?: System): System {
           continue;
         }
         it.idle = 0; if (want < 2 && !drawable(it.lv[want])) pend++;
-        if (!it.head) { if (!it.headBusy && !waiting(it, -1) && (hot++ < 4)) loadHead(it); continue; }
+        if (!it.head || it.stale) { if (!it.headBusy && !waiting(it, -1) && (hot++ < 4)) loadHead(it); if (!it.head) continue; }
         // which level can show: the wanted one, else the closest loaded one (far is always loaded first so there is something)
         let show = -1; for (const k of [want, want + 1, want - 1, want + 2, want - 2]) if (k >= 0 && k <= 2 && drawable(it.lv[k])) { show = k; break; }
         if (!it.lv[want] && !it.busy[want]) loadLevel(it, want);

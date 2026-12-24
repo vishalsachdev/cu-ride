@@ -2,11 +2,11 @@ import { params as q } from '../core/params';
 import type { Ctx, System, TileData } from '../core/types';
 import credits from '../../CREDITS.md?raw';
 import { h, icon, ICON, clamp, fmtDist, fmtDur, fmtClock, announce } from '../ui/dom';
-import { settings, progress, touch, save, hadSaved, checkSavedPosition, storySky, type Settings } from '../ui/store';
+import { settings, progress, touch, save, hadSaved, checkSavedPosition, storySky, chooseHour, type Settings } from '../ui/store';
 import { createPanels, sheet } from '../ui/panels';
 import { createBoot } from '../ui/boot';
 import { createMinimap } from '../ui/minimap';
-import { createMap } from '../ui/map';
+import { createMap, inCity } from '../ui/map';
 import { createDiscover } from '../ui/discover';
 import { createRoutes } from '../ui/routes';
 import { createPhoto } from '../ui/photo';
@@ -72,9 +72,17 @@ export function createHud(ctx: Ctx): System {
   function cancelTravel() { interrupt?.(); interrupt=undefined; trips.cancel(); traveling=false; hideVeil(); }
   async function travel(x: number, z: number, name: string, heading?: number, wanted = () => true) {
     const I = ctx.index, T = I.tile;
-    if (!wanted() || !Number.isFinite(x) || !Number.isFinite(z) || x<I.x0*T || x>=I.x1*T || z<I.z0*T || z>=I.z1*T) return false;
+    if (!wanted() || !inCity(I,x,z)) return false;
     interrupt?.();
-    const cancelled = new Promise<null>(resolve => { interrupt = () => resolve(null); });
+    // The world streams around the player. Lend it the destination while paused,
+    // without resetting the bike, saving the move or notifying activities yet.
+    const player = ctx.player, origin = player.pos.clone();
+    let preview = false;
+    function restore() {
+      if (preview) { player.pos.copy(origin); ctx.confirmed = undefined; }
+      preview = false;
+    }
+    const cancelled = new Promise<null>(resolve => { interrupt = () => { restore(); resolve(null); }; });
     const mine=trips.begin(), current=()=>mine() && wanted();
     traveling=true; ctx.paused=true; showVeil('Riding to '+name+'…',.05);
     try {
@@ -82,11 +90,13 @@ export function createHud(ctx: Ctx): System {
       if (!current()) return false;
       const pl = await Promise.race([safePlaceAsync(x,z,heading).catch(()=>null), cancelled]);
       if (!current()) return false;
-      if (!pl || !ctx.placeBike?.(pl)) {
+      if (!pl?.ok || !ctx.placeBike) {
         toast('Travel','Could not check a clear starting point','Try again when the streets have loaded.');
         return false;
       }
-      ctx.emit('traveled');
+      rememberPosition();
+      preview = true; ctx.confirmed = origin;
+      player.pos.set(pl.x, pl.y ?? origin.y, pl.z);
       const t0=performance.now(), cx=Math.floor(pl.x/T), cz=Math.floor(pl.z/T);
       while (current() && performance.now()-t0<9000) {
         let n=0, done=0;
@@ -97,14 +107,30 @@ export function createHud(ctx: Ctx): System {
         const near=ctx.heroPending ?? 0; // landmarks beside the arrival point, so none changes in front of the rider
         updateVeil(.1+.9*done/n*(near ? .9 : 1));
         if (done===n && !near && performance.now()-t0>400) break;
-        await new Promise(resolve=>setTimeout(resolve,120));
+        await Promise.race([new Promise(resolve=>setTimeout(resolve,120)), cancelled]);
       }
       if (!current()) return false;
+      // The first search ran before the trees and poles of this place were there. Search again while the place is loaded.
+      const spot = await Promise.race([safePlaceAsync(x,z,heading).catch(()=>null), cancelled]);
+      if (!current()) return false;
+      restore();
+      if (!ctx.placeBike(spot?.ok ? spot : pl)) {
+        toast('Travel','Could not check a clear starting point','Try again when the streets have loaded.');
+        return false;
+      }
+      rememberPosition();
+      ctx.emit('traveled');
       toast('Arrived', name, '', 3500, 'Arrived at ' + name);
       return true;
     } finally {
+      restore();
       if (mine()) { interrupt=undefined; hideVeil(); traveling=false; ctx.paused=!!panels.count || photo.active || boot.active; }
     }
+  }
+  function rememberPosition() {
+    const { pos, heading } = ctx.player;
+    progress.pos = { x: pos.x, y: pos.y, z: pos.z, a: heading };
+    touch();
   }
   let veilFill: HTMLElement, veilText: HTMLElement;
   function showVeil(text: string, f: number) { hideVeil(); veilText = h('div', { text }); veilFill = h('span', {}); veil = h('div', { class: 'veil' }, h('div', { class: 'chip' }, veilText, h('div', { class: 'bar' }, veilFill))); ui.append(veil); announce(text); updateVeil(f); }
@@ -119,7 +145,8 @@ export function createHud(ctx: Ctx): System {
       item('Continue ride', 'Esc', ICON.play, () => panels.closeAll()), item('Map', 'F', ICON.map, () => open('map')), item('Discoveries', 'L', ICON.pin, () => open('discover')), item('Activities', '', ICON.route, () => open('activities')), item('Guided routes', 'N', ICON.route, () => open('routes')),
       item('Photo mode', 'P', ICON.camera, () => { panels.closeAll(); enterPhoto(); }), item('Settings', 'O', ICON.gear, () => open('settings')), item('Controls and help', 'H', ICON.help, () => open('help')), item('Credits and data', '', ICON.heart, () => open('credits')),
       h('a', { class: 'btn', href: reportURL(), target: '_blank', rel: 'noopener' }, icon(ICON.flag), h('span', { text: 'Report something wrong here' })), copyLink(), h('a', { class: 'btn', href: osmHere(ctx.index, ctx.player.pos), target: '_blank', rel: 'noopener' }, icon(ICON.map), h('span', { text: 'See this place on OpenStreetMap' })), h('a', { class: 'btn', href: 'build/', target: '_blank', rel: 'noopener' }, icon(ICON.help), h('span', { text: 'How it was built, and how to help' })));
-    body.append(h('p', { class: 'sub', style: 'margin-top:14px', text: `Ridden this session: ${(sessionDist / 1609.34).toFixed(2)} mi in ${fmtDur(sessionTime)}. Found ${discover.count} of ${discover.list.length} places.` }));
+    const found = discover.list.length ? ` Found ${discover.count} of ${discover.list.length} places.` : '';
+    body.append(h('p', { class: 'sub', style: 'margin-top:14px', text: `Ridden this session: ${(sessionDist / 1609.34).toFixed(2)} mi in ${fmtDur(sessionTime)}.${found}` }));
     return sheet('Menu', body, closeTop);
   }
   /** A link that brings anyone to this spot. Reports about a wrong place need it, so x and z come first (tools/triage.mjs in the public project reads them). */
@@ -188,8 +215,8 @@ export function createHud(ctx: Ctx): System {
   }
   function toggle(id: Id) { if (boot.active || traveling) return; if (panels.has(id) && panels.top.id === id) panels.close(id); else { if (panels.count && id !== 'menu') panels.closeAll(); open(id); } }
   let beforePhoto: HTMLElement | null = null;
-  function enterPhoto() {
-    beforePhoto = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  function enterPhoto(shortcut = false) {
+    beforePhoto = !shortcut && document.activeElement instanceof HTMLElement ? document.activeElement : null;
     hud.classList.add('off'); tools.hidden = true;
     photo.enter();
   }
@@ -197,13 +224,13 @@ export function createHud(ctx: Ctx): System {
     photo.leave(); photo.restoreFov();
     hud.classList.toggle('off', !settings.hud); tools.hidden = noHud;
     const previous = beforePhoto?.isConnected && beforePhoto.tabIndex >= 0 ? beforePhoto : null;
-    (previous ?? tools.querySelector<HTMLElement>('[aria-label^="Menu"]'))?.focus();
+    (previous ?? ui.querySelector('h1'))?.focus();
     beforePhoto = null;
   }
 
   // ---------- settings
   function apply(k: keyof Settings) {
-    if (k === 'hour') ctx.env.hour = settings.hour;
+    if (k === 'hour') ctx.env.hour = chooseHour(settings.hour);
     if (k === 'camera') { const b = CU()?.bike; if (b) b.view = settings.camera; }
     if (k === 'hud') hud.classList.toggle('off', !settings.hud);
     if (k === 'minimap') mmWrap.hidden = !settings.minimap;
@@ -228,7 +255,7 @@ export function createHud(ctx: Ctx): System {
     if (boot.active || traveling || noHud) return; const ph = photo.active;
     if (code === 'Escape') { if (ph) exitPhoto(); else if (panels.count) panels.close(); else open('menu'); return; }
     if (ph) return;
-    if (code === 'KeyF') toggle('map'); else if (code === 'KeyL') toggle('discover'); else if (code === 'KeyN') toggle('routes'); else if (code === 'KeyO') toggle('settings'); else if (code === 'KeyH') toggle('help'); else if (code === 'KeyP' && !panels.count) enterPhoto();
+    if (code === 'KeyF') toggle('map'); else if (code === 'KeyL') toggle('discover'); else if (code === 'KeyN') toggle('routes'); else if (code === 'KeyO') toggle('settings'); else if (code === 'KeyH') toggle('help'); else if (code === 'KeyP' && !panels.count) enterPhoto(true);
   };
 
   return {
@@ -277,7 +304,7 @@ export function createHud(ctx: Ctx): System {
       ctx.on('audio', (d: any) => { settings.volume = d.master ?? settings.volume; settings.muted = !!d.muted; });
       // weather, time, view from saved settings; URL parameters win
       if (hadSaved && !q.has('h')) ctx.env.hour = settings.hour; else settings.hour = ctx.env.hour;
-      if (!q.has('v') && settings.camera === 'first') queueMicrotask(() => apply('camera')); else settings.camera = q.get('v') === 'first' ? 'first' : settings.camera;
+      if (q.has('v')) settings.camera = q.get('v') === 'first' ? 'first' : 'chase';
       { const wx = q.get('wx'); if (wx === 'clear' || wx === 'overcast' || wx === 'rain') settings.weather = wx; } // ?wx=clear|overcast|rain wins over the saved setting
       wetNow = ctx.env.wet = WET[settings.weather]; cloudNow = ctx.env.cloud = CLOUD[settings.weather]; ctx.uniforms.uWind.value = windNow = WIND[settings.weather];
       for (const k of ['units', 'hud', 'bigText', 'calm', 'volume'] as const) apply(k);
@@ -299,7 +326,7 @@ export function createHud(ctx: Ctx): System {
           }
         }
         boot.hide(); ui.classList.remove('titling'); ctx.paused = false; ctx.awaitingStart = false; ctx.emit('start', {}); ui.querySelector('h1')?.focus();
-        announce('Riding. Press H for controls and help.');
+        announce(matchMedia('(pointer: coarse)').matches ? 'Riding. Controls and help are in the menu.' : 'Riding. Press H for controls and help.');
       });
       // the street graph is large; fetch it once the first frames are on screen
       setTimeout(() => loadGraph().catch((e) => console.warn('[hud] graph', e)), testMode ? 2500 : 600);
@@ -331,14 +358,14 @@ export function createHud(ctx: Ctx): System {
         acc = 0; const v = Math.abs(P.speed), sp = settings.units === 'mph' ? v * MS_TO_MPH : v * MS_TO_KMH, s = String(Math.round(sp)); if (speedEl.textContent !== s) speedEl.textContent = s;
         const dm = (settings.units === 'mph' ? sessionDist / 1609.34 : sessionDist / 1000).toFixed(2); if (distEl.textContent !== dm) distEl.textContent = dm;
         const tt = fmtDur(sessionTime); if (timeEl.textContent !== tt) timeEl.textContent = tt; const ck = fmtClock(ctx.env.hour); if (clockEl.textContent !== ck) clockEl.textContent = ck; const gr = String(CU()?.bike?.gear ?? ''); if (gearEl.textContent !== gr) gearEl.textContent = gr;
-        if (Math.abs(ctx.env.hour - settings.hour) > 0.005 && !panels.has('settings')) { settings.hour = ctx.env.hour; touch(); }
+        if (Math.abs(ctx.env.hour - settings.hour) > 0.005 && !panels.has('settings')) { chooseHour(ctx.env.hour); touch(); }
         updateHint(); dirEl.textContent = DIRS[Math.round((((P.heading * 180) / Math.PI) % 360 + 360) % 360 / 45) % 8]; gaugeEl.style.transform = `scaleX(${clamp(v / 12, 0, 1).toFixed(2)})`;
         ui.classList.toggle('riding', v > 1.2 && !panels.count && !boot.active);
         ui.classList.toggle('still', v < 0.5);
         pumpToasts();
       }
       accSlow += dt;
-      if (accSlow > 0.35) { accSlow = 0; updateStreet(); const saved = { x: P.pos.x, y: P.pos.y, z: P.pos.z, a: P.heading }; progress.pos = saved; touch(); save(); }
+      if (accSlow > 0.35) { accSlow = 0; if (!traveling) { updateStreet(); rememberPosition(); } save(); }
       if (settings.minimap) { mini.setPins(discover.list.map((l) => ({ x: l.x, z: l.z, found: discover.isFound(l.id) }))); mini.draw(calmNow); }
     },
     dispose() { readoutSize.disconnect(); cancelAnimationFrame(sizeFrame); motion.removeEventListener('change', motionChange); starts.cancel(); cancelTravel(); routes.cancel(); creditsView.cancel(); map.hide(); mini.dispose(); },

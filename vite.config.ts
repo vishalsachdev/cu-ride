@@ -24,7 +24,7 @@ function copyPublic(src: string, dest: string, approved: Set<string>, rel = '') 
     if (entry.isDirectory()) { copyPublic(src, dest, approved, path); continue; }
     if (!approved.has('public/' + path.split('\\').join('/'))) throw new Error('Missing asset credit ' + path);
     if (!entry.isFile()) throw new Error('Unexpected public link or special file: ' + path);
-    const packed = /^(models\/(trees\/trees|people\/people|people\/p\/people|rider\/rider5|cars\/bus)|landmarks\/alma_(near|mid|far))\.bin$/.test(path) ? path + '.pk'
+    const packed = /^(models\/(trees\/trees|people\/people|people\/p\/people|rider\/rider5|rider\/p\/rider5|cars\/bus)|landmarks\/alma_(near|mid|far))\.bin$/.test(path) ? path + '.pk'
       : /^landmarks\/hero\/[^/]+(?<!\.hp)\.bin$/.test(path) ? path.slice(0, -4) + '.hp.bin' : '';
     if (packed && existsSync(join(src, packed))) continue;
     mkdirSync(join(dest, rel), { recursive: true });

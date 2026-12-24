@@ -48,7 +48,7 @@ const OWN_MODEL = /^(Alma Mater|Red Grange)$/i;
 /** light buffer strength per lamp head: city cobra heads at 9 m, campus globes at 4 m */
 const LAMP_W = { city: 9.5, campus: 4.6 };
 let segT = 0, segMax = 0; /** yield to the next frame (at most 0.1 s: a computer without a graphics card needs seconds for a picture, and the street would wait for five of them) and record how long the slice since the last yield took (debug: PROPS.seg) */
-const tick = () => { const n = performance.now(); segMax = Math.max(segMax, n - segT); (window as any).PROPS && ((window as any).PROPS.seg = segMax); return new Promise<void>((r) => { const go = () => { cancelAnimationFrame(f); clearTimeout(late); segT = performance.now(); r(); }, f = requestAnimationFrame(go), late = setTimeout(go, 100); }); };
+const tick = () => { const n = performance.now(); segMax = Math.max(segMax, n - segT); (window as any).PROPS && ((window as any).PROPS.seg = segMax); return new Promise<void>((r) => { let done = false, f = 0, late: ReturnType<typeof setTimeout> | undefined; const go = () => { if (done) return; done = true; clearTimeout(late); if (f) globalThis.cancelAnimationFrame?.(f); segT = performance.now(); r(); }; f = requestAnimationFrame(go); if (!done) late = setTimeout(go, 100); }); };
 const yawOf = (nx: number, nz: number) => Math.atan2(nx, nz);
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 interface Rec { tall: THREE.Mesh | null; tallLo: THREE.Mesh | null; small: THREE.Mesh | null; signs: THREE.Mesh | null; clear: THREE.Mesh | null; fx: THREE.Mesh | null; lamps: Float32Array; names: string[]; x0: number; z0: number }

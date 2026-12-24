@@ -133,7 +133,7 @@ def edge(changes):
         j,A=read(path)
         x,z=a*256+5377,b*256+3585
         sl=np.s_[z:z+258,x:x+258]
-        A['pe']=np.clip(np.rint(128+np.sqrt(dist[sl].astype(float))*np.where(sign[sl],10,-10)),0,255).astype('u1').ravel()
+        A.pop('pe',None)    # the edge-distance array `pe` is no longer written: nothing reads it (pipeline/drop_pe.py)
         write(str(path),j,A)
 
 

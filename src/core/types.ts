@@ -31,6 +31,8 @@ export interface Ctx {
   /** render hook: post.ts replaces it; main calls it once per frame */ render(dt: number): void; /** viewport resize, called by main */ resize(w: number, h: number): void;
   /** Select a surface independently of the rider's old location. NaN means terrain. */
   placementDeck?(x: number, z: number, fromY?: number, way?: string): number;
+  /** The bike's confirmed place while travel lends `player.pos` to the streamer: links that bring a ride back use this one. */
+  confirmed?: THREE.Vector3;
   inputScreen?(): 'ride' | 'title' | 'map' | 'panel' | 'photo' | 'travel';
   travel?(x:number,z:number,name:string,heading?:number,current?:()=>boolean): Promise<boolean>;
   placeBike?(p: { x: number; z: number; y?: number; heading: number; ok: boolean }): boolean;

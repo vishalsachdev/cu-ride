@@ -82,6 +82,37 @@ def people():
     report('people', done)
 
 
+def rider():
+    """rider5.{json,bin} -> p/: the same vertices, the same bones, folds and textures; only the triangle lists are thinned (meshoptimizer, borders locked, hands untouched, skin weights, colour, normals and
+    picture coordinates count in the error). The bones and folds move the vertices that stay, so nothing else in the file changes: the offsets stay, the room of the cut triangles is zeros (the .pk packs it away).
+    The two ranges of a block (the body that first person hides, then sleeves and hands) are thinned apart and stay in that order. Needs `meshoptimizer` and `numpy` (the project venv)."""
+    import ctypes, numpy as np, meshoptimizer as mo
+    from meshoptimizer.simplifier import lib; P = ctypes.POINTER
+    lib.meshopt_simplifyWithAttributes.argtypes = [P(ctypes.c_uint), P(ctypes.c_uint), ctypes.c_size_t, P(ctypes.c_float), ctypes.c_size_t, ctypes.c_size_t, P(ctypes.c_float), ctypes.c_size_t, P(ctypes.c_float), ctypes.c_size_t, P(ctypes.c_ubyte), ctypes.c_size_t, ctypes.c_float, ctypes.c_uint, P(ctypes.c_float)]
+    lib.meshopt_simplifyWithAttributes.restype = ctypes.c_size_t
+    src = ROOT / 'models' / 'rider'; out = src / 'p'; out.mkdir(exist_ok=True)
+    meta = json.loads((src / 'rider5.json').read_text()); buf = bytearray((src / 'rider5.bin').read_bytes()); RATIO = {'cloth': 0.3, 'solid': 0.3}; report_rows = []
+    hands = [i for i, b in enumerate(meta['bones']) if b['n'] in ('handR', 'handL')]
+    for name, b in meta['blocks'].items():
+        L = b['layout']; n = b['v']; ind = np.frombuffer(bytes(buf), dtype=np.uint16, count=b['ind'], offset=L['i']).astype(np.uint32)
+        f = lambda dt, c, off, d: np.frombuffer(bytes(buf), dtype=dt, count=n * c, offset=off).reshape(n, c).astype(np.float32) / d
+        pos = f(np.int16, 3, L['p'], 8192); w = f(np.uint8, 4, L['w'], 255); bi = np.frombuffer(bytes(buf), dtype=np.uint8, count=n * 4, offset=L['b']).reshape(n, 4)
+        col = f(np.uint8, 3, L['c'], 255); nor = f(np.int8, 3, L['n'], 127); uv = f(np.uint16, 2, L['uv'], 65535) if not b['morph'] else np.zeros((n, 2), np.float32)
+        attr = np.ascontiguousarray(np.hstack([nor, w, col, uv]), dtype=np.float32); weights = np.array([0.5] * 3 + [0.6] * 4 + [0.15] * 3 + [1.0] * 2, dtype=np.float32)
+        lock = np.zeros(n, dtype=np.uint8); hw = (w * np.isin(bi, hands)).sum(axis=1); lock[hw > 0.01] = 1  # hands and fingers keep every triangle
+        parts = [ind[:b['body']], ind[b['body']:]]; res = []
+        for part in parts:
+            dst = np.zeros_like(part); err = ctypes.c_float(0); P = ctypes.POINTER  # the package's own wrapper of this call passes no argument types and does nothing
+            k = lib.meshopt_simplifyWithAttributes(dst.ctypes.data_as(P(ctypes.c_uint)), part.ctypes.data_as(P(ctypes.c_uint)), len(part), pos.ctypes.data_as(P(ctypes.c_float)), n, 12, attr.ctypes.data_as(P(ctypes.c_float)), attr.shape[1] * 4,
+                                                   weights.ctypes.data_as(P(ctypes.c_float)), attr.shape[1], lock.ctypes.data_as(P(ctypes.c_ubyte)), max(12, int(len(part) * RATIO[name]) // 3 * 3), 0.05, mo.SIMPLIFY_LOCK_BORDER, ctypes.byref(err))
+            res.append(dst[:k].copy()); report_rows.append((name, len(part) // 3, k // 3, err.value))
+        new = np.concatenate(res).astype(np.uint16); buf[L['i']:L['i'] + 2 * b['ind']] = b'\0' * (2 * b['ind']); buf[L['i']:L['i'] + 2 * len(new)] = new.tobytes()
+        b['body'] = len(res[0]); b['ind'] = len(new)
+    (out / 'rider5.json').write_text(json.dumps(meta, separators=(',', ':'))); (out / 'rider5.bin').write_bytes(bytes(buf))
+    for r in report_rows: print('rider', r[0], 'triangles', r[1], '->', r[2], 'error', round(r[3], 5))
+    report('rider', [(src / 'rider5.bin', out / 'rider5.bin'), (src / 'rider5.json', out / 'rider5.json')])
+
+
 def alma():
     src = ROOT / 'landmarks'; out = src / 'p'; out.mkdir(exist_ok=True); done = []
     for name, side in (('alma_nrm.jpg', 1024), ('alma_cav.jpg', 512)):
@@ -103,6 +134,6 @@ def aerial():
 
 
 if __name__ == '__main__':
-    what = sys.argv[1:] or ['tex', 'trees', 'people', 'alma', 'bike', 'aerial']
+    what = sys.argv[1:] or ['tex', 'trees', 'people', 'alma', 'bike', 'aerial', 'rider']
     for w in what:
         globals()[w]()
