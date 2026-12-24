@@ -23,7 +23,7 @@ export function setUrlRewrite(rewrite: (url: string) => string) { phoneUrl = rew
 /** The error screen offers a reload: nothing is asked for again behind it. A worker has no __boot. */
 const over = () => !!(globalThis as any).__boot?.error;
 /** Big files that the host sends as they are: tools/pack_bins.mjs keeps a packed copy beside each as <file>.pk (gzip, most of them by column: src/core/columns.ts). far.cut has one too; only its worker reads it (src/core/cut.ts). */
-const PACKED = /\/(data\/(graph|heights)\.cut|(models\/(rider\/rider5|cars\/(bus|more)|trees\/(p\/)?trees|people\/(p\/)?people)|landmarks\/alma_(near|mid|far))\.bin)$/;
+const PACKED = /\/(data\/(graph|heights)\.cut|(models\/(rider\/(p\/)?rider5|cars\/(bus|more)|trees\/(p\/)?trees|people\/(p\/)?people)|landmarks\/alma_(near|mid|far))\.bin)$/;
 export function assetFetch(native: typeof fetch): typeof fetch {
   const plain = assetFetchPlain(native);
   // A phone asks for the smaller copy of a file (src/core/phone_assets.ts); if that is missing, for the original.

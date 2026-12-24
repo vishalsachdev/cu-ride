@@ -72,9 +72,16 @@ def tiles(apply, cnt):
         if k == at[0]: L[L.index(at[1])] = new
         else: L.remove(at[1]); J[k][0]['m']['b'].append(new)
         ids[m['i']] = (k, new); dirty.add(k); dirty.add(at[0]); cnt['set'] += 1
-    out = shapely.STRtree(list(GEOM.values())); G = list(GEOM.values())
+    clear_inside(J, list(GEOM.values()), dirty, cnt)
+    if apply:
+        for k in dirty: paint_flat.write(f'{D}/t/{k[0]}_{k[1]}.cut', *J[k])
+    cnt['tiles'] = len(dirty); return far, sorted(dirty)
+
+def clear_inside(J, geoms, dirty, cnt):
+    """Trees, props and fence parts that stand inside one of the outlines `geoms` are taken out of the tiles in J {(tx, tz): (meta, arrays)}; changed tiles go into `dirty`. Also used by edge_buildings.py."""
+    out = shapely.STRtree(geoms); G = geoms
     inside = lambda x, z, d=.4: np.isin(np.arange(len(x)), out.query(shapely.points(x, z), 'dwithin', d)[0])
-    for k, (j, A) in J.items():
+    for k, (j, A) in list(J.items()):
         ox, oz = k[0] * T, k[1] * T; m = j['m']
         if 'tr' in A and len(A['tr']):
             q = A['tr'].reshape(-1, 6); bad = inside(q[:, 0] / 100. + ox, q[:, 1] / 100. + oz)
@@ -91,20 +98,19 @@ def tiles(apply, cnt):
             cnt['fences'] += 1; dirty.add(k)
             keep += [[f[0], f[1], *[round(float(v), 2) for p in q.coords for v in (p[0] - ox, p[1] - oz)]] for q in shapely.get_parts(rest) if q.length > 1]
         if len(keep) != len(F) or keep != F: m['f'] = keep
-    if apply:
-        for k in dirty: paint_flat.write(f'{D}/t/{k[0]}_{k[1]}.cut', *J[k])
-    cnt['tiles'] = len(dirty); return far, sorted(dirty)
+
+def far_row(b, k):
+    """(block key, row of far.cut) of the tile record b of tile k; (None, None) when it is under 45 m2"""
+    g = world(b, *k)
+    if g.area < 45: return None, None
+    s = g.simplify(.8); s = s if s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else g; c = s.centroid; q = (math.floor(c.x / BLOCK), math.floor(c.y / BLOCK))
+    return '%d_%d' % q, [round(b['h'] + b.get('rh', 0) * .5, 1), round(b['y'], 1), *b['k'], *[int(round(v * 10)) for x, z in list(shapely.geometry.polygon.orient(s).exterior.coords)[:-1] for v in (x - q[0] * BLOCK, z - q[1] * BLOCK)]]
 
 def massing(apply, far, cnt):
     """far.cut: a row is never taken out (venues.json and the hero list name rows by number): a building that is gone leaves an empty row, which far.ts skips"""
     j, A = paint_flat.read(f'{D}/far.cut'); M = j['m']; n = 0
     geo = lambda key, b: Polygon(np.reshape(b[5:], (-1, 2)) / 10. + np.array([int(v) for v in key.split('_')]) * BLOCK)
-    def row(b, k):
-        g = world(b, *k)
-        if g.area < 45: return None, None
-        s = g.simplify(.8); s = s if s.geom_type == 'Polygon' and len(s.exterior.coords) > 3 else g; c = s.centroid; q = (math.floor(c.x / BLOCK), math.floor(c.y / BLOCK))
-        return '%d_%d' % q, [round(b['h'] + b.get('rh', 0) * .5, 1), round(b['y'], 1), *b['k'], *[int(round(v * 10)) for x, z in list(shapely.geometry.polygon.orient(s).exterior.coords)[:-1] for v in (x - q[0] * BLOCK, z - q[1] * BLOCK)]]
-    want = [(m, *(row(b, k) if b else (None, None))) for m, b, k in far]; done = {(k, tuple(b)) for _, k, b in want if b}
+    want = [(m, *(far_row(b, k) if b else (None, None))) for m, b, k in far]; done = {(k, tuple(b)) for _, k, b in want if b}
     for m, key, new in want:
         if new and new in M.get(key, []): continue
         at = None
@@ -130,18 +136,18 @@ def shops(apply, cnt):
     if apply and len(use) < len(U): json.dump(use, open(f, 'w'), separators=(',', ':'), ensure_ascii=False)
     if apply and len(left) < len(P): json.dump(left, open(f'{D}/places.json', 'w'), ensure_ascii=False)
 
-def far_trees(apply, cnt):
+def far_trees(apply, cnt, geoms=None):
     f = 'public/models/trees/trees.bin'; b = open(f, 'rb').read(); n = struct.unpack('<I', b[:4])[0]; o = 4; A = []
     for t in ('<f4', '<f4', '<u2', '<u2', 'u1', 'u1'): a = np.frombuffer(b, t, n, o); A.append(a); o += a.nbytes
-    assert o == len(b); bad = np.zeros(n, bool); bad[np.unique(shapely.STRtree(list(GEOM.values())).query(shapely.points(A[0].astype(float), A[1].astype(float)), 'dwithin', .4)[0])] = True
+    assert o == len(b); bad = np.zeros(n, bool); bad[np.unique(shapely.STRtree(list(GEOM.values()) if geoms is None else geoms).query(shapely.points(A[0].astype(float), A[1].astype(float)), 'dwithin', .4)[0])] = True
     cnt['far trees'] = int(bad.sum())
     if apply and bad.any():
         with open(f + '.n', 'wb') as h: h.write(struct.pack('<I', int((~bad).sum())) + b''.join(a[~bad].tobytes() for a in A))
         os.replace(f + '.n', f)
 
-def ways(apply, cnt):
+def ways(apply, cnt, items=None):
     """graph.cut: a mapped way that runs through one of these buildings ends at the wall. Numbers of ways and nodes stay, the far part and the wall points come at the end of the lists."""
-    j, A = paint_flat.read(f'{D}/graph.cut'); E, N = j['m']['edges'], j['m']['nodes']; G = [(i, g) for i, g in GEOM.items() if next(r for r in TABLE if r['id'] == i).get('c') != 'roof']
+    j, A = paint_flat.read(f'{D}/graph.cut'); E, N = j['m']['edges'], j['m']['nodes']; G = items if items is not None else [(i, g) for i, g in GEOM.items() if next(r for r in TABLE if r['id'] == i).get('c') != 'roof']
     L = [shapely.LineString(np.reshape(e['p'], (-1, 2))) for e in E]; tr = shapely.STRtree(L); hit = collections.defaultdict(list)
     for i, g in G:
         for n in tr.query(g, 'intersects'):

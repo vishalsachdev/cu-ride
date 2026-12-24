@@ -4,7 +4,7 @@ import { notes, type panel } from './panel';
 import type { Action, Entry, Stop, Toolkit } from './types';
 
 type Row = ReturnType<ReturnType<typeof panel>['row']>;
-type Result = { value:number; display:string };
+type Result = { value:number; display:string; fromDeparture?:true };
 export function read(key:string): unknown {
   try { return JSON.parse(localStorage.getItem('cuRide.layers.'+key) ?? 'null'); }
   catch { return null; }
@@ -17,12 +17,17 @@ export function scores(id:string, row:Row) {
   const key = id+'.best', stored=read(key);
   const results = new Map<string, Result>();
   // Zero is a valid parcel score, but never a time. Repair old race records on load.
-  const timed = (name:string) => id==='checkpoint' || (id==='firstday' && name==='chimes');
+  // Older Chimes times may omit the entire introduction. Other results use the same save.
+  const chimes = (name:string) => id==='firstday' && name==='chimes';
+  const timed = (name:string) => id==='checkpoint' || chimes(name);
+  const result = (name:string,value:number,display:string):Result =>
+    chimes(name) ? {value,display,fromDeparture:true} : {value,display};
   if (stored && typeof stored==='object' && !Array.isArray(stored)) {
     const entries=Object.entries(stored);
     for (const [name,r] of entries) {
+      if (chimes(name) && r?.fromDeparture!==true) continue;
       if (Number.isFinite(r?.value) && (!timed(name) || r.value>0) && typeof r.display==='string')
-        results.set(name,{value:r.value,display:r.display});
+        results.set(name,result(name,r.value,r.display));
     }
     if (results.size!==entries.length) save(key,Object.fromEntries(results));
   }
@@ -33,7 +38,7 @@ export function scores(id:string, row:Row) {
   const best:Toolkit['best'] = (name,value,display,by='max') => {
     const old=results.get(name);
     if (!Number.isFinite(value) || (timed(name) && value<=0) || (old && (by==='min' ? old.value<=value : old.value>=value))) return false;
-    results.set(name,{value,display});
+    results.set(name,result(name,value,display));
     save(key,Object.fromEntries(results));
     show();
     return true;
@@ -94,7 +99,7 @@ export function session(ctx:Ctx, entry:Entry, row:Row, parent:HTMLElement, best:
     marker:gfx.marker, ring:gfx.ring, route:gfx.route,
     card(...args) { removeCard?.(); return removeCard=own(ui.card(...args)); },
     prompt:ui.prompt,
-    sound(which='bell') { if (active) ctx.emit(which,which==='bell' ? {speed:Math.abs(ctx.player.speed)} : {which:'altgeld'}); },
+    sound(which='bell', tower='altgeld') { if (active) ctx.emit(which,which==='bell' ? {speed:Math.abs(ctx.player.speed)} : {which:tower}); },
     frame(fn) { frames.add(fn); return own(()=>frames.delete(fn)); },
     bump(fn) { bumps.add(fn); return own(()=>bumps.delete(fn)); },
     near(p,r,enter,leave) {

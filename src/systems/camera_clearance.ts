@@ -107,6 +107,9 @@ export function cameraClearance(ctx:Ctx) {
     const f=extra.sweep(x,z,u,v,r);
     return f===0?t:Math.min(t,f);
   }
+  function clearEye(x:number,z:number) {
+    return solids.free(x,z,.08) && extra.free(x,z,.08);
+  }
   function resolve(p:{x:number;z:number}) {
     extra.resolve(p,.265); solids.resolve(p,.265);
   }
@@ -135,6 +138,6 @@ export function cameraClearance(ctx:Ctx) {
       }
     }
   }
-  return {covered,sweep,slide,resolve,onTile,offTile:(t:TileData)=>covers.delete(t.key),
+  return {covered,sweep,slide,resolve,clearEye,onTile,offTile:(t:TileData)=>covers.delete(t.key),
     dispose:()=>ctx.scene.removeEventListener('childadded',added)};
 }

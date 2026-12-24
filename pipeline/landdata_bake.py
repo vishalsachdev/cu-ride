@@ -128,6 +128,38 @@ def distance(hard,points,ox,oz,shift_x=0,shift_z=0):
                 np.minimum.at(points,(row+dz,col+dx),d2)
 
 
+def edge_field(paths):
+    """The tile array `pe` (258 x 258 u1, 128 + signed distance to hard ground, 10 per square root metre) worked out again from the triangles of the tiles in `paths`,
+    as run() and terrain_green.py wrote it until 2026-12-24. The app never reads it; landdata_check.py and terrain_seams.py use it to compare tile borders.
+    Returns {path.stem: array}."""
+    dist = np.full((33*256+4,37*256+4),169,'u2')
+    sign = np.zeros_like(dist,bool)
+    border = {}
+    for path in paths:
+        ox,oz = offset(path)
+        col,row = ox+5376+2,oz+3584+2
+        hard = fine(read(path)[1])
+        sign[row:row+256,col:col+256] = hard[2::5,2::5]
+        distance(hard,dist,col,row)
+        border[col,row] = (hard[:,0].copy(),hard[:,-1].copy(),hard[0].copy(),hard[-1].copy())
+    for (x,z),(left,right,top,bottom) in border.items():
+        if (x-256,z) in border:
+            distance(np.c_[border[x-256,z][1],left],dist,x,z,shift_x=-2)
+        if (x,z-256) in border:
+            distance(np.stack([border[x,z-256][3],top]),dist,x,z,shift_z=-2)
+    for v in (dist,sign):
+        v[1] = v[2]
+        v[-2] = v[-3]
+        v[:,1] = v[:,2]
+        v[:,-2] = v[:,-3]
+    out = {}
+    for path in paths:
+        x,z = offset(path)
+        sl = np.s_[z+3585:z+3843,x+5377:x+5635]
+        out[path.stem] = np.clip(np.rint(128+np.sqrt(dist[sl].astype(float))*np.where(sign[sl],10,-10)),0,255).astype('u1').ravel()
+    return out
+
+
 def run():
     assert OUT.resolve()==OUT and DATA.resolve()==DATA
     (OUT/'t').mkdir(parents=True,exist_ok=True)
@@ -191,7 +223,7 @@ def run():
         sl = np.s_[z+3585:z+3843,x+5377:x+5635]
         target = str(OUT/'t'/path.name)
         j,A = read(target)
-        A['pe'] = np.clip(np.rint(128+np.sqrt(dist[sl].astype(float))*np.where(sign[sl],10,-10)),0,255).astype('u1').ravel()
+        A.pop('pe',None)    # the edge-distance array `pe` is no longer written: nothing reads it (pipeline/drop_pe.py)
         write(target,j,A)
     assert len(gone)==len(GONE)
     changes_2025.D = str(OUT)

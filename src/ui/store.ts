@@ -49,19 +49,46 @@ export function checkSavedPosition({ tile, x0, x1, z0, z1 }: CityIndex) {
 
 type Sky = Pick<Settings, 'hour' | 'weather'>;
 let ownSky: Sky | null = null;
+// Night guidance and the story can overlap. Keep the rider's sky under both.
+let beforeNight: number | undefined;
+export function routeNight(on: boolean, hour: number) {
+  if (on) {
+    beforeNight = hour;
+    return settings.hour = 22;
+  }
+  const previous = beforeNight;
+  beforeNight = undefined;
+  if (previous !== undefined && hour === 22) return settings.hour = previous;
+  return hour;
+}
+export function chooseHour(hour: number) {
+  if (!ownSky) beforeNight = undefined;
+  settings.hour = hour;
+  return hour;
+}
 export function storySky(to: Partial<Sky> | null, hour: number) {
   if (to) {
-    ownSky ??= { hour, weather: settings.weather };
+    ownSky ??= { hour: beforeNight ?? hour, weather: settings.weather };
     return to;
   }
   const restore = ownSky;
   ownSky = null;
+  if (restore && beforeNight !== undefined) {
+    beforeNight = restore.hour;
+    restore.hour = 22;
+  }
   return restore;
 }
 let dirty = false, lastSave = 0;
 export const touch = () => { dirty = true; };
-export function save(force = false) {
-  const now = performance.now(); if (!dirty || (!force && now - lastSave < 4000)) return; dirty = false; lastSave = now;
-  try { localStorage.setItem(KEY, JSON.stringify({ settings: { ...settings, ...ownSky }, progress })); } catch { /* quota or private mode */ }
+export function save(force = false): boolean {
+  if (!dirty) return true;
+  const now = performance.now();
+  if (!force && now - lastSave < 4000) return false;
+  lastSave = now;
+  try { localStorage.setItem(KEY, JSON.stringify({ settings: { ...settings, hour: beforeNight ?? settings.hour, ...ownSky }, progress })); }
+  catch { return false; } // Keep the pending changes, but still throttle automatic retries.
+  dirty = false;
+  return true;
 }
 addEventListener('pagehide', () => save(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) save(true); });

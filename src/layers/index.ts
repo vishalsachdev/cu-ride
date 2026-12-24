@@ -48,11 +48,17 @@ export function createLayers(ctx:Ctx, entries=catalog()): System {
       const host=document.querySelector<HTMLElement>('#ui .hud') ?? document.getElementById('ui')!;
       ui=panel(ctx,host);
       const query=new URLSearchParams(location.search).get('layers'), saved=read('enabled');
-      const wanted=new Set(query!==null ? query.split(',').map(s=>s.trim()) :
+      // The installed activities can vary by build. An empty link explicitly
+      // requests a free ride, but a list of entirely unknown names is ignored.
+      const linked=query?.split(',').map(s=>s.trim()).filter(id=>entries.some(m=>m.id===id));
+      const override=query==='' || !!linked?.length;
+      const wanted=new Set(override ? linked :
         Array.isArray(saved) ? saved : entries.filter(m=>m.default).map(m=>m.id));
+      // A valid link can initialise a first visit. Only the switches replace existing choices.
+      let seed=override && !Array.isArray(saved);
       const remember=()=>save('enabled',[...running.keys()]);
       for (const m of entries) {
-        const row=ui.row(m,on=>switchTo(on)), best=scores(m.id,row);
+        const row=ui.row(m,on=>{ seed=false; switchTo(on); remember(); }), best=scores(m.id,row);
         function switchTo(on:boolean) {
           row.enabled(on);
           row.message.textContent='';
@@ -66,6 +72,7 @@ export function createLayers(ctx:Ctx, entries=catalog()): System {
             const s=session(ctx,m,row,ui.ride,best,e=>{
               if (running.get(m.id)!==s) return;
               switchTo(false);
+              if (seed) remember();
               const message=m.title+' stopped. You can keep riding.';
               row.message.textContent=message;
               ui.error(message);
@@ -77,11 +84,10 @@ export function createLayers(ctx:Ctx, entries=catalog()): System {
             row.message.textContent='Starting…';
             void s.start().then(()=>{ if (running.get(m.id)===s) row.message.textContent=''; });
           }
-          remember();
         }
         if (wanted.has(m.id)) switchTo(true);
       }
-      remember();
+      if (seed) remember();
     },
     onTile:changed, offTile:changed,
     update(dt) {

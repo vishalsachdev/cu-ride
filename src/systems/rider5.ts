@@ -1,4 +1,5 @@
 import { closeSleeves } from './rider_sleeves';
+import { phone } from '../core/device';
 import * as THREE from 'three';
 import type { Pose } from './bike_model';
 
@@ -65,10 +66,22 @@ function wearMat(cloth: boolean, nmap: THREE.Texture, rmap: THREE.Texture, seam:
   };
   return m;
 }
+/** every range that createRider reads lies inside the file */
+function riderFits(k: Block, size: number) {
+  const n = k.v, need: Record<string, number> = { i: k.ind * 2, p: n * 6, g: n * 6, n: n * 3, c: n * 3, b: n * 4, w: n * 4, d: n, r: n, ...(k.morph ? { mp: k.morph * n * 6, mn: k.morph * n * 3 } : { uv: n * 4 }) };
+  return Object.entries(need).every(([name, bytes]) => k.layout[name] >= 0 && k.layout[name] + bytes <= size);
+}
 export async function fetchRider(base: string): Promise<{ meta: RiderMeta; buf: ArrayBuffer }> {
-  const [m, b] = await Promise.all([fetch(base + 'rider5.json'), fetch(base + 'rider5.bin')]);
-  if (!m.ok || !b.ok) throw new Error('rider files missing');
-  const meta = (await m.json()) as RiderMeta, buf = await b.arrayBuffer(); if (!meta.bones || !meta.blocks || buf.byteLength < 1000) throw new Error('rider files damaged'); return { meta, buf };
+  // On a phone the lighter copy first. Description and body always come from one folder: the offsets of one do not fit the bytes of the other.
+  let why: unknown;
+  for (const dir of phone ? [base + 'p/', base] : [base]) try {
+    const [m, b] = await Promise.all([fetch(dir + 'rider5.json'), fetch(dir + 'rider5.bin')]);
+    if (!m.ok || !b.ok) throw new Error('rider files missing');
+    const meta = (await m.json()) as RiderMeta, buf = await b.arrayBuffer(); if (!meta.bones || !meta.blocks || buf.byteLength < 1000) throw new Error('rider files damaged');
+    for (const k of [meta.blocks.cloth, meta.blocks.solid] as (Block | undefined)[]) { if (!k || !riderFits(k, buf.byteLength)) throw new Error('rider file too short'); if (new Uint16Array(buf, k.layout.i, k.ind).some((v) => v >= k.v)) throw new Error('rider files do not belong together'); }
+    return { meta, buf };
+  } catch (e) { why = e; }
+  throw why;
 }
 
 const lin = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));

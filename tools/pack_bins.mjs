@@ -10,7 +10,7 @@ async function write(f, size, make, right, columns = true) {
   try { const old = readFileSync(f + '.pk'); if (isPacked(new Uint8Array(gunzipSync(old)).buffer) === columns && await right(old)) return; /* already right: another Node packs the same bytes differently. The scripts in pipeline/ leave a plain gzip: it works, but it is larger */ } catch { /* missing or damaged: write it */ }
   const pk = gzipSync(await make(), { level: 9 }); if (!await right(pk)) throw new Error(f + ' round trip'); writeFileSync(f + '.pk', pk); console.log(f, size, '->', pk.length);
 }
-for (const f of ['public/models/trees/trees.bin', 'public/models/people/people.bin', 'public/models/people/p/people.bin', 'public/models/rider/rider5.bin', 'public/models/cars/bus.bin', 'public/landmarks/alma_near.bin', 'public/landmarks/alma_mid.bin', 'public/landmarks/alma_far.bin']) {
+for (const f of ['public/models/trees/trees.bin', 'public/models/people/people.bin', 'public/models/people/p/people.bin', 'public/models/rider/rider5.bin', 'public/models/rider/p/rider5.bin', 'public/models/cars/bus.bin', 'public/landmarks/alma_near.bin', 'public/landmarks/alma_mid.bin', 'public/landmarks/alma_far.bin']) {
   const raw = readFileSync(f), layout = f.endsWith('alma_far.bin') ? null : layoutOf(f); // alma_far is 28 kB in another layout
   await write(f, raw.length, () => layout ? packColumns(raw, layout(raw, f)) : raw, (pk) => same(pk, raw), !!layout);
 }

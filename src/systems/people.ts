@@ -358,10 +358,15 @@ export function createPeople(ctx: Ctx): System {
       let lim = w + (dodge !== 0 ? 1.4 : -0.1), tgt = dodge !== 0 ? dodge : a.lane + a.push + (a.waitE >= 0 ? (a.rnd - 0.5) * Math.min(2.2, w * 1.6) : 0);
       if (ctx.time < a.oT) { const c = a.mate >= 0 ? -GAP / 2 : 0, m = tgt + c - a.oL, far = lim + 0.4 - c; if (Math.abs(m) < a.oR) { let sd = m >= 0 ? 1 : -1; if (Math.abs(a.oL + sd * a.oR) > far && Math.abs(a.oL - sd * a.oR) <= far) sd = -sd; tgt = a.oL - c + sd * a.oR; lim += 0.4; } }
       a.latT = Math.max(a.mate >= 0 ? Math.min(lim, GAP - lim) : -lim, Math.min(lim, tgt));
+      if (a.v > 0.1 && a.dist < 60 && a.lead < 0 && a.latT !== 0) { // a wall of the raster in the next metres: take the side step back before getting there, at walking speed (the check further down only keeps one out of the wall)
+        sample(a.e, Math.min(N!.len[a.e], Math.max(0, a.s)), a.seg); const fx = a.dir * tx, fz = a.dir * tz; let f = 1;
+        for (const d of [0.7, 1.4]) { const ax = px + fx * d, az = pz + fz * d; let g = 1; while (g > 0 && blocked(ax - fz * a.latT * g, az + fx * a.latT * g) === 1) g -= 0.25; f = Math.min(f, Math.max(0, g)); }
+        if (f < 1) a.latT *= f;
+      }
       if (a.lead < 0) a.v += Math.max(-2.6 * dt, Math.min(1.1 * dt, want - a.v));
       if (a.v > 0.01 && a.lead < 0) {
-        a.s += a.dir * a.v * dt * (N!.cross[a.e] ? 1.1 : 1);
-        if (kerb && (a.dir > 0 ? N!.len[a.e] - a.s : a.s) < stopD) { a.s = a.dir > 0 ? N!.len[a.e] - stopD : stopD; a.v = 0; }
+        const s0 = a.s; a.s += a.dir * a.v * dt * (N!.cross[a.e] ? 1.1 : 1);
+        if (kerb && (a.dir > 0 ? N!.len[a.e] - a.s : a.s) < stopD) { a.s = s0; a.v = 0; } // the stop distance is only for a loose group: who is nearer to the kerb already (a short edge, a light that just changed) stops there, still on the sidewalk, and neither jumps nor slides back
         else if (a.s < 0 || a.s > N!.len[a.e]) nextEdge(a);
       }
       a.lat += Math.max(-1.1 * dt, Math.min(1.1 * dt, a.latT - a.lat));
@@ -380,7 +385,11 @@ export function createPeople(ctx: Ctx): System {
       if (N!.bridge[a.e]) { const d = (X - px) * lx + (Z - pz) * lz, m = Math.max(0.3, w - 0.15), c = Math.max(-m, Math.min(m, d)); X += lx * (c - d); Z += lz * (c - d); } // nobody steps over the side of a bridge, also not for a bike
       else if (surf(X, Z) === WATER && surf(px, pz) !== WATER) { X = px; Z = pz; a.off = a.offz = 0; a.lat = 0; }
       if (blocked(X, Z) === 1 && blocked(a.x, a.z) === 0 && Math.hypot(a.x - bike.pos.x, a.z - bike.pos.z) < 6 && Math.hypot(a.x - px, a.z - pz) < 3.4) { X = a.x; Z = a.z; a.off = X - px - lx * a.lat; a.offz = Z - pz - lz * a.lat; } // a wall behind somebody who makes room: stay there, never back in front of the bike
-      if (blocked(X, Z) === 1) { a.lat = a.latT = a.off = a.offz = 0; X = px; Z = pz; if (a.lead < 0) a.lane = 0; else if (Math.hypot(X - ags[a.lead].x, Z - ags[a.lead].z) < 0.7) { X -= sx * 0.75; Z -= sz * 0.75; } /* in single file */ if (blocked(X, Z) === 1) a.chk = -1; } // wall at the side: back to the centre line; a path inside a footprint: retire
+      if (blocked(X, Z) === 1) { // a wall at the side: take back only as much of the side step as the wall asks for. (Snapping to the centre line moved the walker by the whole offset, and the courtesy step sent it into the wall again a moment later: a jump of 0.4 to 0.9 m every second or two.)
+        const dX = X - px, dZ = Z - pz; let f = 0.9; while (f > 0 && blocked(px + dX * f, pz + dZ * f) === 1) f -= 0.1; f = Math.max(0, f);
+        X = px + dX * f; Z = pz + dZ * f; a.lat *= f; a.latT = a.lat; a.off *= f; a.offz *= f; if (a.lead < 0) a.lane *= f; else { const L = ags[a.lead], d = Math.hypot(X - L.x, Z - L.z); if (d < 0.62) { X -= sx * (0.62 - d); Z -= sz * (0.62 - d); } /* in single file */ }
+        if (blocked(X, Z) === 1) a.chk = -1; // a path inside a footprint: retire
+      }
       a.go += (Math.min(a.v + 0.8, Math.hypot(X - a.x, Z - a.z) / Math.max(dt, 1e-3)) - a.go) * Math.min(1, dt * 9); a.x = X; a.z = Z; if (a.v > 0.1 || a.waitE >= 0) { a.fx += (sx - a.fx) * Math.min(1, dt * 6); a.fz += (sz - a.fz) * Math.min(1, dt * 6); const l = Math.hypot(a.fx, a.fz) || 1; a.fx /= l; a.fz /= l; a.fixYaw = Math.atan2(a.fx, a.fz); }
       // a person waiting at the kerb watches the traffic: face along the crossing
       a.ph += (a.go * dt) / (CYCLE[a.mv] * a.look.scale * a.look.gz * (M ? M.rigs[a.look.arch].stride : 1)); a.ph -= Math.floor(a.ph);
@@ -389,6 +398,16 @@ export function createPeople(ctx: Ctx): System {
     a.yaw += wrap(a.fixYaw - a.yaw) * Math.min(1, dt * (a.e >= 0 ? 7 : 4));
     if (a.dist < 60) a.y += (floorAt(a.x, a.z, a.e) - a.y) * Math.min(1, dt * 20); else if (((frameNo + i) & 3) === 0) a.y = floorAt(a.x, a.z, a.e); // distant people: ground height every 4th frame
   }
+  /** a dog stands on free ground: no trunk, post, rail or wall within 0.2 m */
+  const dogFree = (x: number, z: number) => solids.free(x, z, 0.2);
+  /** the leash from the hand to the dog goes through a trunk, post, rail or wall */
+  let hitL = false;
+  const seeLeash = (kind: 0 | 1, d: number[], i: number) => { const q = lookFor; // lookFor.x,z = hand, fx,fz = vector to the dog
+    const ex = q.fx, ez = q.fz, l2 = ex * ex + ez * ez || 1;
+    if (!kind) { const t = Math.max(0, Math.min(1, ((d[i] - q.x) * ex + (d[i + 1] - q.z) * ez) / l2)); if (Math.hypot(q.x + ex * t - d[i], q.z + ez * t - d[i + 1]) < d[i + 2] + 0.03) hitL = true; return; }
+    const cx = d[i + 2] - d[i], cz = d[i + 3] - d[i + 1], den = ex * cz - ez * cx; if (Math.abs(den) < 1e-9) return; const t = ((d[i] - q.x) * cz - (d[i + 1] - q.z) * cx) / den, u = ((d[i] - q.x) * ez - (d[i + 1] - q.z) * ex) / den; if (t >= 0 && t <= 1 && u >= 0 && u <= 1) hitL = true;
+  };
+  function leashHits(hx: number, hz: number, x: number, z: number): boolean { const q = lookFor; q.x = hx; q.z = hz; q.fx = x - hx; q.fz = z - hz; hitL = false; solids.near((hx + x) / 2, (hz + z) / 2, Math.hypot(q.fx, q.fz) / 2 + 0.1, seeLeash); return hitL; }
   function stepDog(d: Dog, k: number, dt: number) {
     const o = ags[d.owner]; if (!o.on || o.dog !== k) { d.on = false; return; }
     // trot a little ahead and to the right of the owner, sniffing to a stop now and then
@@ -397,7 +416,13 @@ export function createPeople(ctx: Ctx): System {
     if ((frameNo + k * 5) % 12 === 0 && o.dist < 85 && (o.e >= 0 && N!.bridge[o.e] || clearAhead(o, d.off / 2, 4) < d.off / 2 + 0.2)) d.tight = ctx.time + 1.2;
     d.heel += Math.max(-dt * 0.8, Math.min(dt * 1.3, (ctx.time < d.tight ? 1 : 0) - d.heel)); const ahead = (0.8 + 0.7 * Math.sin(t) + 0.3 * Math.sin(t * 2.3)) * (1 - d.heel) - 0.8 * d.heel, side = d.off + (0.12 - d.off) * d.heel, tx2 = o.x + o.fx * ahead + rx * side, tz2 = o.z + o.fz * ahead + rz * side;
     const nx = d.x + (tx2 - d.x) * Math.min(1, dt * 5), nz = d.z + (tz2 - d.z) * Math.min(1, dt * 5), sp = Math.hypot(nx - d.x, nz - d.z) / Math.max(dt, 1e-4);
-    if (blocked(nx, nz) !== 1) { d.x = nx; d.z = nz; } d.y = floorAt(d.x, d.z, o.e);
+    if (blocked(nx, nz) !== 1) {
+      // nothing but free ground under a dog, and a leash that crosses nothing: a step into a post, a trunk, a wall or a rail is not taken (the dog tucks in behind the owner for a moment instead)
+      const sc = o.look.scale, hx = o.x - o.fz * 0.27 * sc + o.fx * 0.06, hz = o.z + o.fx * 0.27 * sc + o.fz * 0.06;
+      if (o.dist > 100 || (dogFree(nx, nz) && !leashHits(hx, hz, nx, nz))) { d.x = nx; d.z = nz; }
+      else if (!dogFree(d.x, d.z) || leashHits(hx, hz, d.x, d.z)) { d.x = nx; d.z = nz; d.tight = ctx.time + 1.2; } // already inside something, or the leash already crosses it (the owner turned, or walked past): go on toward the heel place, never stand there held
+      else { d.tight = ctx.time + 1.2; const mx = d.x + (nx - d.x) * 0.5, mz = d.z + (nz - d.z) * 0.5; if (dogFree(mx, mz) && !leashHits(hx, hz, mx, mz)) { d.x = mx; d.z = mz; } }
+    } d.y = floorAt(d.x, d.z, o.e);
     d.amp += (Math.min(1, sp / 0.5) - d.amp) * Math.min(1, dt * 8); d.trot += ((sp > 1.35 ? 1 : 0) - d.trot) * Math.min(1, dt * 3); d.ph += (sp * dt) / (dogSet ? dogSet.cycle(d.breed, d.trot) * d.scale : 1); d.ph -= Math.floor(d.ph);
     if (sp > 0.2) d.yaw += wrap(Math.atan2(nx - d.lastX, nz - d.lastZ) - d.yaw) * Math.min(1, dt * 8); d.lastX = d.x; d.lastZ = d.z;
   }
@@ -439,7 +464,7 @@ export function createPeople(ctx: Ctx): System {
     for (const at of [l.mesh.instanceMatrix, ...['aPose', 'aBody', 'aC0', 'aC1', 'aC2', 'aC3'].map((n) => l.geo.getAttribute(n) as THREE.BufferAttribute)]) { at.clearUpdateRanges(); at.addUpdateRange(0, l.n * at.itemSize); at.needsUpdate = true; }
   }
     // test handle for tools/people_look.mjs
-  (window as any).__people = { ags, dogs, benches, get net() { return N; }, get lods() { return [...lods]; }, get model() { return M; }, tileOf, blocked, surf, dbg, crossOk, walkState, sigs };
+  (window as any).__people = { ags, dogs, benches, floorAt, get net() { return N; }, get lods() { return [...lods]; }, get model() { return M; }, tileOf, blocked, surf, dbg, crossOk, walkState, sigs };
   return {
     name: 'people',
     init() { if (!phone) return startPeople(); },

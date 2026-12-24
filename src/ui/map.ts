@@ -1,6 +1,6 @@
 import { keyOwner } from '../core/input';
 import { latest } from '../core/latest';
-import type { Ctx } from '../core/types';
+import type { CityIndex, Ctx } from '../core/types';
 import { DATA } from '../core/world';
 import { h, clamp, announce, fmtDist, liveRegion } from './dom';
 import { loadGraph, getGraph, kindLabel, streetAt, planRoute, rideTime, type Edge } from './geo';
@@ -33,11 +33,15 @@ const styles = {
 };
 type Facility = keyof typeof styles;
 
+export function inCity({tile, x0, x1, z0, z1}: CityIndex, x: number, z: number) {
+  return Number.isFinite(x) && Number.isFinite(z) &&
+    x >= x0 * tile && x < x1 * tile && z >= z0 * tile && z < z1 * tile;
+}
+interface Hit { name: string; cat: string; x: number; z: number; rank: number }
 /**
  * Full-screen map: aerial photo (USDA NAIP, downsized) dimmed under the real street graph, landmark pins, search, and click to travel.
  * Drawn on demand into one 2D canvas; no per-frame work while the map is closed.
  */
-interface Hit { name: string; cat: string; x: number; z: number; rank: number }
 export function createMap(ctx: Ctx, discover: { list: Landmark[]; isFound(id: string): boolean }, travel: (x: number, z: number, name: string) => void, getRoute: () => number[] | null, close: () => void, approaching = () => false) {
   const I = ctx.index, T = I.tile, X0 = I.x0 * T, X1 = I.x1 * T, Z0 = I.z0 * T, Z1 = I.z1 * T;
   const canvas = h('canvas', { role: 'img', 'aria-label': 'Map of Champaign-Urbana. Use the search box to find a place, or drag to pan and use plus and minus to zoom.' }), g = canvas.getContext('2d')!;
@@ -79,7 +83,7 @@ export function createMap(ctx: Ctx, discover: { list: Landmark[]; isFound(id: st
       top = Math.min(top, preview[i+1]); bottom = Math.max(bottom, preview[i+1]);
     }
     sc = clamp(Math.min((W - 110) / Math.max(1, right - left), (H - 240) / Math.max(1, bottom - top)), minSc(), 1.2);
-    cx = (left + right) / 2 + 25 / sc; cz = (top + bottom) / 2 + Math.min(80, H * .17) / sc; dirty(); rideBtn.focus?.(); }
+    cx = (left + right) / 2 + 25 / sc; cz = (top + bottom) / 2 + Math.min(80, H * .17) / sc; dirty(); (rideBtn.hidden ? stage : rideBtn).focus?.(); }
   input.addEventListener('input', search);
   function dismissSearch() {
     clearTimeout(countTimer);
@@ -104,7 +108,14 @@ export function createMap(ctx: Ctx, discover: { list: Landmark[]; isFound(id: st
     const changed = p !== target;
     target = p; preview = null;
     card.classList.toggle('on', !!p);
-    if (p) {
+    rideBtn.hidden = !!p && !inCity(I, p.x, p.z);
+    if (rideBtn.hidden) {
+      tName.textContent = 'Outside the map';
+      tCat.textContent = 'Choose a spot inside the city.';
+      estimate.textContent = '';
+      if (changed) announce(tName.textContent + '. ' + tCat.textContent);
+      target = null;
+    } else if (p) {
       tName.textContent = p.name; tCat.textContent = p.cat;
       const { x, z } = ctx.player.pos;
       const route = planRoute([[x, z], [p.x, p.z]], p.name);
@@ -275,7 +286,7 @@ export function createMap(ctx: Ctx, discover: { list: Landmark[]; isFound(id: st
   function streets() {
     const current=streetLoads.begin();
     retry.hidden = true;
-    loadGraph().then(() => { if (current()) { setTarget(target); } }).catch(() => { if (current()) retry.hidden = false; });
+    loadGraph().then(() => { if (current()) { if (target) setTarget(target); else dirty(); } }).catch(() => { if (current()) retry.hidden = false; });
   }
   let labelsReady = false, placesReady = false;
   return {

@@ -18,7 +18,7 @@ import { makeShadowTable, SHADOW_TRIS, treeShadowDepth } from './trees_shadows';
  * four steps; without MSAA the same noise decides per pixel. The next level is fully in before the last one leaves, so a crown never thins out half way.
  * Leaf clusters keep their real size whatever the size of the crown: small crowns keep fewer of them (aOff.w is the rank of a cluster).
  */
-const NV = HABITS.length * 2, FR = 128, VIEWS = 8, TEX = new URL('models/trees/', document.baseURI).href;
+const NV = HABITS.length * 2, FR = phone ? 96 : 128 /* side of one impostor picture; a phone: 96 (two atlases of 13.6 MB become 7.7 MB each; the crowns they show are under 100 px on its screen) */, VIEWS = 8, TEX = new URL('models/trees/', document.baseURI).href;
 // ---- species: [name pattern, habit, early-October fall amount, fall tint, green tint] ---------------------------------
 type Sp = [RegExp, number, number, [number, number, number]?, [number, number, number]?, (0 | 1)?]; // last: which of the two growth forms of a conifer habit
 /** linear reflectance of turned leaves */
@@ -187,7 +187,8 @@ type Tex = { g: THREE.Texture; f: THREE.Texture; mg: THREE.Texture; mf: THREE.Te
 
 export function createTrees(ctx: Ctx): System {
   const sc = ctx.scene, T = ctx.index.tile, Q = ctx.quality, lean = phone && Q !== 'high' && Q !== 'ultra', RS = lean ? .5 : Q === 'low' ? .6 : Q === 'medium' ? .8 : 1; // a phone below 'high': full trees to 15 m, mid trees to 60 m, cards beyond; shadows keep to 98 m
-  let L0END = 31 * RS, L1START = 24.5 * RS, L1END = 120 * RS, L2START = 95 * RS; const FARMAX = lean ? 1800 : 2600, FARFADE = lean ? 1400 : 2150;
+  const NEAR = lean ? .72 : 1; // a phone: the full trees end at 11 m in place of 15.5 m (a full tree is 9,000 to 15,000 triangles, twice with its depth pass; the next level has 1,600 to 4,000)
+  let L0END = 31 * RS * NEAR, L1START = 24.5 * RS * NEAR, L1END = 120 * RS, L2START = 95 * RS; const FARMAX = lean ? 1300 : 2600, FARFADE = lean ? 1000 : 2150; // a phone: cards to 1.3 km (1.8 km before; 24,700 cards in sight at the Main Quad, 2 triangles each)
   const shadowEnd = 158 * (lean ? .62 : RS), shadowFade = 145 * (lean ? .62 : RS);
   const treeTime = { value: 0 };
   const uL = { value: new THREE.Vector4(L1START, L0END, L2START, L1END) }, uWindT = { value: .5 }, uRide = { value: new THREE.Vector4(0, 0, -5, 0) }, uNear = { value: new THREE.Vector2(.5, 1.5) }, uMs = { value: 4 }, uLampOn = { value: 0 }, uLampFar = { value: 0 }, uPixel = { value: .0008 };
@@ -738,7 +739,7 @@ ${COVER_FS(lod, '-vViewPosition', '.04')}
       colourMaterials.push(treeMaterial(0), treeMaterial(1), impostorMat);
       prepassMats = [prepassMaterial(0), prepassMaterial(1)]; colourMaterials.push(...prepassMats);
       /** auto-quality "balanced" level: full-detail trees only to 24 m (mid cards from 19 m), far shadows every 8th pass */
-      (ctx as any).treeBalance = (on: boolean) => { L0END = (on ? 24 : 31) * RS; L1START = (on ? 18 : 24.5) * RS; uL.value.set(L1START, L0END, uL.value.z, uL.value.w); if (sched) sched.every = on ? 8 : 4; haveView = false; };
+      (ctx as any).treeBalance = (on: boolean) => { L0END = (on ? 24 : 31) * RS * NEAR; L1START = (on ? 18 : 24.5) * RS * NEAR; uL.value.set(L1START, L0END, uL.value.z, uL.value.w); if (sched) sched.every = on ? 8 : 4; haveView = false; };
       (ctx as any).treePrepass = (on: boolean) => { prepassOn = on; for (const b of [...l0, ...l1]) { b.pre!.visible = on && b.mesh.count > 0; } for (const m of colourMaterials.slice(0, 2)) {
         // the depth pass has written exactly the covered samples, and both passes compute the same position (invariant): the lit pass needs no cut-out of its own, only EQUAL depth, and hidden leaves are never shaded
         m.depthWrite = !on; m.depthFunc = on ? THREE.EqualDepth : THREE.LessEqualDepth; m.alphaToCoverage = !on; m.defines = { ...m.defines, STANDARD: '' }; if (on) m.defines.TPRE = ''; else delete m.defines.TPRE; m.needsUpdate = true; } };

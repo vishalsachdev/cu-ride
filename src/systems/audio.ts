@@ -265,10 +265,19 @@ export function createAudio(ctx: Ctx): System {
   const send = (msg: Message) => node?.port.postMessage(msg);
   const sound = (event: EventName,strength = 1) => { if (!document.hidden) send({event,strength}); };
   function level() { send({level:document.hidden || muted ? 0 : vol.master}); }
+  let resuming = false;
+  async function resume(audio: AudioContext) {
+    if (resuming || audio.state === 'running' || audio.state === 'closed') return;
+    resuming = true;
+    try { await within(8000, () => audio.resume()); }
+    catch {
+      if (!disposed && !document.hidden && !muted) say('Sound interrupted. Tap or press a key to retry.');
+    } finally { resuming = false; }
+  }
   function visibility() {
     if (!node || !ac) return;
     level();
-    if (!document.hidden) void ac.resume();
+    if (!document.hidden) void resume(ac);
   }
   // After three seconds of riding, one file at a time, so nothing here competes with the start or with the first tiles.
   let riding = 0, asked = q.get('gensound') === '0'; const loaded: string[] = [];
@@ -285,7 +294,8 @@ export function createAudio(ctx: Ctx): System {
   }
   const activation = latest();
   async function start() {
-    if (ac || disposed || document.hidden) return;
+    if (disposed || document.hidden) return;
+    if (ac) { if (node) await resume(ac); return; }
     const current = activation.begin();
     quarter = Math.floor(ctx.env.hour*4);
     try {

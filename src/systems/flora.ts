@@ -105,7 +105,7 @@ vWp=bPos;
   };
 
   // ---------------- shrubs and hedges
-  const ico = new THREE.IcosahedronGeometry(1, 1); ico.deleteAttribute('normal'); ico.deleteAttribute('uv'); const sg = mergeVertices(ico), sm = new THREE.MeshStandardMaterial({ roughness: .95, color: 0xffffff });
+  const ico = new THREE.IcosahedronGeometry(1, phone ? 0 : 1); /* a phone: the 20-sided blob (80 sides on a computer): about 1,100 bushes in sight, the leaf skin covers the ones within 42 m */ ico.deleteAttribute('normal'); ico.deleteAttribute('uv'); const sg = mergeVertices(ico), sm = new THREE.MeshStandardMaterial({ roughness: .95, color: 0xffffff });
   { const p = sg.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), s = .8 + .28 * Math.abs(Math.sin(x * 7.3 + z * 3.1) * Math.cos(y * 5.7 + x * 2.9)); p.setXYZ(i, x * s, Math.max(y * s, -.15), z * s); } sg.computeVertexNormals(); }
   sm.onBeforeCompile = (s) => {
     lampLit(s);
@@ -115,7 +115,7 @@ vWp=bPos;
 float lf=fbm(vSw.xz*9.+vSw.y*7.);diffuseColor.rgb*=(.45+.75*smoothstep(-.1,.9,vSy))*(.65+.7*lf);`);
   };
   const skin = createShrubSkin(ctx.scene, q, GU.uCam as THREE.IUniform<THREE.Vector3>);
-  const hg = hedgeGeometry(), hedgeSkin = createShrubSkin(ctx.scene, q, GU.uCam as THREE.IUniform<THREE.Vector3>, skin), hedgeTiles = new Map<string, THREE.InstancedMesh>();
+  const hg = hedgeGeometry(phone), hedgeSkin = createShrubSkin(ctx.scene, q, GU.uCam as THREE.IUniform<THREE.Vector3>, skin), hedgeTiles = new Map<string, THREE.InstancedMesh>();
   const SHR = [[.05, .13, .03], [.035, .09, .035], [.07, .15, .03], [.3, .035, .03] /* burning bush */, [.13, .11, .03] /* yellowing */, [.03, .07, .045], /* autumn beds: chrysanthemums, yellow, rust, purple, cream */ [.5, .3, .03], [.32, .075, .025], [.2, .05, .17], [.5, .46, .36]].map((a) => new THREE.Color(...(a as [number, number, number])));
   const pick = (h: number) => (h < .42 ? 0 : h < .62 ? 1 : h < .8 ? 2 : h < .86 ? 3 : h < .93 ? 4 : 5);
 

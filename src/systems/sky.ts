@@ -309,7 +309,7 @@ export function createSky(ctx: Ctx): System {
       // shadow cadence
       { // every frame on high and ultra (alternate frames left the shadow a step behind the rider); a still camera and sun only need a slow refresh for people and cars
       const cam2 = ctx.camera.matrixWorld.elements, moved = quick || Math.abs(cam2[12] - sx) + Math.abs(cam2[13] - sy) + Math.abs(cam2[14] - sz) + Math.abs(cam2[8] - dx) + Math.abs(cam2[10] - dz) > 0.002; sx = cam2[12]; sy = cam2[13]; sz = cam2[14]; dx = cam2[8]; dz = cam2[10];
-      still = moved ? 0 : still + 1; sun.shadow.autoUpdate = sun.intensity > 0.004 && (still > 20 ? ++frame % 6 === 0 : ++frame % Q[1] === 0); }
+      still = moved ? 0 : still + 1; sun.shadow.autoUpdate = false; if (sun.intensity > 0.004 && (still > 20 ? ++frame % 6 === 0 : ++frame % Q[1] === 0)) sun.shadow.needsUpdate = true; /* stays asked for until a picture is drawn: a phone leaves pictures out (core/idle_cap.ts) */ }
     },
     dispose() { envRT?.dispose(); cube.dispose(); maps.dispose(); pm.dispose(); ctx.scene.remove(dome, sun); },
   };

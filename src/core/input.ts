@@ -32,6 +32,7 @@ export function createInput(el: HTMLElement, press: (code: string) => void, scre
   const k = new Set<string>(), c: Controls = { throttle: 0, brake: 0, steer: 0, sprint: false, lookX: 0, lookY: 0, zoom: 0 };
   let auto: Partial<Controls> | null = null, was: boolean[] = [], steerKb = 0, last = performance.now(), thr = 0;
   let stopOnly=false, followUp=false, pointerUpAt=-Infinity;
+  const brakes=new Set<number|string>();
   const touch = { steer: 0, throttle: 0, brake: 0, ids: new Map<number, { kind: 'steer' | 'go'; x0: number }>() };
 
   window.addEventListener('keydown', (e) => {
@@ -41,12 +42,12 @@ export function createInput(el: HTMLElement, press: (code: string) => void, scre
     if (/^(Arrow|Space)/.test(e.code)) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => k.delete(e.code));
-  const release = () => { stopOnly=followUp=false; pointerUpAt=-Infinity; k.clear(); touch.ids.clear(); touch.steer = touch.throttle = touch.brake = 0; steerKb = thr = 0; }; // a key released while the window had no focus would otherwise stay down for ever
+  const release = () => { c.lookX=c.lookY=c.zoom=0; stopOnly=followUp=false; pointerUpAt=-Infinity; k.clear(); brakes.clear(); touch.ids.clear(); touch.steer = touch.throttle = touch.brake = 0; steerKb = thr = 0; }; // a key released while the window had no focus would otherwise stay down for ever
   window.addEventListener('blur', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
 
   // mouse drag looks around; touch pointers are handled separately below
-  el.addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch' && e.buttons) { c.lookX += e.movementX * 0.005; c.lookY += e.movementY * 0.004; } });
-  el.addEventListener('wheel', (e) => { c.zoom += Math.sign(e.deltaY); }, { passive: true });
+  el.addEventListener('pointermove', (e) => { if (screen()==='ride' && e.pointerType !== 'touch' && e.buttons) { c.lookX += e.movementX * 0.005; c.lookY += e.movementY * 0.004; } });
+  el.addEventListener('wheel', (e) => { if(screen()==='ride') c.zoom += Math.sign(e.deltaY); }, { passive: true });
 
   // touch: only builds its overlay on coarse-pointer devices
   const coarse = matchMedia?.('(pointer: coarse)').matches;
@@ -67,22 +68,24 @@ export function createInput(el: HTMLElement, press: (code: string) => void, scre
       if (code === 'Space') {
         // A normal activation sends a click as well as down/up. Consume
         // only that press's click, never the next independent activation.
-        const down = () => {
+        const down = (id:number|string) => {
           if (screen() !== 'ride') return;
-          stopOnly=false; touch.brake=1; followUp=true;
+          brakes.add(id);stopOnly=false; touch.brake=1; followUp=true;
         };
-        const up = () => {
+        const up = (id:number|string) => {
+          if (!brakes.delete(id) || brakes.size) return;
           touch.brake=0;
-          setTimeout(()=>{followUp=false;},0);
+          setTimeout(()=>{if (!brakes.size) followUp=false;},0);
         };
-        b.addEventListener('pointerdown', down);
-        b.addEventListener('pointerup', () => { pointerUpAt=performance.now(); up(); });
-        b.addEventListener('pointerleave',up);
-        for (const event of ['pointercancel','blur'])
-          b.addEventListener(event,()=>{touch.brake=0; followUp=false;});
-        const activation=(e:KeyboardEvent)=>e.key==='Enter' || e.code==='Space' || e.key===' ';
-        b.addEventListener('keydown', e => { if (activation(e)) { e.preventDefault(); down(); } });
-        b.addEventListener('keyup', e => { if (activation(e)) up(); });
+        b.addEventListener('pointerdown', e=>down(e.pointerId));
+        b.addEventListener('pointerup', e=>{pointerUpAt=performance.now();up(e.pointerId)});
+        b.addEventListener('pointerleave', e=>up(e.pointerId));
+        b.addEventListener('pointercancel', e=>{up(e.pointerId);if(!brakes.size)followUp=false});
+        // Moving keyboard focus must not release a finger still on the brake.
+        b.addEventListener('blur',()=>{up('Enter');up('Space');if(!brakes.size)followUp=false});
+        const activation=(e:KeyboardEvent)=>e.key==='Enter'?'Enter':e.code==='Space'||e.key===' '?'Space':null;
+        b.addEventListener('keydown', e=>{const id=activation(e);if(id){e.preventDefault();down(id)}});
+        b.addEventListener('keyup', e=>{const id=activation(e);if(id)up(id)});
         b.addEventListener('click', e => {
           // Touch browsers can delay the compatibility click past pointerleave.
           if (touch.brake) return;
@@ -118,7 +121,7 @@ export function createInput(el: HTMLElement, press: (code: string) => void, scre
       if (g) {
         const s = stick(g.axes[0]); if (s) c.steer = s;
         c.throttle = Math.max(c.throttle, g.buttons[7]?.value ?? 0); c.brake = Math.max(c.brake, g.buttons[6]?.value ?? 0); c.sprint ||= !!g.buttons[0]?.pressed;
-        c.lookX += stick(g.axes[2] ?? 0) * 0.04; c.lookY += stick(g.axes[3] ?? 0) * 0.03;
+        if (riding) { c.lookX += stick(g.axes[2] ?? 0) * 0.04; c.lookY += stick(g.axes[3] ?? 0) * 0.03; }
         const nw = g.buttons.map((b) => b.pressed), edge = (i: number, code: string) => { if (nw[i] && !was[i]) press(code); };
         edge(3, 'KeyC'); edge(9, 'Escape'); edge(2, 'KeyB'); edge(1, 'KeyX'); edge(4, 'KeyQ'); edge(5, 'KeyE'); was = nw;
       }
