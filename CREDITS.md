@@ -28,7 +28,8 @@ CU Ride is an unofficial project. It is not affiliated with or endorsed by the U
 
 ## Models
 
-- The project made the buildings, vehicles, bikes, dogs, motion, signs and sounds. Buildings use map outlines, measured heights and visual references. No reference photo is used as a building texture.
+- The project made the buildings, vehicles, bikes, dogs, motion and signs. Buildings use map outlines, measured heights and visual references. No reference photo is used as a building texture.
+- Generated sounds: eight sounds in public/audio (bicycle bell, birds, tower bell stroke, crash, gravel, people talking, rain on the helmet and crickets) were generated for this project with the Codex Sound tool (OpenAI), then cut and levelled. All other sounds, and a stand-in for each of the eight, are made in code. See src/systems/audio_synth.ts.
 - Vehicles are own work, made by pipeline/cars_make.py and tools/cars_wheels.py. See public/models/cars/SOURCES.md.
 - Alma Mater by Lorado Taft, 1929. The bodies come from MakeHuman under CC0. Hair, garments, throne and base are own work, made with photos as reference only. See public/landmarks/ALMA_SOURCES.md.
 - The rider uses MakeHuman community assets under CC0. Clothes, shoes, helmet and backpack are own work. See public/models/rider/SOURCES.md.

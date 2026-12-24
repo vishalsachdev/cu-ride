@@ -10,23 +10,33 @@ import { loadGraph } from './ui/geo';
 import * as THREE from 'three';
 import { createWarm } from './core/warm';
 import { phone } from './core/device';
+import { OPENING } from './core/opening_files';
 import { createInput } from './core/input'; import { createSolids } from './core/solids'; import { World, loadHeights, loadIndex } from './core/world';
 import type { Ctx, Quality, System } from './core/types';
 import { createGround, rampLevel } from './systems/ground'; import { createBuildings } from './systems/buildings'; import { createTrees } from './systems/trees'; import { createSky } from './systems/sky'; import { createFar } from './systems/far'; import { createBike } from './systems/bike'; import { createHud } from './systems/hud'; import { createLayers } from './layers'; import { createPost } from './systems/post';
 import { createLandmarksCore } from './systems/landmarks_core'; import { createLandmarksVenues } from './systems/landmarks_venues'; import { createProps } from './systems/props'; import { createBikeInfra } from './systems/bikeinfra'; import { createStructures } from './systems/structures'; import { createTraffic } from './systems/traffic'; import { createPeople } from './systems/people'; import { createFlora } from './systems/flora'; import { createAudio } from './systems/audio';
 // Several systems ask for the same static file at the same moment (graph.cut five times, each texture three times): share one request.
 // Keep the graph through sequential system initialisation even on slow links.
-let starting = true;
-const releaseOpening: (() => void)[] = [];
+let starting = true; const early = new Set<string>();
+const releaseOpening: (() => void)[] = [], ahead = new WeakSet<Promise<Response>>(); let asking = false;
+const endOpening = () => { starting = false; releaseOpening.splice(0).forEach(clear=>clear()); };
 retryImages(THREE.ImageLoader);
 { const f0 = assetFetch(window.fetch.bind(window)), memo = new Map<string, Promise<Response>>(), same = /\/(data|tex|models|landmarks)\/(?!t\/)[^?#]+\.(cut|json|webp|jpg|png|bin)$/;
   window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => { const u = typeof input === 'string' ? input : input instanceof URL ? input.href : '';
     if (!u || init || !same.test(u.split('?')[0])) return f0(input, init);
-    let p = memo.get(u); if (!p) { p = f0(u); memo.set(u, p);
-      const clear = () => { if (memo.get(u) === p) memo.delete(u); };
-      if (starting && /\/(graph\.cut|venues\.json|core_outlines\.json)$/.test(u)) releaseOpening.push(clear);
+    const key = new URL(u, document.baseURI).href; let p = memo.get(key); const joined = !!p && ahead.has(p) && !asking; if (!p) { p = f0(u); memo.set(key, p); if (asking) ahead.add(p);
+      const clear = () => { if (memo.get(key) === p) memo.delete(key); };
+      if (starting && (early.has(key) || /\/(graph\.cut|venues\.json|core_outlines\.json)$/.test(u))) releaseOpening.push(clear);
       else setTimeout(clear, 3000);
-      p.then(r => { if (!r.ok) clear(); }, clear); } return p.then((r) => (r.ok ? r.clone() : r)); }) as typeof fetch; }
+      p.then(r => { if (!r.ok) clear(); }, clear); } 
+    if (joined) return p.then((r) => (r.ok ? r.clone() : (window as any).__boot?.error ? r : window.fetch(u)), (e) => { if ((window as any).__boot?.error) throw e; return window.fetch(u); }); // it joined a request made ahead, which has used up its tries: this system gets its own
+    return p.then((r) => (r.ok ? r.clone() : r)); }) as typeof fetch; }
+// A phone asks for the files of the whole start ahead, in the order of need (src/core/opening_files.ts). Few at a time: on a slow line all at once would hold back the first ones. A system that needs a file now does not wait for this queue.
+if (phone && !new URLSearchParams(location.search).has('noearly')) {
+  const names = OPENING.map((n) => new URL(n, document.baseURI).href); for (const u of names) early.add(u);
+  const next = (): void => { const u = names.shift(); if (!u || !starting) return; asking = true; const p = fetch(u); asking = false; void p.catch(() => {}).then(next); };
+  for (let i = 0; i < 10; i++) next();
+}
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const boot = (window as any).__boot as {
   initializing: boolean; loaded?: boolean; error: string | null;
@@ -43,7 +53,7 @@ canvas.addEventListener('webglcontextlost', e => {
 const onPhone = (v: Quality): Quality => (phone && v === 'ultra' ? 'high' : v);
 const savedQ = isQuality(settings.quality) ? onPhone(settings.quality) : 'auto';
 const sessLevel = (() => {
-  try { const v = sessionStorage.getItem('cuRide.auto'); return v && /^(M|[0-3])$/.test(v) ? v : null; }
+  try { const v = sessionStorage.getItem('cuRide.auto'); return v && /^([MB]|[0-3])$/.test(v) ? v : null; }
   catch { return null; }
 })();
 const auto = !q.has('q') && savedQ === 'auto';
@@ -51,7 +61,7 @@ const auto = !q.has('q') && savedQ === 'auto';
 const quality = onPhone((q.get('q') ?? (auto ? (phone ? (sessLevel === 'M' ? 'low' : 'medium') : sessLevel === 'M' ? 'medium' : 'high') : savedQ)) as Quality);
 const renderer = new THREE.WebGLRenderer({ canvas, powerPreference: 'high-performance', antialias: false, stencil: false, depth: false }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, .25, 14000); const [index, heights] = await Promise.all([loadIndex(), loadHeights()]).catch(error => {
-  boot.fail('The map could not load. Check your connection and try again.');
+  endOpening(); boot.fail('The map could not load. Check your connection and try again.');
   throw error;
 });
 // Apply the actual half-open map bounds before any placement or tile loop.
@@ -107,10 +117,10 @@ const world = new World(ctx, systems);
 const openingData = async (path: string) => fetch(new URL(path,document.baseURI))
   .then(r => r.ok ? r.json() : undefined).catch(() => ({}));
 const outlines = Promise.all([openingData('landmarks/core_outlines.json'), openingData('data/venues.json')]);
-(ctx as any).auto = auto ? { level: sessLevel === null ? -1 : sessLevel === 'M' ? 99 : +sessLevel, label: '' } : null;
+(ctx as any).auto = auto ? { level: sessLevel === null ? -1 : sessLevel === 'M' ? 99 : sessLevel === 'B' || (!phone && sessLevel === '2') ? 98 /* Balanced, whatever its number is on this display; '2' is how a computer kept it before 'B' */ : +sessLevel, label: '' } : null;
 let screenRatio = 0;
 const size = () => { if (boot.error) return; screenRatio = devicePixelRatio; const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); renderer.setPixelRatio(Math.min(3, Math.max(0, +(q.get('dpr') ?? 0) || 0)) || Math.min(devicePixelRatio, quality === 'ultra' ? 2 : quality === 'high' || (phone && quality === 'medium') ? 1.5 : 1)); ctx.resize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }; addEventListener('resize', size);
-for (const s of systems) { if (boot.error) break; await s.init?.(); }
+performance.mark('cu init'); for (const s of systems) { if (boot.error) break; await s.init?.(); performance.mark('cu ' + s.name); } // marks: tools/start_probe.mjs
 if (!systems.some(s => s.name === 'hud')) { document.getElementById('boot')!.classList.add('hidden'); boot.ready(); }
 const [core, venueData] = await outlines;
 const checkLate = ridePlacement(ctx,bike.reset,placementLandmarks(ctx),core ?? {},venueData?.venues ?? {});
@@ -126,13 +136,13 @@ if (!boot.error && (!q.has('raw') || q.has('y'))) {
 }
 // ?wet=0..1 sets the wetness for a test link after the HUD has read the saved weather (the HUD only writes env.wet while it eases towards its setting)
 if (q.has('wet')) ctx.env.wet = Math.max(0, Math.min(1, +(q.get('wet') ?? 0) || 0));
-starting = false; releaseOpening.splice(0).forEach(clear=>clear());
+endOpening();
 resume = () => resumeURL(ctx.player, ctx.env.hour);
 size();
 const warm = createWarm(ctx, () => (ctx as any).sceneTarget?.() ?? null);
 // Direct links, graphics recovery and HUD-free rides skip the button. All listeners are now installed.
 if (!boot.error && !ctx.awaitingStart) ctx.emit('start', {});
-/* the start button waits for the first tiles and the landmarks beside the rider to be on the GPU (at most 4 s) and for the automatic level (at most 2.5 s) */ { let t0 = 0; world.hold = () => { if (!ctx.awaitingStart) return false; const now = performance.now(), dt = now - (t0 ||= now); return ((!warm.idle || !!ctx.heroPending) && dt < 4000) || (!!(ctx as any).levelOpen && dt < 2500); }; }
+/* the start button waits for the first tiles and the landmarks beside the rider to be on the GPU (at most 4 s) and for the automatic level (at most 2.5 s; on a phone it goes on behind the title) */ { let t0 = 0; world.hold = () => { if (!ctx.awaitingStart) return false; const now = performance.now(), dt = now - (t0 ||= now); return ((!warm.idle || !!ctx.heroPending) && dt < 4000) || (!phone && !!(ctx as any).levelOpen && dt < 2500); }; }
 let last = performance.now(); const stats = { ms: 0, frames: 0, calls: 0, tris: 0 };
 const frame = (now: number) => {
   if (screenRatio !== devicePixelRatio) size();

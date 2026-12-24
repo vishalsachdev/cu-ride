@@ -300,7 +300,7 @@ def write_json(site, lv):
     d = dict(name='State Farm Center', model='sfc.bin', x=site.anchor[0], z=site.anchor[1], y=round(site.y, 2), yaw=0, radius=round(rad + 4, 1), lod=[160, 520, 4200],
              hide=dict(names=['State Farm Center', 'Assembly Hall'], ids=v['hide'], far=v.get('far', []), ring=[round(float(q), 2) for q in site.ring.reshape(-1)], pad=1.5),
              skip=['State Farm Center', 'Assembly Hall', 'sfc'], source='venues.json (OSM/Overture outline, USGS lidar); dome axis fitted from lidar',
-             collide=[], collideLines=[], circles=[[round(float(DOME_C[0]), 1), round(float(DOME_C[1]), 1), 58.0]],
+             collide=[], collideLines=[], circles=[[round(float(DOME_C[0]), 1), round(float(DOME_C[1]), 1), 59.5]],
              flood=[flood(a, 70.0, 4.3, 50.0, 12.0, 0.8) for a in (60, 120, 240, 300)])
     json.dump(d, open(os.path.join(OUTDIR, 'sfc.json'), 'w'), indent=1)
 

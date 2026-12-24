@@ -184,21 +184,23 @@ export function createPost(ctx: Ctx): System {
   let fused = false, wetPass: WetSourcePass | null = null, sceneRT: THREE.WebGLRenderTarget | undefined, grade: GradeEffect, composer: EffectComposer, bloom: BloomEffect, W = 1, H = 1, base = 1, scale = 1;
   const fixed = qp.get('dyn') === '0'; // ?dyn=0 pins the full resolution for benchmarks
   let autoQ: { level: number; label: string } | null = null, aoPass: InstanceType<typeof N8AOPostPass> | null = null;
-  /** A phone on Auto starts at its own top step and has more below it than a computer: the pixels first, then the multisampling and the tree detail, then the ambient occlusion. Its last step down, 'low', is a fresh page load. */
+  /** A phone on Auto starts at its own top step and has more below it than a computer: the pixels first, then the tree detail, then the ambient occlusion. Its last step down, 'low', is a fresh page load. */
   const phoneAuto = () => phone && ctx.quality === 'medium' && !!(ctx as any).auto;
   const levels = (): { label: string; s: number; ms: number; bal: boolean; ao: boolean }[] => {
     const b = base, s1 = Math.min(1, 1.25 / b), ms = (s: number) => (b * s >= 1.249 ? 2 : 4);
     if (phoneAuto()) {
-      const L = [{ label: 'Phone 1.25', s: s1, ms: 2, bal: false, ao: true }, { label: 'Phone balanced', s: s1, ms: 0, bal: true, ao: true }, { label: 'Phone light', s: Math.min(1, 1 / b), ms: 0, bal: true, ao: false }];
+      const L = [{ label: 'Phone 1.25', s: s1, ms: 2, bal: false, ao: true }, { label: 'Phone balanced', s: s1, ms: 2, bal: true, ao: true }, { label: 'Phone light', s: Math.min(1, 1 / b), ms: 2, bal: true, ao: false }]; // one sample count for all: another one makes the driver build every pipeline again, a freeze of 2 s in Safari
       return L.filter((x, i) => !i || x.s !== L[i - 1].s || x.ms !== L[i - 1].ms || x.bal !== L[i - 1].bal || x.ao !== L[i - 1].ao);
     }
     const L = [{ label: 'High ' + +b.toFixed(2), s: 1, ms: ms(1), bal: false, ao: true }]; // 2 samples once pixels are small (effective ratio 1.25 or more)
     if (s1 < 0.999) L.push({ label: 'High 1.25', s: s1, ms: 2, bal: false, ao: true }); L.push({ label: 'Balanced', s: s1, ms: 0, bal: true, ao: true }); return L;
   };
   let lvl = -1, mf: number[] = [], skip = 0, overT = 0, applied = false, measuring = false;
+  /** what is kept for the session: 'B' = Balanced on a computer, whose number depends on the display (1 or 2) */
+  const levelName = () => (!phoneAuto() && lvl === levels().length - 1 ? 'B' : String(lvl));
   const keep = (v: string) => { try { sessionStorage.setItem('cuRide.auto', v); } catch { /* private mode */ } };
   const setLevel = (i: number) => { const L = levels()[i]; lvl = i; apply(L.s); (ctx as any).setMsaa?.(L.ms); (ctx as any).treeBalance?.(L.bal); if (aoPass && !L.ao) { /* only ever stepping down: the occlusion pass leaves for good and gives its buffers back */ composer.removePass(aoPass); for (const v of Object.values(aoPass)) (v as { isWebGLRenderTarget?: boolean; dispose?(): void } | null)?.isWebGLRenderTarget && (v as { dispose(): void }).dispose(); aoPass = null; } autoQ!.label = L.label; win.length = 0; since = 0; overN = 0; };
-  let rode = false, settled = false, ahead = false, sun: any = null; ctx.on('start', () => { rode = true; });
+  let rodeAt = 0, rode = false, settled = false, ahead = false, sun: any = null; ctx.on('start', () => { rode = true; rodeAt = performance.now(); });
   const sunP = new THREE.Vector3(); let ex = -1, since = 0, overN = 0, started = false, probing = 0; const win: number[] = [];
   /** The canvas keeps its full size (resizing it costs a frame of 130 to 290 ms); only the buffers behind it shrink, and the last pass stretches them over the canvas. */
   const log: number[][] = []; let lastMed = 0; (ctx as any).scaleLog = log;
@@ -244,6 +246,16 @@ export function createPost(ctx: Ctx): System {
       (ctx as any).setMsaa = (n: number) => { if (sceneRT && sceneRT.samples !== n) { sceneRT.samples = n; sceneRT.dispose(); (window as any).CU?.warm?.again(); } }; // takes effect at the next render (one buffer reallocation)
       (ctx as any).sceneTarget = () => sceneRT ?? composer.inputBuffer; // what the scene is drawn into: src/core/warm.ts compiles and touches with it
       (ctx as any).composer = composer; (ctx as any).renderScale = () => scale; // tools/gpu.mjs times each pass through this
+      if (phone && !dbg.has('raw')) { // the driver has nothing to do while the other systems load: let it build the shaders of the passes now, side by side, not one after another in the first frame
+        const found = new Set<THREE.Material>(), seen = new Set<object>(), quad = new THREE.Mesh(new THREE.PlaneGeometry().deleteAttribute('normal')), /* the same inputs and the same target as the real draw, or three builds a second program */ stage = new THREE.Scene().add(quad), prev = renderer.getRenderTarget();
+        const walk = (v: any, depth: number) => { if (!v || typeof v !== 'object' || seen.has(v) || ArrayBuffer.isView(v) || v === scene || v === camera || v === renderer || v.isTexture || v.isWebGLRenderTarget) return; seen.add(v); if (v.isShaderMaterial) { found.add(v); return; } if (depth) for (const x of Object.values(v)) walk(x, depth - 1); };
+        const n8 = aoPass as any; if (n8?.depthMipsSupported && !n8.configuration.depthMips) { n8.depthMipsSupported = false; n8.configureAOPass(n8.configuration.depthBufferType, false); n8.effectShaderQuad.material.uniforms.depthMipAtlas.value = null; n8.depthMipAtlas.releaseTarget(); } // what N8AO does in its first render: before it, this would build a shader that is thrown away
+        for (const p of composer.passes) {
+          found.clear(); walk(p, 4);
+          for (const m of found) { quad.material = m; renderer.setRenderTarget(p.renderToScreen && m === (p as any).fullscreenMaterial ? null : composer.outputBuffer); try { renderer.compile(quad, camera, stage); } catch (e) { console.warn('[post] early shader', e); } }
+        }
+        renderer.setRenderTarget(prev); quad.geometry.dispose();
+      }
       ctx.render = dbg.has('raw') ? () => renderer.render(scene, camera) : (dt) => composer.render(dt);
       ctx.resize = (w, h) => {
         W = w; H = h;
@@ -256,7 +268,7 @@ export function createPost(ctx: Ctx): System {
           // The middle High step disappears at 1x. Preserve Balanced by name.
           const last = levels().length - 1;
           setLevel(phoneAuto() ? Math.min(lvl, last) : balanced ? last : Math.min(lvl, last - 1));
-          if (!measuring) keep(String(lvl));
+          if (!measuring) keep(levelName());
         } else apply(1);
       };
     },
@@ -269,14 +281,14 @@ export function createPost(ctx: Ctx): System {
         const wr = wetPass && e.wet > 0.05 ? Math.min(1, e.wet) * (0.4 + 0.6 * n) : 0; u.get('uWR')!.value = wr; if (wetPass) wetPass.enabled = wr > 0;
         if (wr > 0) wetPass!.before = () => { const c = ctx.camera, m = c.matrixWorld.elements, /* at render time: the bike moves the camera after this update */ ty = Math.tan((c.fov * Math.PI) / 360) / c.zoom; u.get('tScn')!.value = sceneRT!.texture; u.get('tSrc')!.value = wetPass!.rt.texture; wetPass!.exposure = u.get('uExposure')!.value; (u.get('uCR')!.value as THREE.Vector3).set(m[0], m[1], m[2]); (u.get('uCU')!.value as THREE.Vector3).set(m[4], m[5], m[6]); (u.get('uCF')!.value as THREE.Vector3).set(-m[8], -m[9], -m[10]); (u.get('uTan')!.value as THREE.Vector2).set(ty * c.aspect, ty); }; }
       const sy = e.sunDir.y, sk = THREE.MathUtils.smoothstep; e.rainSplit = true; const rain = e.rain ?? e.wet, cloud = Math.min(1, Math.max(e.cloud ?? 0, rain)), gold = sk(sy, 0.02, 0.1) * (1 - sk(sy, 0.2, 0.5)) * (1 - cloud);
-      u.get('uGold')!.value = gold; u.get('uWet')!.value = cloud; u.get('uRain')!.value = !(globalThis as any).CUSettings?.reduceMotion && rain > 0.02 ? Math.min(1, rain * 1.2) : 0; u.get('uRainLit')!.value = 0.3 - 0.22 * n; u.get('uTime')!.value = ctx.time % 1000; u.get('uAspect')!.value = W / H;
+      u.get('uGold')!.value = gold; u.get('uWet')!.value = cloud; u.get('uRain')!.value = !(globalThis as any).CUSettings?.reduceMotion && rain > 0.02 ? Math.min(1, rain * 1.2) : 0; u.get('uRainLit')!.value = 0.3 - 0.22 * n; if (!(globalThis as any).CUSettings?.reduceMotion) u.get('uTime')!.value = (u.get('uTime')!.value + dt) % 1000; /* else the puddles stand still too, and go on from there */ u.get('uAspect')!.value = W / H;
       impacts.update(dt, H*base*scale);
       u.get('uLean')!.value = 0.05 + Math.min(0.2, ctx.player.speed * 0.012);
       // sun glare: project the sun to the screen; only while it is in front of the camera and near the horizon
       sunP.copy(ctx.camera.position).addScaledVector(e.sunDir, 1000).project(ctx.camera); const front = sunP.z < 1 && sy > -0.02;
       (u.get('uSunUV')!.value as THREE.Vector2).set(sunP.x * 0.5 + 0.5, sunP.y * 0.5 + 0.5); u.get('uGlow')!.value = front ? (0.12 + 0.5 * gold) * (1 - cloud) * sk(sy, -0.02, 0.05) : 0; (u.get('uSunCol')!.value as THREE.Color).copy(e.sunColor); bloom.intensity = 0.32 * (1 - 0.4 * n) + 0.12 * gold;
       if (autoQ && !fixed && !applied && W > 1) { // automatic quality: start at the level kept for this session, or at the top
-        applied = true; if (autoQ.level === 99) { autoQ.label = 'Medium'; measuring = false; } else { setLevel(Math.min(Math.max(0, autoQ.level), levels().length - 1)); measuring = autoQ.level < 0; skip = 8; }
+        applied = true; if (autoQ.level === 99) { autoQ.label = 'Medium'; measuring = false; } else { const last = levels().length - 1; setLevel(Math.min(Math.max(0, autoQ.level), phoneAuto() || autoQ.level === 98 ? last : last - 1)); /* a number under 98 is a High step: on another display it must not become Balanced */ measuring = autoQ.level < 0; skip = 8; }
       }
       // The level is chosen behind the title, with the shadow redrawn every frame as when riding: a step reallocates the buffers and, with another sample count, makes the driver build every pipeline again.
       const warm = (window as any).CU?.warm, title = !rode && ctx.paused; (ctx as any).levelOpen = title && !!autoQ && autoQ.level !== 99 && !settled; if (fixed || ctx.time < 2.5 || (ctx.paused && !title)) return;
@@ -285,16 +297,17 @@ export function createPost(ctx: Ctx): System {
       if (title && !measuring && autoQ && autoQ.level !== 99) { const L = levels(), n = L[Math.min(lvl + 1, L.length - 1)].ms, ms = L[lvl].ms; if (!ahead && n !== ms) { ahead = true; (ctx as any).setMsaa?.(n); return; } if (ahead) (ctx as any).setMsaa?.(ms); settled = true; return; }
       // dynamic resolution on the median of 48-frame windows (a vsynced display makes the frame time 8.3, 16.7, 25 ms ...). The first window after the start picks the scale the cost model predicts;
       // later it only steps down, and only after three windows in a row over budget, so one spike changes nothing. It never goes up again (a rider sees every step), and never below an effective pixel ratio of 1.25.
+      const rodeFor = rode ? (performance.now() - rodeAt) / 1000 : 0; if (phone && rode && rodeFor < 4) { mf = []; win.length = since = 0; skip = 8; return; } // right after Start the frames are slow from loading, not from the picture
       if (autoQ && measuring) { // about a second on the start screen, once the first tiles are up: step down the ladder until the median frame fits a 60 Hz display
-        const w = (window as any).CU?.world; if (document.hidden || !(w && w.ready >= 9 && w.pending === 0)) return; if (skip > 0) { skip--; return; }
+        const w = (window as any).CU?.world; if (document.hidden || !(w && ((w.ready >= 9 && w.pending === 0) || (phone && rode && rodeFor > 15)))) return; if (phone && !warm?.idle && !(rode && rodeFor > 15)) { mf = []; skip = 8; return; } /* on a line that never stops loading, or at the edge of the map with fewer than nine tiles, measure after 15 s all the same */ if (skip > 0) { skip--; return; }
         mf.push(dt * 1000); if (mf.length < 30) return; const so = [...mf].sort((a, b) => a - b), m = so[15], locked = so[3] >= 15.8; mf = []; lastMed = m; // locked: a 60 Hz display shows 16.7 for everything that fits, so only a median over 15.5 that is not locked steps down
-        if (m <= 15.5 || (locked && m <= 17.4 && late(so) <= .1)) { measuring = false; keep(String(lvl)); } else if (lvl < levels().length - 1) { setLevel(lvl + 1); skip = 8; } else { measuring = false; keep('M'); } // Medium starts with the next page load: a reload here would throw a rider out about 12 s into the ride
+        if (m <= 15.5 || (locked && m <= 17.4 && late(so) <= .1)) { measuring = false; keep(levelName()); } else if (lvl < levels().length - 1) { setLevel(lvl + 1); skip = 8; } else { measuring = false; keep('M'); } // Medium starts with the next page load: a reload here would throw a rider out about 12 s into the ride
         return;
       }
       win.push(dt * 1000); if (win.length > 48) win.shift(); since++; if (since < 48) return; since = 0;
       const med = [...win].sort((a, b) => a - b)[24], fix = 5, floor = Math.min(1, 1.25 / base), span = win.reduce((a, b) => a + b, 0), slow = med > OVER || (med > 15.5 && late(win) > .15); lastMed = med; win.length = 0;
       if (autoQ) { // riding: no steps, except one level down after about 10 s of overload; a good window takes its time off again
-        overT = slow ? overT + span : Math.max(0, overT - span); if (overT >= 10000 && autoQ.level !== 99 && lvl < levels().length - 1) { overT = 0; setLevel(lvl + 1); keep(String(lvl)); } return;
+        overT = slow ? overT + span : Math.max(0, overT - span); if (overT >= 10000 && autoQ.level !== 99 && lvl < levels().length - 1) { overT = 0; setLevel(lvl + 1); keep(levelName()); } return;
       }
       if (med <= OVER) { overN = 0; started = true; return; }
       if (started && ++overN < 3) return;

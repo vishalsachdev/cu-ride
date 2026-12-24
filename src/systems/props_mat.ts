@@ -66,7 +66,7 @@ async function loadArrays(size: number, aniso: number) {
 export async function createMaterials(ctx: Ctx, atlas: THREE.Texture, sig: THREE.Texture) {
   const lo = phone || ctx.quality === 'low', arr = await loadArrays(lo ? 256 : 512, 8);
   for (const texture of [arr.c, arr.n, arr.a]) staticTexture(texture);
-  const shared = { uNight: ctx.uniforms.uNight, uTime: ctx.uniforms.uTime, uSig: { value: sig }, ...lampUniforms };
+  const shared = { uNight: ctx.uniforms.uNight, uTime: ctx.uniforms.uTime, uSig: { value: sig }, /** how far the eye has opened (1 at noon, about 7 at night), written by props.ts: a signal lamp divides by it, so that it keeps its colour at every hour */ uEye: { value: 1 }, ...lampUniforms };
   const vert = (s: THREE.WebGLProgramParametersWithUniforms, props: boolean) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vWP;${props ? 'attribute vec4 aC; attribute vec2 aE; varying vec4 vC; varying vec2 vEm; varying vec2 vUvP;' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;${props ? 'vC=aC; vEm=aE; vUvP=uv;' : ''}`);
@@ -79,14 +79,14 @@ export async function createMaterials(ctx: Ctx, atlas: THREE.Texture, sig: THREE
     vert(s, true);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
 precision highp sampler2DArray;
-uniform sampler2DArray tC,tN,tA; uniform float uScale[6]; uniform vec3 uGain[6]; uniform float uNight; uniform sampler2D uSig; ${LAMP_GLSL}
+uniform sampler2DArray tC,tN,tA; uniform float uScale[6]; uniform vec3 uGain[6]; uniform float uNight,uEye; uniform sampler2D uSig; ${LAMP_GLSL}
 varying vec3 vWP; varying vec4 vC; varying vec2 vEm; varying vec2 vUvP;`)
       .replace('#include <color_fragment>', `
 int ly=int(vC.a*255.+.5); int li=min(ly,5); vec2 tuv=vUvP*uScale[li]; vec3 tp=vec3(tuv,float(li));
 vec3 tcol=texture(tC,tp).rgb, tarm=texture(tA,tp).rgb, tnm=texture(tN,tp).xyz*2.-1.;
 vec3 tone=tcol*uGain[li];if(ly==0)tone=vec3(mix(1.,dot(tone,vec3(.333)),.45));   // paint and zinc have one colour: the photo gives wear, not hue (its channels, levelled one by one, made pink and blue blotches)
 diffuseColor.rgb*=ly<6? vC.rgb*tone : vC.rgb;`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=ly<6? clamp(ly==0? mix(.55,tarm.g,.4) : tarm.g*.9+.05,.12,1.) : (ly==6||ly==10? .16 : ly==7? .9 : ly==9? .85 : .5);`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor=ly<6? clamp(ly==0? mix(.55,tarm.g,.4) : tarm.g*.9+.05,.12,1.) : (ly==6||ly==10? .16 : ly==7? .9 : ly==9? .85 : int(vEm.x+.5)==2? .3 : .5);`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor=ly==0? .3 : ly==5? tarm.b*.7 : 0.;`)
       .replace('#include <normal_fragment_maps>', `
 if(ly<6){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 st0=dFdx(tuv),st1=dFdy(tuv); vec3 N=normal; vec3 q1p=cross(q1,N),q0p=cross(N,q0);
@@ -95,7 +95,7 @@ if(ly<6){ vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition); vec2 st0=dFdx(tu
       .replace('#include <aomap_fragment>', `float occ=ly<6? mix(1.,tarm.r,.85):1.; reflectedLight.indirectDiffuse*=occ; reflectedLight.indirectSpecular*=occ;`)
       .replace('#include <emissivemap_fragment>', `${night}
 if(ly==8){ int m=int(vEm.x+.5); float k=0.; if(m==1) k=lampOn; else if(m==2){ int id=int(vEm.y+.5); k=texelFetch(uSig,ivec2(id&127,id>>7),0).r; } else if(m==3) k=1.;
-  totalEmissiveRadiance+=vC.rgb*(m==2?mix(1.5,3.2,lampOn):m==1?4.:2.5)*k; diffuseColor.rgb*=m==2?mix(.07,.25,k):.25+.75*(1.-k); /* a signal lens that is off is dark glass, not paint */ }`)
+  totalEmissiveRadiance+=vC.rgb*(m==2?mix(1.7,2.4,uNight)/uEye:m==1?4.:2.5)*k; diffuseColor.rgb*=m==2?.02:.25+.75*(1.-k); /* a signal lens is dark tinted glass; only its lamp gives it colour, and never so much that the colour burns out to white */ }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 { vec3 wn=normalize((vec4(normal,0.)*viewMatrix).xyz); reflectedLight.directDiffuse+=lampLight(vWP,wn)*diffuseColor.rgb*RECIPROCAL_PI; }`);
   };
@@ -142,13 +142,13 @@ diffuseColor.rgb=kindC==12? vec3(.02,.02,.022) : link? vec3(.34,.35,.36) : mix(v
   /** additive glow billboards, light pools on the ground and lit signal lenses */
   const fx = new THREE.ShaderMaterial({
     uniforms: { ...shared, uFar: { value: 700 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    vertexShader: `attribute vec2 aQ; attribute vec3 aA; attribute vec3 aK; attribute vec2 aE; uniform float uNight,uFar; uniform sampler2D uSig; varying vec2 vQ; varying vec3 vK; varying float vI,vT;
+    vertexShader: `attribute vec2 aQ; attribute vec3 aA; attribute vec3 aK; attribute vec2 aE; uniform float uNight,uFar,uEye; uniform sampler2D uSig; varying vec2 vQ; varying vec3 vK; varying float vI,vT;
 void main(){
-  int m=int(aE.x+.5); float on=1.; if(m==1) on=smoothstep(.08,.4,uNight); else if(m==2){ int id=int(aE.y+.5); on=texelFetch(uSig,ivec2(id&127,id>>7),0).r; }
+  int m=int(aE.x+.5); float on=1.; if(m==1) on=smoothstep(.08,.4,uNight); else if(m==2){ int id=int(aE.y+.5); on=texelFetch(uSig,ivec2(id&127,id>>7),0).r*smoothstep(.2,1.,uNight)*1.6/uEye; }
   vec3 cw=(modelMatrix*vec4(position,1.)).xyz; float d=distance(cw,cameraPosition), R=aA.x; vT=aA.y;
   float fade=aA.y<.5? 1.-smoothstep(uFar*.8,uFar,d) : (1.-smoothstep(uFar*.6,uFar*.9,d))*mix(.3,1.,smoothstep(35.,75.,d));   // near the rider the light buffer lights the ground itself; further out only this pool does
   vQ=aQ; vK=aK; vI=on*fade*aA.z; if(vI<.002){ gl_Position=vec4(2.,2.,2.,1.); return; }
-  if(aA.y<.5){ vec4 mv=modelViewMatrix*vec4(position,1.); mv.xy+=aQ*R*(1.+d*.012); gl_Position=projectionMatrix*mv; }
+  if(aA.y<.5){ vec4 mv=modelViewMatrix*vec4(position,1.); mv.xy+=aQ*R*(1.+.012*(m==2? max(d-50.,0.) : d)); /* the halo of a signal lamp stays off the lens above and below it while the lenses can be told apart */ gl_Position=projectionMatrix*mv; }
   else gl_Position=projectionMatrix*modelViewMatrix*vec4(position+vec3(aQ.x*R,0.,aQ.y*R),1.);
 }`,
     fragmentShader: `varying vec2 vQ; varying vec3 vK; varying float vI,vT;

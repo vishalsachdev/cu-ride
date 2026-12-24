@@ -4,13 +4,18 @@ import type { Solids } from '../core/types';
 import { NOISE } from '../core/textures';
 import { LAMP_GLSL, lampUniforms } from '../systems/props';
 import { fadeMaterial } from './detail';
+import { phone } from '../core/device';
 /** Alma Mater (Lorado Taft, unveiled 11 June 1929): the mother figure in an academic robe stands before a bronze klismos throne with a drum back, arms out,
  *  palms open. Labor (apron, bare chest) and Learning (chiton, scaled aegis) join hands over the throne. Position: OSM node 634161668.
  *  She looks along the axis of the plaza at the corner of Green and Wright: OSM way 561583006, first reach (17.97, 18.56). Photograph IMG 1148 on Commons,
  *  taken from the bed between the two walks, shows her frontal with the Altgeld tower and turret on the right; the bearings fit this axis within a few degrees.
  *  Model, sizes and sources: tools/hero/alma.md, public/landmarks/ALMA_SOURCES.md. Only the coarse geometry casts shadows. */
 export const ALMA = { pos: [0.2, -7.3] as [number, number], facing: Math.atan2(-17.97, -18.56) };
-export const ALMA_FILES = ['landmarks/alma_near.bin', 'landmarks/alma_mid.bin', 'landmarks/alma_far.bin'];
+const FINE = 'landmarks/alma_near.bin';
+/** A phone takes the near level and its two pictures (1.5 MB, 9 MB of graphics memory) after Start, when the rider is within FETCH_WITHIN metres; a ride that begins beside the statue has them behind the title.
+ *  They are drawn from NEAR_RANGE on, and the usual start is 32 m away. Until they are there the middle level stands in, then the near one fades in. */
+export const ALMA_FILES = [phone ? 'landmarks/alma_mid.bin' : FINE, 'landmarks/alma_mid.bin', 'landmarks/alma_far.bin'];
+const FETCH_WITHIN = 120, riding = () => { const C = (window as any).CU; return rode ||= !!C && !C.ctx.awaitingStart && (C.ready || C.ctx.time > 15); }; let rode = false;
 const TOP = 1.80;                     // top of the bronze plinth above the pavement (estimate from photographs, plus or minus 0.15)
 const NEAR_RANGE = 24, MID_FROM = 18; // complementary screen masks over a six metre transition
 
@@ -94,7 +99,7 @@ export function* almaMater(B: Builder, x: number, y: number, z: number, lod: boo
 }
 
 /** Near and middle bronze levels and the inscription, drawn with their own material. */
-export interface AlmaExtra { near: THREE.Mesh; mid: THREE.Mesh; sign: THREE.Mesh; nearWeight: THREE.IUniform<number>; relief: THREE.IUniform<number>; mapped: boolean }
+export interface AlmaExtra { near: THREE.Mesh; mid: THREE.Mesh; sign: THREE.Mesh; nearWeight: THREE.IUniform<number>; relief: THREE.IUniform<number>; mapped: boolean; /** how much of the near level may show: 1, or on a phone growing to 1 after it has come */ came: number; /** phone: the near level is not there yet; called while the rider is close, it fetches and builds it in slices and is gone when that is done */ fetch?: () => void }
 
 /** alma_near.bin / alma_mid.bin: u32 nv, u32 ni; i16 positions (/8192); i8 normals; sqrt-encoded u8 colours (occlusion); u16 uv (/65535); u16 indices.
  *  Base and plinth are built here and appended. */
@@ -207,7 +212,7 @@ export function almaFarMaterial(fade: THREE.IUniform<number>, night: THREE.IUnif
 
 /** Cut letters. Left half: the front of the block. Right half: the wing on the viewer's left. Words and places read from Commons photographs of 2011 and 2014. */
 function inscription(): THREE.CanvasTexture {
-  const c = document.createElement('canvas'); c.width = 2048; c.height = 768; const g = c.getContext('2d')!;
+  const c = document.createElement('canvas'); const k = phone ? .5 : 1; c.width = 2048 * k; c.height = 768 * k; const g = c.getContext('2d')!; g.scale(k, k); // a phone: 2 MB of graphics memory instead of 8
   const line = (t: string, x: number, y: number, px: number, w: number) => {
     let sp = px * .06; const set = () => { g.font = `${px}px "Trajan Pro","Cinzel","Palatino Linotype","Palatino","Book Antiqua",Georgia,serif`; (g as any).letterSpacing = `${sp}px`; };
     set(); sp = Math.max(0, sp + (w - g.measureText(t).width) / t.length); if (sp > px * .28) sp = px * .28; set(); g.textAlign = 'center'; g.textBaseline = 'alphabetic';
@@ -251,7 +256,7 @@ export function* almaExtras(x: number, y: number, z: number, fade: THREE.IUnifor
   const tex = inscription(); yield;
 
   const sign = new THREE.Mesh(signGeometry(), fadeMaterial(signMaterial(tex, uNight), true, fade)); sign.position.set(x, y, z); sign.rotation.y = ALMA.facing; sign.visible = false;
-  const extra = { near: nearMesh, mid: midMesh, sign, nearWeight, relief: cavOn, mapped: false };
+  const extra: AlmaExtra = { near: nearMesh, mid: midMesh, sign, nearWeight, relief: cavOn, mapped: false, came: phone ? 0 : 1 };
   // maps load in the background; the statue shows with vertex colours until they arrive
   const base = document.baseURI, ld = new THREE.TextureLoader();
   const prep = (t: THREE.Texture) => { t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t; };
@@ -262,17 +267,31 @@ export function* almaExtras(x: number, y: number, z: number, fade: THREE.IUnifor
     mat.normalMap = nrmTex; mat.normalMapType = THREE.ObjectSpaceNormalMap; mat.needsUpdate = true;
     cav.value = cavTex; extra.mapped = true;
   };
-  ld.load(new URL('landmarks/alma_nrm.jpg', base).href, (t) => { if (disposed) return t.dispose(); nrmTex = prep(t); ready(); }, undefined, (e) => console.error('[landmark] alma normal map', e));
-  ld.load(new URL('landmarks/alma_cav.jpg', base).href, (t) => { if (disposed) return t.dispose(); cavTex = prep(t); ready(); }, undefined, (e) => console.error('[landmark] alma relief map', e));
+  const maps = () => {
+    ld.load(new URL('landmarks/alma_nrm.jpg', base).href, (t) => { if (disposed) return t.dispose(); nrmTex = prep(t); ready(); }, undefined, (e) => console.error('[landmark] alma normal map', e));
+    ld.load(new URL('landmarks/alma_cav.jpg', base).href, (t) => { if (disposed) return t.dispose(); cavTex = prep(t); ready(); }, undefined, (e) => console.error('[landmark] alma relief map', e));
+  };
   nearMesh.material.addEventListener('dispose', () => {
     disposed = true; nrmTex?.dispose(); cavTex?.dispose(); tex.dispose();
   });
+  if (!phone) maps(); else {
+    let build: Generator<void, THREE.BufferGeometry> | undefined, asked = 0, tries = 0, coming = false;
+    const failed = (e: unknown) => { build = undefined; asked = performance.now(); console.warn('[landmark] alma near level', e); }; // the middle level stays; once more after 20 s, past the stored copy
+    extra.fetch = () => {
+      if (disposed) return;
+      if (build) { let r; try { r = build.next(); } catch (e) { return failed(e); } if (!r.done) return; nearMesh.geometry.dispose(); nearMesh.geometry = r.value; extra.fetch = undefined; maps(); return; }
+      if (coming || tries > 4 || (tries && performance.now() - asked < 20000)) return;
+      coming = true;
+      void fetch(new URL(FINE, base).href, tries++ ? { cache: 'reload' } : undefined).then(async (r) => { if (!r.ok) throw new Error(`${FINE}: ${r.status}`); const buf = await r.arrayBuffer(); build = bronzeGeometry(buf); }).catch(failed).finally(() => { coming = false; });
+    };
+  }
   return extra;
 }
 
 /** d = distance from the camera to the statue; detail = the shared detail mesh is showing (tile done, fade > 0). */
 export function almaUpdate(e: AlmaExtra, d: number, detail: boolean) {
-  const weight = e.nearWeight.value = 1 - THREE.MathUtils.smoothstep(d, MID_FROM, NEAR_RANGE);
+  if (e.fetch) { if (d < NEAR_RANGE + 2 || (d < FETCH_WITHIN && riding())) e.fetch(); } else if (e.came < 1) e.came = Math.min(1, e.came + .03);
+  const weight = e.nearWeight.value = e.came * (1 - THREE.MathUtils.smoothstep(d, MID_FROM, NEAR_RANGE));
   e.relief.value = e.mapped ? 1 - THREE.MathUtils.smoothstep(d, 11, MID_FROM) : 0;
   e.near.visible = detail && weight > 0; e.mid.visible = detail && weight < 1; e.sign.visible = detail;
 }

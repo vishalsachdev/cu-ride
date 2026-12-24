@@ -42,6 +42,9 @@ const FAR_FRAG = {
   rough: 'float roughnessFactor=.85;', metal: 'float metalnessFactor=0.;', normal: '', ao: 'float hao=vHs.x;reflectedLight.indirectDiffuse*=hao;', emit: `if(uGl>=0.&&abs(vHs.y*255.-uGl)<.5){${NIGHT}if(hN>0.)totalEmissiveRadiance+=farGlow()*hN;}`, spec: '', env: '', out: '',
 };
 
+/** A browser may still hold the slot table of an earlier visit: a slot it does not know takes the plain one of its family (bronze_statue: bronze), so a statue is never stone. */
+const slotOf = (slots: Record<string, SlotDef>, name = ''): SlotDef => slots[name] ?? slots[name.split('_')[0]] ?? slots['concrete'];
+
 export class HeroMaterials {
   slots: Record<string, SlotDef> = {};
   arr?: { c: THREE.DataArrayTexture; n: THREE.DataArrayTexture; a: THREE.DataArrayTexture };
@@ -86,7 +89,7 @@ export class HeroMaterials {
   make(names: string[], far: boolean, lu: LevelUniforms): THREE.MeshStandardMaterial {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }), sh = this.shared(), F = far ? FAR_FRAG : NEAR_FRAG, A: THREE.Vector4[] = [], B: THREE.Vector4[] = [], C: THREE.Vector4[] = [], D: number[] = [];
     for (let i = 0; i < MAX; i++) {
-      const def = this.slots[names[i]] ?? this.slots['concrete'], flat = new THREE.Color(def.rgb), tint = def.tex ? def.tint : [flat.r, flat.g, flat.b], e = def.emit ?? [0, 0, 0];
+      const def = slotOf(this.slots, names[i]), flat = new THREE.Color(def.rgb), tint = def.tex ? def.tint : [flat.r, flat.g, flat.b], e = def.emit ?? [0, 0, 0];
       A.push(new THREE.Vector4(def.tex ? this.layers.indexOf(def.tex) : -1, def.tile || 1, def.metal, def.tex ? def.ns : 0)); B.push(new THREE.Vector4(tint[0], tint[1], tint[2], def.glass ?? 0)); C.push(new THREE.Vector4(e[0], e[1], e[2], def.rough[0])); D.push(def.rough[1]);
     }
     const own = { uSA: { value: A }, uSB: { value: B }, uSC: { value: C }, uSD: { value: D }, uFade: lu.fade, uFlip: lu.flip, uFlP: lu.floods.p, uFlD: lu.floods.d, uFlC: lu.floods.c, uPal: lu.pal, uHallA: lu.hallA, uHallB: lu.hallB, uOrg: lu.org, uRooms: lu.rooms, uGl: lu.glass };
@@ -102,6 +105,6 @@ export class HeroMaterials {
   }
 }
 export function palette(slots: Record<string, SlotDef>, names: string[]): THREE.Vector3[] {
-  const p = Array.from({ length: 16 }, () => new THREE.Vector3(.5, .5, .5)); names.slice(0, 16).forEach((n, i) => { const c = new THREE.Color(slots[n]?.rgb ?? '#888888'); p[i].set(c.r, c.g, c.b); }); return p;
+  const p = Array.from({ length: 16 }, () => new THREE.Vector3(.5, .5, .5)); names.slice(0, 16).forEach((n, i) => { const c = new THREE.Color(slotOf(slots, n)?.rgb ?? '#888888'); p[i].set(c.r, c.g, c.b); }); return p;
 }
 export const proxyMaterial = () => { const m = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }); return m; };

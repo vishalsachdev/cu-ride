@@ -424,7 +424,7 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       if (lastView !== 'first') { cam.near = 0.08; cam.updateProjectionMatrix(); tuck = 0; hidden = false; }
       rig.root.updateMatrixWorld(true); eye.copy(rig.eyeFP); rig.body.localToWorld(eye); cam.position.copy(eye); if (!calm) cam.position.y += (Math.random() - 0.5) * shake * 0.004;
       const hh = o.h + yaw + camInto * 0.8, cp = Math.cos(T.cam.fpPitch - pit * 0.6); fwdV.set(Math.sin(hh) * cp, Math.sin(T.cam.fpPitch - pit * 0.6), -Math.cos(hh) * cp); look3.copy(cam.position).addScaledVector(fwdV, 10); cam.up.set(0, 1, 0); cam.lookAt(look3); cam.rotateZ(roll * 0.4);
-      const fov = T.cam.fpFov + sp * 0.8; if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
+      const fov = T.cam.fpFov + (calm ? 0 : sp * 0.8); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
     } else {
       if (lastView === 'first') { camReady=false; cam.near = 0.25; cam.updateProjectionMatrix(); hidden = false; rig.hideRider(false); rig.setFirstPerson(false); }
       camH = camReady ? camH + wrap(o.h - camH) * (1 - Math.exp(-dt * T.cam.headingRate)) : o.h; camY = camReady ? camY + (o.y - camY) * (1 - Math.exp(-dt * 9)) : o.y;
@@ -434,6 +434,19 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       const e=C.elev+pit*.9, D=camD+Math.min(sp,10)*.04;
       const reach=THREE.MathUtils.lerp(D*Math.cos(e),Math.min(D,2.6),tuck);
       const room=(a:number)=>space.sweep(ax_,az_,ax_-Math.sin(a)*reach,az_+Math.cos(a)*reach,C.radius,C.pass)*reach;
+      // Ground above the line from the rider to the lens hides him like a
+      // wall, a creek bank he just rode down for one. Stop short of it.
+      // Not under a bridge: there the ground beside him is the road above.
+      const hill=(a:number,d:number)=>{
+        const rise=(C.height+Math.tan(e)*d-1.15)/d;
+        const over=(s:number)=>ground(ax_-Math.sin(a)*s,az_+Math.cos(a)*s)+.2>o.y+1.15+rise*s;
+        for (let k=1;k<5;k++) if (over(d*k/4)) {
+          let lo=d*(k-1)/4,hi=d*k/4;
+          for (let n=0;n<3;n++) { const m=(lo+hi)/2; if (over(m)) hi=m; else lo=m; }
+          return Math.max(lo,1.4);
+        }
+        return d;
+      };
       const straight=room(base);
       // Keep the chosen shoulder until the whole arm clears the corner.
       // A short obstruction shouldn't make the view hunt between sides.
@@ -449,7 +462,7 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       swing=camReady?swing+clamp((swingTo-swing)*dt*5,-C.swingRate*dt,C.swingRate*dt):swingTo;
       const a=base+swing, allowed=a===base ? straight : room(a);
       const next=o.wa===0 ? allowed : room(a+clamp(o.wa*.2,-.3,.3));
-      const target=Math.min(allowed,(allowed+next)*.5);
+      const free=Math.max(.1,Math.min(allowed,(allowed+next)*.5)), target=cover ? free : hill(a,free);
       camD_=camReady?camD_+(target-camD_)*(1-Math.exp(-dt*(target<camD_?C.inRate:C.outRate))):target;
       const shoulder=1-sstep(camD_,.45,1.85);
       let rx=-Math.sin(a)*camD_+.22*Math.cos(a)*shoulder, rz=Math.cos(a)*camD_+.22*Math.sin(a)*shoulder;
@@ -465,9 +478,22 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       // the whole camera in as they cross the line of sight.
       // Apply the kick before clipping. Never kick the lens through a wall.
       const q={x:ax_+rx+Math.sin(o.h)*kick,z:az_+rz-Math.cos(o.h)*kick};
-      solids.resolve(q,.265);
-      rx=q.x-ax_; rz=q.z-az_;
       const clear=(u:number,v:number)=>space.sweep(ax_,az_,ax_+u,az_+v,.26,C.pass);
+      const goX=q.x-lastX, goZ=q.z-lastZ, met=solids.resolve(q,.265);
+      if (met && camReady) {
+        // A thin post met head on pushes the lens straight back in every
+        // picture. Lead it round the post, on the side it already leans to.
+        const go=Math.hypot(goX,goZ);
+        if (go>.002 && (q.x-lastX)*goX+(q.z-lastZ)*goZ<.5*go*go && clear(rx,rz)===1) {
+          const side=goZ*met.nx-goX*met.nz<0 ? -go : go;
+          for (const s of [side,-side]) {
+            const p={x:lastX-met.nz*s,z:lastZ+met.nx*s};
+            solids.resolve(p,.265);
+            if (solids.sweep(lastX,lastZ,p.x,p.z,.251)===1) { q.x=p.x; q.z=p.z; break; }
+          }
+        }
+      }
+      rx=q.x-ax_; rz=q.z-az_;
       const hit=clear(rx,rz);
       if (hit<1) {
         // Slide around a corner instead of cutting through a wall during
@@ -512,7 +538,7 @@ export function createBike(ctx: Ctx & {deckRide?:DeckRide}, input: { poll(speed?
       const la=o.h+yaw+camInto, lead=2.6*Math.max(lookK,shoulder*.5);
       look3.set(ax_+Math.sin(la)*lead,camY+1.05+shoulder*.33-pit*.8+(calm?0:o.bob*.4),az_-Math.cos(la)*lead);
       cam.up.set(0,1,0); cam.lookAt(look3); cam.rotateZ(roll*.13);
-      const fov = T.cam.fov + Math.min(sp, 12) * T.cam.fovSpeed + (calm ? 0 : o.sprint * 3); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
+      const fov = T.cam.fov + (calm ? 0 : Math.min(sp, 12) * T.cam.fovSpeed + o.sprint * 3); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 3); cam.updateProjectionMatrix(); }
     }
     // a hit throws the view forward for a moment (never in the calm setting)
     if (Math.abs(kick)>1e-4) {

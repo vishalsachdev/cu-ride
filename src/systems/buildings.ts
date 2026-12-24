@@ -22,7 +22,7 @@ export const nameHash = (s: string) => { let h = 2166136261; for (let i = 0; i <
 export function createBuildings(ctx: Ctx): System {
   const workers = tileWorkers(() => new W()), by = new Map<string, THREE.Mesh | null>();
   let n = 0, mat: THREE.MeshStandardMaterial, roads = new Map<string, Way[]>(), uses = new Map<string, [string, number, number, number, number, number][]>();
-  const atlas = new SignAtlas(), signTex = new THREE.CanvasTexture(atlas.canvas); signTex.colorSpace = THREE.NoColorSpace; signTex.generateMipmaps = true; signTex.minFilter = THREE.LinearMipmapLinearFilter; signTex.anisotropy = 4; signTex.flipY = true;
+  const atlas = new SignAtlas(), signTex = new THREE.CanvasTexture(atlas.canvas); signTex.colorSpace = THREE.NoColorSpace; signTex.generateMipmaps = true; signTex.minFilter = THREE.LinearMipmapLinearFilter; signTex.anisotropy = 4; signTex.flipY = true; signTex.format = THREE.RedFormat; signTex.premultiplyAlpha = true; // only the coverage: white letters multiplied by it, one byte a pixel (22 to 5.5 MB)
   // fronts of streets with a cited table (pipeline/green_street.py): units and storeys per building number, and one small sheet with all their lettering
   let fronts = new Map<number, { b?: FrontBuilding; u: FrontUnit[] }>(), rects: Record<string, SignRect> = {}; const frontTex = new THREE.DataTexture(new Uint8Array(4), 2, 2, THREE.RedFormat); frontTex.needsUpdate = true;
   async function loadFronts() {

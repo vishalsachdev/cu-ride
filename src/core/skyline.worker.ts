@@ -8,11 +8,15 @@ import type { VenueRec } from '../landmarks/venue_types';
 export interface SkylineJob {
   base: string; tile: number; x: number; z: number;
   skip?: number;
+  /** an attempt failed: read far.cut itself, not the packed copy */ plain?: boolean;
+  /** phone: small vertices and larger batches (fewer draw calls) */ compact?: boolean;
   landmarks: { slug: string; ring: number[] }[];
 }
 export interface MassBatch {
   through: number;
-  positions: Float32Array; normals: Float32Array; colors: Float32Array; seeds: Float32Array; indices: Uint32Array;
+  positions: Float32Array;
+  /** compact: four signed bytes a vertex */ normals: Float32Array | Int8Array;
+  /** compact: four 16 bit values a vertex, the fourth is the seed (then `seeds` is empty) */ colors: Float32Array | Uint16Array; seeds: Float32Array; indices: Uint32Array | Uint16Array;
   rows: { start: number; end: number; min: number[]; max: number[]; tile: string; hero?: string; shape?: Footprint }[];
 }
 const BLOCK = 1024;
@@ -28,25 +32,26 @@ function contains(shape: Footprint, x: number, z: number) {
   return inside;
 }
 
-async function build({ base, tile: T, x, z, landmarks, skip = 0 }: SkylineJob) {
+async function build({ base, tile: T, x, z, landmarks, skip = 0, compact = false, plain = false }: SkylineJob) {
   const tileKey = (x: number, z: number) => Math.floor(x / T) + '_' + Math.floor(z / T);
   // Venue matching is optional. Use it only if ready alongside the city.
   let replacements: Awaited<ReturnType<typeof venueFootprints>> = [];
   void venueFootprints(base).then(v => { replacements = v; });
-  const {meta} = await within(12000,signal => readCut(base + 'far.cut',signal));
+  const {meta} = await within(12000,signal => readCut(base + 'far.cut',signal,plain));
   let cursor = 0;
   const heroes = landmarks.filter(d => d.ring.length >= 6).map(d => ({
     slug: d.slug, shape: footprint(worldRing(d.ring, 0, 0, 1)),
   }));
   const lin = (a: number[]) => a.map((v) => Math.pow(v, 2.2)), tall = [[0.55, 0.3, 0.22], [0.5, 0.47, 0.42], [0.72, 0.68, 0.6], [0.45, 0.42, 0.4]].map(lin), low = [[0.74, 0.68, 0.54], [0.82, 0.82, 0.8], [0.56, 0.6, 0.62], [0.46, 0.52, 0.43], [0.6, 0.34, 0.25], [0.72, 0.62, 0.44]].map(lin);
 
-  // Bound both the upload and the number of spatial leaves handed to a frame.
+  // Bound both the upload and the number of spatial leaves handed to a frame. A compact vertex is 24 bytes instead of 40, and all of a batch fit a 16 bit index.
+  const most = compact ? [200, 60000] : [100, 32000];
   const positions: number[] = [], normals: number[] = [], colors: number[] = [], seeds: number[] = [], massIndices: number[] = [];
   type Group = { bounds: THREE.Box3; tile: string; hero?: string; shape?: Footprint; ranges: number[] };
   const groups = new Map<string, Group>();
   function flush(through: number) {
     if (!groups.size) return;
-    const rows: MassBatch['rows'] = [], indices = new Uint32Array(massIndices.length);
+    const rows: MassBatch['rows'] = [], indices = compact ? new Uint16Array(massIndices.length) : new Uint32Array(massIndices.length);
     let end = 0;
     for (const { bounds, tile, hero, shape, ranges } of spatialOrder([...groups.values()])) {
       const start = end;
@@ -54,8 +59,15 @@ async function build({ base, tile: T, x, z, landmarks, skip = 0 }: SkylineJob) {
         for (let i = ranges[j]; i < ranges[j + 1]; i++) indices[end++] = massIndices[i];
       rows.push({ start, end, min: bounds.min.toArray(), max: bounds.max.toArray(), tile, hero, shape });
     }
-    const batch: MassBatch = { through, positions: new Float32Array(positions), normals: new Float32Array(normals),
-      colors: new Float32Array(colors), seeds: new Float32Array(seeds), indices, rows };
+    let normal: MassBatch['normals'], color: MassBatch['colors'];
+    if (compact) {
+      const n = seeds.length; normal = new Int8Array(n * 4); color = new Uint16Array(n * 4);
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 3; k++) { normal[i * 4 + k] = Math.round(normals[i * 3 + k] * 127); color[i * 4 + k] = Math.round(colors[i * 3 + k] * 65535); }
+        color[i * 4 + 3] = Math.round(seeds[i] * 65535);
+      }
+    } else { normal = new Float32Array(normals); color = new Float32Array(colors); }
+    const batch: MassBatch = { through, positions: new Float32Array(positions), normals: normal, colors: color, seeds: new Float32Array(compact ? [] : seeds), indices, rows };
     postMessage(batch, [batch.positions.buffer, batch.normals.buffer, batch.colors.buffer, batch.seeds.buffer, indices.buffer]);
     positions.length = normals.length = colors.length = seeds.length = massIndices.length = 0;
     groups.clear();
@@ -79,7 +91,7 @@ async function build({ base, tile: T, x, z, landmarks, skip = 0 }: SkylineJob) {
       const hero = heroes.find(v => sameFootprint(shape, v.shape) || contains(v.shape, shape.x, shape.z))?.slug ??
         (venue && landmarks.find(d => d.slug === venue.slug)?.slug);
       if (venue && !hero) continue;
-      if (groups.size >= 100 || seeds.length + points.length * 5 > 32000) flush(cursor-1);
+      if (groups.size >= most[0] || seeds.length + points.length * 5 > most[1]) flush(cursor-1);
       const sd = hash(b[5], b[6]), pal = h > 9 ? tall : low, wall = pal[Math.floor(sd * pal.length) % pal.length];
       const roof = [r, gg, bb].map((v) => Math.pow(v / 255, 2.2));
       const ring = (shape.ccw ? points : points.slice().reverse()).map(([x, z]) => new THREE.Vector2(x, z));

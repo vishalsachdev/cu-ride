@@ -26,7 +26,7 @@
   } catch (e) { /* old browser */ }
   var tick = setInterval(function () {
     var n = document.getElementById('boot-status'); if (!n || window.__boot.running) { clearInterval(tick); return; }
-    if (!window.__boot.error) n.textContent = 'Loading the app and map data: ' + (bytes / 1048576).toFixed(1) + ' MB received';
+    if (!window.__boot.error) n.textContent = (patient ? 'Your connection is slow. Still loading: ' : 'Loading the app and map data: ') + (bytes / 1048576).toFixed(1) + ' MB received';
   }, 250);
   // browser extensions run their own scripts in every page: their errors are not ours and must not look like a failed load
   function foreign(file, err, msg) {
@@ -36,7 +36,7 @@
   }
   // Drawing can be suspended while hidden. Charge only visible time.
   // The limit is for a start that stands still: data that arrives (deadline.ts and the counter above call alive) starts it again.
-  var deadline, since, remaining = 45000, stopped = false, told = 0;
+  var deadline, since, remaining = 45000, stopped = false, told = 0, patient = false;
   function clock() { return globalThis.performance?.now() ?? Date.now(); }
   function visibility() {
     if (deadline != null) {
@@ -47,12 +47,17 @@
     if (document.hidden) return;
     since = clock();
     deadline = setTimeout(function () {
-      if (!document.hidden) fail('The city is taking too long to load. Check your connection and try again.');
+      if (document.hidden) return;
+      // The app itself is one large file, and its progress cannot be seen from here: on a very slow line it needs more than one limit.
+      if (!window.__boot.initializing && !patient) {
+        patient = true; deadline = null; remaining = 75000; return visibility();
+      }
+      fail('The city is taking too long to load. Check your connection and try again.');
     }, Math.max(0, remaining));
   }
   function alive() {
     if (stopped || clock() - told < 1000) return;
-    told = clock(); clearTimeout(deadline); deadline = null; remaining = 45000; visibility();
+    told = clock(); if (deadline != null) remaining -= told - since; clearTimeout(deadline); deadline = null; remaining = Math.max(45000, remaining); visibility(); // never shorter than what was left
   }
   function stopDeadline() {
     stopped = true;
@@ -86,6 +91,10 @@
   addEventListener('error', function (ev) {
     if (!foreign(ev.filename, ev.error, ev.message)) loadError();
   });
+  // an app file that cannot be fetched at all (the event does not bubble)
+  addEventListener('error', function (ev) {
+    var t = ev.target; if (t && t.tagName === 'SCRIPT' && t.type === 'module' && t.src && t.src.indexOf(location.origin) === 0) loadError();
+  }, true);
   addEventListener('unhandledrejection', function (ev) {
     if (!window.__boot.initializing && !foreign('', ev.reason, String(ev.reason && ev.reason.message || ev.reason))) loadError();
   });

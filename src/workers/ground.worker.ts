@@ -185,11 +185,16 @@ function frames(sf: Uint8Array, walks: Float32Array, plaza: Uint8Array, plazaDeg
 }
 
 // ---- aerial photo (farm tone), loaded on demand
-let aerial: Promise<{ d: Uint8ClampedArray; w: number; h: number } | null> | null = null;
-/** `url` is the smaller copy on a phone; `full` is asked for when that one is missing or damaged. Both share one time limit: a tile must not wait longer for its farm tone. */
-function loadAerial(url: string, full = url) {
-  return aerial ??= within(2500, signal => readAerial(url,signal).catch(e => { if (url === full || signal.aborted) throw e; return readAerial(full,signal); }))
-    .catch(() => { aerial=null; return null; });
+type Aerial = { d: Uint8ClampedArray; w: number; h: number } | null;
+let aerial: Promise<Aerial> | null = null, patience = 0;
+/** `url` is the smaller copy on a phone; `full` is asked for when that one is missing or damaged. A tile waits for its farm tone at most until 2.5 s after the request; the download goes on for the tiles that come later. */
+function loadAerial(url: string, full = url): Promise<Aerial> {
+  if (!aerial) {
+    patience = performance.now() + 2500;
+    aerial = within(60000, signal => readAerial(url,signal).catch(e => { if (url === full || signal.aborted) throw e; return readAerial(full,signal); }))
+      .catch(() => { aerial=null; return null; });
+  }
+  return Promise.race([aerial, new Promise<null>(r => setTimeout(r,Math.max(0,patience-performance.now()),null))]);
 }
 async function readAerial(url: string, signal: AbortSignal) {
   const r = await fetch(url,{signal});

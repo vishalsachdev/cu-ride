@@ -72,8 +72,8 @@ export class Net {
   /** does a lorry that drives along these lanes sweep over the body: on a straight the strip beside the line is enough, in a bend its corners swing out */
   static swept(g: Map<number, number[]>, x: number, z: number, h: number, L: number, W: number) {
     for (let i = Math.floor((x - 18) / 32); i <= Math.floor((x + 18) / 32); i++) for (let j = Math.floor((z - 18) / 32); j <= Math.floor((z + 18) / 32); j++) { const l = g.get(Net.K(i, j)); if (l) for (let k = 0; k < l.length; k += 5) {
-      const dx = l[k + 2] - l[k], dz = l[k + 3] - l[k + 1], d = Math.hypot(dx, dz) || 1, q = Math.atan2(dx, -dz); if (Math.abs(Math.sin(q - h)) < 0.03) continue; const u = Math.max(0, Math.min(d, ((x - l[k]) * dx + (z - l[k + 1]) * dz) / d)); if (Math.hypot(l[k] + dx / d * u - x, l[k + 1] + dz / d * u - z) > 7) continue;
-      for (let s = Math.max(0, u - 8); s <= Math.min(d, u + 8) + 0.5; s += 0.75) { const w = Math.min(s, d); if (Net.depth(l[k] + dx / d * w, l[k + 1] + dz / d * w, q, 7.7, 2.5, x, z, h, L, W) > 0.12) return true; } } } return false;
+      const dx = l[k + 2] - l[k], dz = l[k + 3] - l[k + 1], d = Math.hypot(dx, dz) || 1, q = Math.atan2(dx, -dz), deep = Math.abs(Math.sin(q - h)) < 0.03 ? 0.2 /* beside it on a straight or a gentle bend: a mirror's width */ : 0.12; const u = Math.max(0, Math.min(d, ((x - l[k]) * dx + (z - l[k + 1]) * dz) / d)); if (Math.hypot(l[k] + dx / d * u - x, l[k + 1] + dz / d * u - z) > 7) continue;
+      for (let s = Math.max(0, u - 8); s <= Math.min(d, u + 8) + 0.5; s += 0.75) { const w = Math.min(s, d); if (Net.depth(l[k] + dx / d * w, l[k + 1] + dz / d * w, q, 7.7, 2.5, x, z, h, L, W) > deep) return true; } } } return false;
   }
   /** metres that must stay free beside the line of a way: 1.5 on each side of anything that is driven on (a 3 m lane), 1 for cycleways, 0.6 for walks */
   static clearOf(h: string) { return h === 'cycleway' ? 1 : /^(footway|path|pedestrian|steps|corridor|bridleway|track)$/.test(h) ? 0.6 : 1.5; }
@@ -106,6 +106,8 @@ export class Net {
   /** where cars drive within r metres of a point, in the format of ways(): every lane and every turn, with the metres that must stay free beside its line (half a car and a hand; more where a bus runs, more in turns, where the tail cuts the corner). For the parked cars: a street with OSM lane tags has its lanes where the paint is, and that can be the kerb. In slices of 3 ms */
   async lanes(cx: number, cz: number, r: number) {
     const g = new Map<number, number[]>(), seen = new Set<number>(); let t0 = performance.now(); this.near(cx, cz, r, (e) => { if (!e.bike) seen.add(e.id); });
+    // a long street that belongs to this tile (its middle point is here) has its parked cars far outside too: the lanes that meet it there count as well
+    for (const id of [...seen]) { const p = this.edges[id].p, m = (p.length / 4 | 0) * 2; if (Math.max(Math.abs(p[m] - cx), Math.abs(p[m + 1] - cz)) > r * 0.72) continue; for (let k = 0; k + 3 < p.length; k += 2) { const L = Math.hypot(p[k + 2] - p[k], p[k + 3] - p[k + 1]), n = Math.max(1, Math.ceil(L / 40)); for (let i = 0; i <= n; i++) { const x = p[k] + (p[k + 2] - p[k]) * i / n, z = p[k + 1] + (p[k + 3] - p[k + 1]) * i / n; if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) > r - 45) this.near(x, z, 30, (e) => { if (!e.bike) seen.add(e.id); }); } } }
     const add = (p: Path, c: number) => { for (let i = 1; i < p.n; i++) { const x0 = p.xz[i * 2 - 2], z0 = p.xz[i * 2 - 1], dx = p.xz[i * 2] - x0, dz = p.xz[i * 2 + 1] - z0, m = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 24)); for (let q = 0; q < m; q++) { const u = q / m, w = (q + 1) / m, K = Net.K(Math.floor((x0 + dx * (u + w) / 2) / 32), Math.floor((z0 + dz * (u + w) / 2) / 32)); let l = g.get(K); if (!l) g.set(K, (l = [])); l.push(x0 + dx * u, z0 + dz * u, x0 + dx * w, z0 + dz * w, c); } } };
     for (const id of seen) { const e = this.edges[id];
       for (const d of [0, 1]) { if ((d === 0 && e.one === -1) || (d === 1 && e.one === 1)) continue; const ap = id * 2 + d, nl = this.lanesDir(e, d); if (e.svc && !this.routes.some((q) => q.ap.includes(ap))) continue;
@@ -145,7 +147,27 @@ export class Net {
       const ex = q[2] - q[0], ez = q[3] - q[1], D = ux * ez - uz * ex; if (Math.abs(D) < 0.5 * Math.hypot(ex, ez) || D === 0) continue; const wx = q[0] - x, wz = q[1] - z, d = (wx * ez - wz * ex) / D, t = (wx * uz - wz * ux) / D;
       if (t >= -0.1 && t <= 1.1 && d > s - 2 && d < s + 7) far = Math.max(far, d);
     }
-    if (far) s = Math.max(s, far + 1.9); this.sbs.set(ap, s); return s;
+    if (far) s = Math.max(s, far + 1.9); s = this.lineClear(ap, s); this.sbs.set(ap, s); return s;
+  }
+  private entries?: Map<number, number[]>;
+  /** streets that leave a junction at a flat angle beside one that comes in: metres after the junction where the two still share the ground (filled when the line of the one that comes in is asked for) */
+  readonly flat = new Map<number, number>();
+  /** moves a stop line back until nobody who drives through the junction touches the car that waits there. Bodies never enter each other, so such a pair stood for good: the one in the junction waited for the one at the line and the other way round. Clear of a car always; of a lorry when four metres are enough */
+  private lineClear(ap: number, s0: number, after = 8): number {
+    const e = this.edges[ap >> 1], nd = this.end(ap), c = this.cluster[nd]; if (e.bike || e.svc || this.dd[nd] < 3 || this.cluster[this.start(ap)] === c) return s0;
+    if (!this.entries) { this.entries = new Map(); for (const l of this.out.values()) for (const o of l) { const k = this.cluster[this.end(o)], q = this.entries.get(k); if (q) q.push(o); else this.entries.set(k, [o]); } }
+    const nl = this.lanesDir(e, ap & 1), A = { x: 0, z: 0, tx: 0, tz: 0 }, B = { x: 0, z: 0, tx: 0, tz: 0 }, pose: number[] = [], lorry: number[] = [], out: number[] = [], [nx, nz] = this.nodes[nd];
+    // every turn at every node of the junction, with 8 m of the lanes before and after it, driven on two axles
+    for (const a of this.entries.get(c) ?? []) { if (a === ap) continue; const ea = this.edges[a >> 1], k = this.lanesDir(ea, a & 1), m = this.nodes[this.end(a)]; if (Math.abs(m[0] - nx) + Math.abs(m[1] - nz) > 45) continue;
+      for (const b of this.out.get(this.end(a)) ?? []) { if (b === (a ^ 1) || b === ap) continue; const t = this.turnAt(a, b), eb = this.edges[b >> 1], nb = this.lanesDir(eb, b & 1); if (Math.abs(t) > 2.5) continue;
+        for (let l = 0; l < k; l++) { if (k > 1 && ((t > 0.6 && l !== k - 1) || (t < -0.6 && l !== 0))) continue; const pa = this.path(a, l), pb = this.path(b, t > 0.6 ? nb - 1 : t < -0.6 ? 0 : Math.max(0, Math.min(nb - 1, nb - k + l))), key = 'c' + pa.key + '>' + pb.key, had = this.paths.has(key), q = this.connector(pa, pb); if (!had) this.paths.delete(key);
+          const on = (d: number, o: typeof A) => (d < 0 ? Net.sample(pa, pa.len - q.ta + d, o) : d > q.len ? Net.sample(pb, q.tb + d - q.len, o) : Net.sample(q, d, o));
+          for (let d = -6; d < q.len + after; d += 0.7) for (const [ax, list] of [[1.4, pose], [2.2, lorry]] as const) { on(d + ax, A); on(d - ax, B); const x = (A.x + B.x) / 2, z = (A.z + B.z) / 2; if (Math.abs(x - nx) + Math.abs(z - nz) < 26 + after) { list.push(x, z, Math.atan2(A.x - B.x, -(A.z - B.z))); if (list === pose) out.push(b); } } } } }
+    const free = (s: number, L: number, W: number, pose: number[]) => { for (let l = 0; l < nl; l++) { const p = this.path(ap, l), at = p.len - s - 0.4 - 2.45; if (at < 2.5) return false; Net.sample(p, at, A); const h = Math.atan2(A.tx, -A.tz); for (let i = 0; i < pose.length; i += 3) if (Math.abs(pose[i] - A.x) + Math.abs(pose[i + 1] - A.z) < 9 && Net.depth(pose[i], pose[i + 1], pose[i + 2], L, W, A.x, A.z, h, 4.9, 2) > 0) return false; } return true; };
+    const far = after > 8 ? 28 : 9; let s = s0; while (s < s0 + far && !free(s, 5, 2.15, pose)) s += 0.5;
+    if (s >= s0 + far) return after > 8 ? s0 : this.lineClear(ap, s0, 32); // two streets that run into each other at a flat angle: the line goes back to where they part
+    if (after > 8) { const hits = new Set<number>(); for (let l = 0; l < nl; l++) for (let q = s0; q < s; q += 1) { const p = this.path(ap, l); Net.sample(p, p.len - q - 2.85, A); const h = Math.atan2(A.tx, -A.tz); for (let i = 0; i < pose.length; i += 3) if (Math.abs(pose[i] - A.x) + Math.abs(pose[i + 1] - A.z) < 9 && Net.depth(pose[i], pose[i + 1], pose[i + 2], 5, 2.15, A.x, A.z, h, 4.9, 2) > 0) hits.add(out[i / 3]); } for (const b of hits) this.flat.set(b, Math.max(this.flat.get(b) ?? 0, s)); return s; }
+    for (let q = s; q <= s + 4; q += 0.5) if (free(q, 7.7, 2.6, lorry)) return q; return s;
   }
   start(ap: number) { const e = this.edges[ap >> 1]; return ap & 1 ? e.b : e.a; }
   end(ap: number) { const e = this.edges[ap >> 1]; return ap & 1 ? e.a : e.b; }

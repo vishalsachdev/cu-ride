@@ -5,6 +5,7 @@ import { phone } from '../core/device';
 import type { Ctx, System, TileData } from '../core/types';
 import type { MassBatch, SkylineJob } from '../core/skyline.worker';
 import { DATA } from '../core/world';
+import { staticGeometry } from '../core/world_static';
 import { footprint, sameFootprint, worldRing, type Footprint } from '../landmarks/footprints';
 import { SPECS } from '../landmarks/core_buildings';
 import { landmarkShown, skylineLandmarks } from './landmarks_hero';
@@ -28,12 +29,12 @@ interface FarMass {
 
 /** Keep the index in spatial order once. A wholly visible branch is one draw
  * range, and adjacent visible ranges can be submitted together. */
-function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, slices: Slice[], frustum: THREE.Frustum,
-  done: (tile?: string) => boolean, /** a phone leaves out what lies further than this from the eye (m); the ground never takes it */ reach?: { eye: THREE.Vector3; metres: number }, /** draw ranges closer than this many indices become one draw call (the little between them is drawn too and clipped away): fewer calls */ gap = 0): RefreshRanges {
+function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array | Uint16Array, slices: Slice[], frustum: THREE.Frustum,
+  done: (tile?: string) => boolean, /** a phone leaves out what lies further than this from the eye (m); the ground never takes it */ reach?: { eye: THREE.Vector3; metres: number }, /** draw ranges closer than this many indices become one draw call (the little between them is drawn too and clipped away): fewer calls */ gap = 0, /** false: never across ranges that must stay away (a finished tile, a landmark that is shown, what is out of reach) */ across = true): RefreshRanges {
   interface Node {
     bounds: THREE.Box3; start: number; end: number; blocked: number; leaves: number; parent?: Node; tile?: string; hidden?: () => boolean; left?: Node; right?: Node;
   }
-  const packed = indices instanceof Uint32Array;
+  const packed = !Array.isArray(indices);
   const ordered = packed ? slices : spatialOrder(slices);
   const source = packed ? indices : new Uint32Array(indices.length), nodesByTile = new Map<string, Set<Node>>();
   const leaves = new Map<Slice, Node>();
@@ -70,16 +71,16 @@ function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, sl
   }
   g.setIndex(new THREE.BufferAttribute(source, 1));
   const groups = g.groups;
-  let count = 0;
+  let count = 0, barrier = false;
   function select(n: Node, planes: number) {
-    if (n.blocked === n.leaves) return;
+    if (n.blocked === n.leaves) { barrier = true; return; }
     const { min, max } = n.bounds;
-    if (reach) { const e = reach.eye, dx = Math.max(min.x - e.x, 0, e.x - max.x), dy = Math.max(min.y - e.y, 0, e.y - max.y), dz = Math.max(min.z - e.z, 0, e.z - max.z); if (dx * dx + dy * dy + dz * dz > reach.metres ** 2) return; }
+    if (reach) { const e = reach.eye, dx = Math.max(min.x - e.x, 0, e.x - max.x), dy = Math.max(min.y - e.y, 0, e.y - max.y), dz = Math.max(min.z - e.z, 0, e.z - max.z); if (dx * dx + dy * dy + dz * dz > reach.metres ** 2) { barrier = true; return; } }
     for (let mask = planes; mask; mask &= mask - 1) {
       const bit = mask & -mask;
       const { normal: { x, y, z }, constant } = frustum.planes[31 - Math.clz32(bit)];
       const farX = x >= 0 ? max.x : min.x, farY = y >= 0 ? max.y : min.y, farZ = z >= 0 ? max.z : min.z;
-      if (x * farX + y * farY + z * farZ + constant < 0) return;
+      if (x * farX + y * farY + z * farZ + constant < 0) { barrier ||= n.blocked > 0; return; }
       const nearX = x >= 0 ? min.x : max.x, nearY = y >= 0 ? min.y : max.y, nearZ = z >= 0 ? min.z : max.z;
       if (x * nearX + y * nearY + z * nearZ + constant >= 0) planes &= ~bit;
     }
@@ -87,13 +88,14 @@ function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, sl
       const length = n.end - n.start;
       if (!length) return;
       const previous = groups[count - 1];
-      if (previous && n.start >= previous.start + previous.count && n.start - previous.start - previous.count <= gap) {
+      if (previous && (across || !barrier) && n.start >= previous.start + previous.count && n.start - previous.start - previous.count <= gap) {
         previous.count = n.start + length - previous.start;
       } else {
         const group = groups[count++];
         if (group) { group.start = n.start; group.count = length; }
         else g.addGroup(n.start, length, 0);
       }
+      barrier = false;
     } else {
       select(n.left, planes);
       select(n.right!, planes);
@@ -112,7 +114,7 @@ function indexBatch(g: THREE.BufferGeometry, indices: number[] | Uint32Array, sl
         for (const node of nodes) sync(node, blocked || !!node.hidden?.());
       }
     }
-    count = 0;
+    count = 0; barrier = false;
     select(root, 63);
     groups.length = count;
   };
@@ -429,7 +431,7 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
       // one bounded upload at a time and indexes it against *current* tiles.
       // Keep the ordering origin fixed. Resume at the source row after the
       // last accepted batch, even if optional venue filtering changes on retry.
-      const job: SkylineJob = {base:DATA,tile:T,x:ctx.player.pos.x,z:ctx.player.pos.z,landmarks:skylineLandmarks(ctx)};
+      const job: SkylineJob = {base:DATA,tile:T,x:ctx.player.pos.x,z:ctx.player.pos.z,landmarks:skylineLandmarks(ctx),compact:phone};
       let retry=1000;
       function launch() {
         if (disposed) return;
@@ -440,6 +442,7 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
             console.warn('[far] retrying skyline',error);
             skylineTimer=setTimeout(launch,retry);
             retry=Math.min(30000,retry*2);
+            job.plain=!job.plain; // the next attempt reads the other copy of far.cut
           }
         }
         try {
@@ -463,9 +466,17 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
       install = function* (batch) {
         const geometry = new THREE.BufferGeometry(), bounds = new THREE.Box3();
         geometry.setAttribute('position', new THREE.BufferAttribute(batch.positions, 3));
-        geometry.setAttribute('normal', new THREE.BufferAttribute(batch.normals, 3));
-        geometry.setAttribute('color', new THREE.BufferAttribute(batch.colors, 3));
-        geometry.setAttribute('aSeed', new THREE.BufferAttribute(batch.seeds, 1));
+        if (batch.colors instanceof Uint16Array) {
+          const normal = new THREE.InterleavedBuffer(batch.normals, 4), color = new THREE.InterleavedBuffer(batch.colors, 4);
+          for (const b of [normal, color]) b.onUpload(function (this: any) { this.array = null; });
+          geometry.setAttribute('normal', new THREE.InterleavedBufferAttribute(normal, 3, 0, true));
+          geometry.setAttribute('color', new THREE.InterleavedBufferAttribute(color, 3, 0, true));
+          geometry.setAttribute('aSeed', new THREE.InterleavedBufferAttribute(color, 1, 3, true));
+        } else {
+          geometry.setAttribute('normal', new THREE.BufferAttribute(batch.normals, 3));
+          geometry.setAttribute('color', new THREE.BufferAttribute(batch.colors, 3));
+          geometry.setAttribute('aSeed', new THREE.BufferAttribute(batch.seeds, 1));
+        }
         own.push(geometry);
         const slices: Slice[] = [], nearby = new Set<string>();
         for (const { start, end, min, max, tile, hero, shape } of batch.rows) {
@@ -503,7 +514,7 @@ float hh(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return frac
           if (slice.hidden?.()) moved.push(slice);
         }
         geometry.boundingSphere = bounds.getBoundingSphere(new THREE.Sphere());
-        updates.push(indexBatch(geometry, batch.indices, slices, frustum, done, phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? { eye: lastEye, metres: 4500 } : undefined)); // a phone below 'high': building masses to 4.5 km (haze takes over from there)
+        updates.push(indexBatch(geometry, batch.indices, slices, frustum, done, phone && ctx.quality !== 'high' && ctx.quality !== 'ultra' ? { eye: lastEye, metres: 4500 } : undefined, phone ? 1500 : 0, false)); staticGeometry(geometry); // a phone below 'high': building masses to 4.5 km (haze takes over from there)
         const mesh = new THREE.Mesh(geometry, massMaterials);
         mesh.name = 'far buildings';
         register(mesh);

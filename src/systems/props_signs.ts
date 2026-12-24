@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { phone } from '../core/device';
 
 /**
  * One 2048 px atlas holds every painted sign face: fixed generic traffic signs (plain shapes and words, no marks), a flag, and a pool of
@@ -14,7 +15,7 @@ SPEEDS.forEach((v, i) => { FIXED['sp' + v] = rect(i * 200, 256 + 0, 192, 256); }
 export const EDGE = FIXED.grey;
 
 export function createAtlas(aniso: number) {
-  const cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d')!;
+  const cv = document.createElement('canvas'); const k = phone ? .5 : 1; cv.width = cv.height = S * k; const g = cv.getContext('2d')!; g.scale(k, k); // a phone: 5.6 MB of graphics memory instead of 22
   const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = aniso; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
   const FONT = "'Helvetica Neue', 'Arial Narrow', Arial, sans-serif";
   g.fillStyle = '#7d8083'; g.fillRect(512, 0, 64, 64); g.fillStyle = '#d96a0c'; g.fillRect(1232, 0, 64, 64);

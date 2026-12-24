@@ -1,4 +1,4 @@
-import { surfaces, joinSteps } from './structures_steps';
+import { surfaces, closeGaps, joinSteps } from './structures_steps';
 import type { TileData } from '../core/types';
 import { Heights } from './structures_data';
 import { pool, refineLandings } from './structures_ground';
@@ -10,14 +10,14 @@ export interface GroundJob {
 }
 export interface Prepared {
   heights: Float32Array; lay: Uint8Array; idx: Uint16Array|Uint32Array;
-  originalY: Uint16Array; hold?: Uint8Array;
+  originalY: Uint16Array; hold?: Uint8Array; wet: Uint32Array;
 }
 
 /** Shared by the worker and the synchronous fallback. Input is copied before
  * ground.ts lowers access ramps, which are reconciled at installation. */
 export function prepare(job: GroundJob, H: Heights, low: Set<number>, kerbHeight: number): Prepared {
   const t=job.tile;
-  const ground={...job,idx:surfaces(job)};
+  const ground=closeGaps(job,low);
   const src=refineLandings(t,ground,H);
   const cuts=H.data.cuts.filter(c=>{
     if (c.sl) return false;
@@ -26,7 +26,11 @@ export function prepare(job: GroundJob, H: Heights, low: Set<number>, kerbHeight
   });
   const split=cuts.length?splitGround(src,t.ox,t.oz,cuts):null;
   const {pos,lay}=split??src;
-  const idx=joinSteps(split??src,low);
+  let idx=joinSteps(split??src,low);
+  if (ground.skirts.length) {
+    const all=new (idx instanceof Uint32Array || pos.length/3>65535 ? Uint32Array : Uint16Array)(idx.length+ground.skirts.length);
+    all.set(idx); all.set(ground.skirts,idx.length); idx=all;
+  }
   const heights=new Float32Array(pos), originalY=new Uint16Array(job.lay.length);
   let hold: Uint8Array | undefined;
   const water=new Map<number,number>();
@@ -54,5 +58,5 @@ export function prepare(job: GroundJob, H: Heights, low: Set<number>, kerbHeight
     const level=water.get(pos[3*i]*65536+pos[3*i+2]);
     if (level!==undefined) heights[3*i+1]=Math.max(heights[3*i+1],level+4);
   }
-  return {heights,lay,idx,originalY,...(hold && {hold})};
+  return {heights,lay,idx,originalY,wet:Uint32Array.from(ground.wet),...(hold && {hold})};
 }

@@ -55,7 +55,7 @@ Data, not references: footprint and ring (OSM/Overture via `public/data/venues.j
 - The back of the north bleachers (steel frame), the south horseshoe wall (plain brick, no gates or windows modelled, none seen in the references), the flank blocks and annexes: plain, at the lidar heights.
 - Interior of the concourses: only dark openings behind the colonnade and under the upper decks.
 - The west pale block in front of the suites: plain, only its box (lidar) is known.
-- Brick bond pattern, the statue of Red Grange (west side, 12 ft bronze) and the dedication plaques: not modelled.
+- Brick bond pattern and the dedication plaques: not modelled.
 
 ## The ten things that make it recognisable
 
@@ -145,7 +145,10 @@ Photographs looked at (Commons, none stored): "West Exterior 2013", "East Exteri
 - New `memorial_facade.py`: coursed limestone base and ashlar pylons at the wall ends (blocks 0.61 m high), stepped door hoods on scroll consoles, movement joints, wall lights, gate landings and as many steps as the live ground asks for, with black pipe rails.
 - Gate numbers on the east side: odd, 23 at the south end (photograph). The eight modelled gates carry 9 to 23; the real wall has more gates than the measured pitch allows, so the low numbers are missing. The west side carries none (not readable).
 - West suites: dark glass in a pale metal grid of 3.9 m bays, recessed links, two glass towers and a higher one between them, white portal of five round columns. Boxes and heights from the lidar, division read off the photograph. The word on the portal is a wordmark: left out.
-- Grange statue: place from OSM node 1579076639, height 12 ft (source 2). A running figure of our own, no likeness.
+- Grange statue: place from OSM node 1579076639, height 12 ft (source 2). Figure of our own in `grange_figure.py` (a distance field turned into a mesh; generic face, no number, no mark). Pose confirmed on two Commons photographs, looked at only ("Red Grange Statue.jpg", "Red-grange-statue.jpg"): faces west, ball in the right arm, left arm out, stands on the left foot, right knee raised. 5716 / 416 / 94 triangles near / middle / shadow.
+- Outer walls: a brick sheet 0.66 m behind the face (`wall_backing`). The gate and window openings leave T joints in the wall mesh, and the sky showed through them as white dots.
+- North-west corner: no 9 m block. The outline steps back there and the lidar has only a low wall round a yard whose ground rises to 5 m.
+- Collision: the "collide" ring is the outline; walls beyond it are in `wall_lines.json` (`wall_lines.py`, run after a rebuild).
 - Brick is slot `brick_stadium`, stone `limestone_beige`; both colours sampled as averages from sunlit and shaded walls in the photographs.
 
 Not modelled: the black picket fence (props), club level behind the lower stand on the west, bowl details.

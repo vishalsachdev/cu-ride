@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { TileData } from '../core/types';
-import { levels, patches } from './structures_map';
+import { levels } from './structures_map';
 import { MeshAcc } from './structures_geo';
 import type { Heights } from './structures_data';
 
@@ -13,20 +13,6 @@ export function pool(x: number, z: number) {
   const A = grid.get(k), B = grid.get(k + 4096), C = grid.get(k + 1), D = grid.get(k + 4097);
   if (!A || !B || !C || !D) return null;
   return { y: 200 + ((Math.abs(A) * (1 - a) + Math.abs(B) * a) * (1 - b) + (Math.abs(C) * (1 - a) + Math.abs(D) * a) * b) / 100, creek: A < 0 || B < 0 || C < 0 || D < 0 };
-}
-
-/** Add the clipper's missing slivers before splitting wall faces. Coordinates belong to the current tile build. */
-export function fillHoles(t: TileData, src: { pos: Uint16Array; lay: Uint8Array; idx: Uint16Array|Uint32Array }, raw: (x: number, z: number) => number) {
-  const list = patches[t.key]; if (!list) return src;
-  const n = src.lay.length, m = list.length / 7 * 3, pos = new Uint16Array((n + m) * 3), lay = new Uint8Array(n + m);
-  const idx = n + m >= 65535 ? new Uint32Array(src.idx.length + m) : new Uint16Array(src.idx.length + m);
-  pos.set(src.pos); lay.set(src.lay); idx.set(src.idx);
-  for (let i = 0, v = n; i < list.length; i += 7) for (let j = 1; j < 7; j += 2, v++) {
-    const x = list[i + j], z = list[i + j + 1], y = raw(t.ox + x / 100, t.oz + z / 100);
-    pos.set([x, Math.round((y - t.meta.base) * 100) + (list[i] < 4 ? 0 : 12), z], v * 3);
-    lay[v] = list[i]; idx[src.idx.length + v - n] = v;
-  }
-  return { pos, lay, idx };
 }
 
 /** Walk the actual triangulated shoreline. Paired internal edges cancel. No closing wall across tile borders. */
@@ -53,19 +39,35 @@ export function banks(t: TileData, land: THREE.BufferGeometry, water: THREE.Buff
     const y = t.meta.base + p.getY(v) / 100, top = shore.get(code(u, w));
     return { u, w, x, z, y, top: top ?? Math.max(y+.04,H.fix(x, z, raw(x, z)) + .12), known: top !== undefined };
   };
+  // refineLandings() divides a long shore side at a deck end and lifts the new corners: the bank has to follow them.
+  const cls = land.getAttribute('aL'), added: number[] = [];
+  for (let v = t.gl.length; v < g.count; v++) if (cls.getX(v) !== 11 && !ids.has(code(g.getX(v), g.getZ(v)))) added.push(v);
+  type Point = ReturnType<typeof point>;
+  const between = (a: Point, b: Point) => {
+    const du = b.u - a.u, dw = b.w - a.w, d2 = du * du + dw * dw, on: [number, Point][] = [];
+    if (d2 > 5000) for (const v of added) {
+      const u = g.getX(v) - a.u, w = g.getZ(v) - a.w, s = (u * du + w * dw) / d2;
+      if (s <= .01 || s >= .99 || (u * dw - w * du) ** 2 > 2.3 * d2 || on.some(o => Math.abs(o[0] - s) < 1e-3)) continue;
+      on.push([s, { u: a.u + u, w: a.w + w, x: t.ox + (a.u + u) / 100, z: t.oz + (a.w + w) / 100, y: a.y + (b.y - a.y) * s, top: t.meta.base + g.getY(v) / 100, known: true }]);
+    }
+    return on.sort((p, q) => p[0] - q[0]).map(o => o[1]);
+  };
   for (const k of edges.values()) {
-    const a = point(ix[k]), b = point(ix[k % 3 === 2 ? k - 2 : k + 1]);
-    if ((a.u === b.u && !(a.u % 25600)) || (a.w === b.w && !(a.w % 25600)) || (!a.known && !b.known)) continue;
-    const channel = pool(a.x, a.z)?.creek, len = Math.hypot(a.x - b.x, a.z - b.z);
-    const strip = (m: MeshAcc, bottom: number, top: number, tint: number[]) => {
-      const A = a.y + (a.top - a.y) * bottom, B = b.y + (b.top - b.y) * bottom;
-      const C = b.y + (b.top - b.y) * top, D = a.y + (a.top - a.y) * top;
-      const s = (Math.abs(a.x - b.x) > Math.abs(a.z - b.z) ? a.x : a.z) / 2, e = s + len / 2;
-      m.quad([a.x,A,a.z],[b.x,B,b.z],[b.x,C,b.z],[a.x,D,a.z],[s,A/2,e,B/2,e,C/2,s,D/2],tint);
-    };
-    if (channel) {
-      strip(stone, 0, .58, [.7,.72,.66]); strip(concrete, .58, .87, [.82,.82,.8]); strip(grass, .87, 1, [.8,.9,.65]);
-    } else strip(grass, 0, 1, [.78,.84,.57]);
+    const from = point(ix[k]), to = point(ix[k % 3 === 2 ? k - 2 : k + 1]), line = [from, ...between(from, to), to];
+    for (let n = 1; n < line.length; n++) {
+      const a = line[n - 1], b = line[n];
+      if ((a.u === b.u && !(a.u % 25600)) || (a.w === b.w && !(a.w % 25600)) || (!a.known && !b.known)) continue;
+      const channel = pool(a.x, a.z)?.creek, len = Math.hypot(a.x - b.x, a.z - b.z);
+      const strip = (m: MeshAcc, bottom: number, top: number, tint: number[]) => {
+        const A = a.y + (a.top - a.y) * bottom, B = b.y + (b.top - b.y) * bottom;
+        const C = b.y + (b.top - b.y) * top, D = a.y + (a.top - a.y) * top;
+        const s = (Math.abs(a.x - b.x) > Math.abs(a.z - b.z) ? a.x : a.z) / 2, e = s + len / 2;
+        m.quad([a.x,A,a.z],[b.x,B,b.z],[b.x,C,b.z],[a.x,D,a.z],[s,A/2,e,B/2,e,C/2,s,D/2],tint);
+      };
+      if (channel) {
+        strip(stone, 0, .58, [.7,.72,.66]); strip(concrete, .58, .87, [.82,.82,.8]); strip(grass, .87, 1, [.8,.9,.65]);
+      } else strip(grass, 0, 1, [.78,.84,.57]);
+    }
   }
   return { grass, stone, concrete };
 }

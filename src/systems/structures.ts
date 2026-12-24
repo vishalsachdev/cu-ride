@@ -7,7 +7,7 @@ import { landDetail } from './land_detail';
 import { prepare, type Prepared, type GroundJob } from './structures_prepare';
 import { crossing, edge, portal } from './structures_detail';
 import { approaches, fences, panels } from './structures_map';
-import { Floor, banks, fillHoles } from './structures_ground';
+import { Floor, banks } from './structures_ground';
 import * as THREE from 'three';
 import type { Ctx, System, TileData } from '../core/types';
 import { DeckRide, Heights, extendDeckEnds, loadStructures, type Cut, type Data, type Line, type Rail } from './structures_data';
@@ -395,7 +395,7 @@ export function createStructures(ctx: Ctx): System {
   function prepareTile(t:TileData) {
     const job:GroundJob={
       tile:{ox:t.ox,oz:t.oz,base:t.meta.base},
-      ...fillHoles(t,{pos:t.gp,lay:t.gl,idx:t.gi},raw)
+      pos:t.gp, lay:t.gl, idx:t.gi
     };
     const install=(result?:Prepared)=>{
       if (!t.live) return;
@@ -432,9 +432,10 @@ export function createStructures(ctx: Ctx): System {
     const nr = new Int8Array(lay.length*4); for (let i=1; i<nr.length; i+=4) nr[i]=127;
     const na = new THREE.BufferAttribute(nr,4,true);
     for (const o of meshes) {
-      const prior = o.geometry, g = new THREE.BufferGeometry();
+      const prior = o.geometry, g = new THREE.BufferGeometry(), own = prior.index!.array as Uint16Array|Uint32Array;
+      const all = o===land ? idx : data.wet.length ? new (own.constructor as Uint32ArrayConstructor)([...own,...data.wet]) : own;
       g.setAttribute('position',pa); g.setAttribute('normal',na); g.setAttribute('aL',la);
-      g.setIndex(new THREE.BufferAttribute((o===land ? idx : prior.index!.array) as Uint16Array|Uint32Array,1));
+      g.setIndex(new THREE.BufferAttribute(all,1));
       g.computeBoundingSphere(); o.geometry=g; prior.dispose();
     }
     joints.add(t,mats.slope,data,water?.geometry.index?.array);

@@ -315,7 +315,8 @@ def trees():
     assert (~keep).sum()<=2
     new=struct.pack('<I',int(keep.sum()))+b''.join(v[keep].tobytes() for v in a)
     pk=p.with_suffix('.bin.pk')
-    assert gzip.decompress(pk.read_bytes())==raw
+    packed=gzip.decompress(pk.read_bytes())
+    assert packed==raw or packed[:4]==b'CLM1' # packed by column: tools/pack_bins.mjs checks it and writes it again after this
     p.write_bytes(new)
     pk.write_bytes(gzip.compress(new,9,mtime=0))
     assert gzip.decompress(pk.read_bytes())==new

@@ -31,6 +31,12 @@ Trunks in paths (`pipeline/tree_road_fix.py`, called by `extract_trees.py`; only
 
 Downtown Champaign, downtown Urbana and the Campustown side streets are the last part of the same two lists: `dt:[units, buildings]` counts them from the end. They come from `pipeline/downtown_units.json` (sources, dates and confidence per unit) through `pipeline/downtown_fronts.py`. A downtown building may also carry `fs` (sides that face a street, letters N E S W), `sd` (side walls: style, colour, window spacing), `cr` (cornice: colour, height, depth, brackets, frieze, height on the wall), `pd` (gables), `tx` (lettering on the upper wall) and `bw` (bay windows). A band may carry `pl` (pilasters) and `hd` (window heads and sills); a look may carry `mq` (box canopy with letters on its faces). All of it goes into the tile mesh, so it adds no draw call.
 
+## Packed copies
+`node tools/pack_bins.mjs` (first step of `npm run build`) writes `<file>.pk` beside the big files that the host sends uncompressed: `graph.cut`, `heights.cut`, `far.cut`, the trees, people, rider and Alma Mater models. The app asks for the `.pk` and ends at the original when that one is missing or damaged; tools and pipeline read the originals. A `.pk` is gzip; inside, values stand by column as differences to their neighbours (`src/core/columns.ts`), the graph and the far buildings as whole numbers (`src/core/records.ts`). Nothing is rounded: `node tools/pack_check.mjs` compares every value and plants damage.
+
+## A deck added later
+`build_tiles.py` gives a way in `structures_ride.json` no ground of its own. A deck that is added after the tiles were built still has its way painted on what lies below (issue #5: a road up to the wall of the Logan Street underpass). `pipeline/under_decks.py --check` names such decks and their tiles; exit 1 when there are any. Build only those tiles into a scratch folder (`TILES="..." OUT=raw/x/fresh`), then `under_decks.py --apply raw/x/fresh/t` exchanges the painted way for the ground of the fresh tiles and leaves everything outside the deck as it is. Then `seams.py --apply` for the tiles it names, and `end_paving.py --write`. Not needed after a rebuild of the whole city.
+
 ## After a rebuild
 `build_tiles.py` does not run these. Run them in this order, then `node tools/pack_bins.mjs`:
 1. `pipeline/road_flat.py --apply --only "East Green Street" -150 -47` (the terrain grid dips 1.2 m where the raw lidar points are flat)
@@ -40,6 +46,7 @@ Downtown Champaign, downtown Urbana and the Campustown side streets are the last
    then `pipeline/green_street.py` (shop fronts and storeys of Green Street from the cited table `pipeline/green_street.json`; writes `fronts.json` and takes the shops of those buildings out of `uses.json`; `--check` tests side, order, house numbers, walls and sources)
    then `pipeline/downtown_fronts.py` (the same for the two downtowns and the side streets; run it after every run of `green_street.py`; `--check` tests the table). Then `node tools/downtown_signs.mjs`: it fails when a sign has no place on the sign sheet or the app warns
 2. `pipeline/pave_shops.py` (concrete from curb to shop front where shops line the street)
+   (its reach once went in 2 m steps and left combs of lawn in the paving. `--combs` repaired the finished tiles on 2026-12-23: inside such a comb the photo draws the line between paving and lawn. Not needed after a rebuild)
    then `pipeline/site_ground.py` (Altgeld Hall's building site drawn as the lawn and walks under it; the Illini Hall pit stays)
 3. `pipeline/fix_heights.py --apply`
 4. `pipeline/removed_trees.py` (after any other change to the trees run `pave_shops.py` again: it leaves soil around each trunk)

@@ -30,7 +30,8 @@ export function createFlora(ctx: Ctx): System {
   const G = LW + 4, gK = new Uint8Array(G * G), gY = new Float32Array(LW * LW), gW = new Uint8Array(LW * LW), gT = new Float32Array(LW * LW); // class grid with a 2 m border; height, bare-earth and farm-tone per texel
   (ctx as any).floraDbg = { tex, org, get live() { return live; } };
   let seen = -1, live = 0, fillRow = G, fillOrg = new THREE.Vector2(), fillIdx = 1, gxSeen = -1;
-  const GU = { tL: { value: tex[0] as THREE.Texture }, uOrg: { value: new THREE.Vector2(1e9, 1e9) }, uCam: { value: new THREE.Vector3() }, uWindT: { value: new THREE.Vector2() } };
+  const GU = { tL: { value: tex[0] as THREE.Texture }, uOrg: { value: new THREE.Vector2(1e9, 1e9) }, uCam: { value: new THREE.Vector3() }, uWindT: { value: new THREE.Vector2() }, uT: { value: 0 } };
+  let clock = 0; // shared time at the last frame. The grass has its own time, which stands still under "Reduce motion" and goes on from there
   /** Tuft card geometry: `cards` quads crossed at equal angles. aux.x = card index. Unit size: width 1 (x from -.5 to .5), height 1. */
   const tuft = (cards: number): THREE.BufferGeometry => {
     const pos: number[] = [], uv: number[] = [], aux: number[] = [], idx: number[] = [];
@@ -43,7 +44,7 @@ export function createFlora(ctx: Ctx): System {
     // the same standard material the lawn under them uses (rough 0.95, normal up): in shade the ground catches sky light at grazing angles, and Lambert tufts did not, so they showed as dark pepper
     const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, color: 0xffffff, map: tuftTexture(), alphaTest: .42, roughness: .95, metalness: 0, depthWrite: false /* the ambient occlusion pass reads depth and turned single blades black: it now sees the lawn under them */ });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, GU, noiseUniform(), lampUniforms, { uT: ctx.uniforms.uTime, uWind: ctx.uniforms.uWind, uNight: ctx.uniforms.uNight, uCell: { value: cell }, uN: { value: n }, uRing: { value: new THREE.Vector2(...ring) }, uWide: { value: wide }, uHigh: { value: high }, uCards: { value: cards }, uKeep: { value: new THREE.Vector2(...keep) } });
+      Object.assign(s.uniforms, GU, noiseUniform(), lampUniforms, { uWind: ctx.uniforms.uWind, uNight: ctx.uniforms.uNight, uCell: { value: cell }, uN: { value: n }, uRing: { value: new THREE.Vector2(...ring) }, uWide: { value: wide }, uHigh: { value: high }, uCards: { value: cards }, uKeep: { value: new THREE.Vector2(...keep) } });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
 uniform sampler2D tL;uniform vec2 uOrg,uRing,uKeep;uniform vec3 uCam;uniform float uT,uWind,uCell,uWide,uHigh,uCards;uniform int uN;attribute float aux;varying vec3 vCol,vWp;${NOISE}${NOISE_TEX}${GRASS_TONE}${FIELD_GLSL}
 float sdE(ivec2 p){float r=texelFetch(tL,clamp(p,ivec2(0),ivec2(${LW - 1})),0).r;return r<=0.?-r:-fract(r)/.3;}   // metres from the edge of paving, on it positive
@@ -224,6 +225,7 @@ float lf=fbm(vSw.xz*9.+vSw.y*7.);diffuseColor.rgb*=(.45+.75*smoothstep(-.1,.9,vS
     update() {
       const p = ctx.player.pos, c = ctx.camera.position;
       GU.uCam.value.set(p.x, p.y, p.z);
+      const now = ctx.uniforms.uTime.value; if (!(globalThis as any).CUSettings?.reduceMotion) GU.uT.value += now - clock; clock = now;
       // refresh the local texture when the rider is 10 m from its centre, a slice per frame
       if (fillRow >= G) { const cx = org[live].x + LW / 2, cz = org[live].y + LW / 2, gv = (ctx as any).gxVer ?? 0; if (Math.hypot(p.x - cx, p.z - cz) > 12 || ((ctx.tiles.size !== seen || gv !== gxSeen) && ctx.tiles.size > 0)) { seen = ctx.tiles.size; gxSeen = gv; fillOrg.set(Math.round(p.x - LW / 2), Math.round(p.z - LW / 2)); fillRow = 0; } }
       if (fillRow < G) fillSlice();

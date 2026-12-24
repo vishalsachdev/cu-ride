@@ -259,10 +259,15 @@ def north_stand(m):
         # the generic low flanks between the north bleachers and the towers: plain deck blocks at the lidar heights
         for sgn in (1, -1):
             lo, hi = sorted((sgn * 39.5, sgn * 66.0))
-            m.box(BRICK, lo, -2.0, -100.0, hi, 5.8, -66.0, slots={'Y': 'concrete'}, bevel=0.02)
+            m.box(BRICK, lo, -2.0, -100.0 if sgn > 0 else -96.0, hi, 5.8, -66.0, slots={'Y': 'concrete'}, bevel=0.02)      # west: the outline steps back 4 m
             lo, hi = sorted((sgn * 66.0, sgn * 95.4))
-            m.box(BRICK, lo, -2.0, -100.0, hi, 9.0, -85.0, slots={'Y': 'concrete'}, bevel=0.02)
-            m.box(LIME, lo - 0.15, 8.7, -100.15, hi + 0.15, 9.0, -84.85, bevel=0.03)
+            if sgn > 0:
+                m.box(BRICK, lo, -2.0, -100.0, hi, 9.0, -85.0, slots={'Y': 'concrete'}, bevel=0.02)
+                m.box(LIME, lo - 0.15, 8.7, -100.15, hi + 0.15, 9.0, -84.85, bevel=0.03)
+            else:   # north-west corner: no building in the outline and none in the lidar, only a low wall round a yard whose ground rises to 5 m
+                for x0, z0, x1, z1 in ((lo, -98.0, hi, -97.6), (lo, -97.6, lo + .4, -82.0)):
+                    if m.lod == 2: m.box(BRICK, x0, -2.0, z0, x1, 4.35, z1, slots={'Y': 'concrete'}); continue
+                    m.box(BRICK, x0, -2.0, z0, x1, 4.2, z1, bevel=0.02); m.box('concrete', x0 - .05, 4.2, z0 - .05, x1 + .05, 4.35, z1 + .05, bevel=0.02)
 
 
 # ------------------------------------------------------------- south horseshoe outer wall (brick, coping), plain: the references show nothing on it

@@ -284,7 +284,7 @@ export function createProps(ctx: Ctx): System {
           }
         }
         oT.stamp(mast.main, px - ox, gy, pz - oz, yaw, 1, 1, undefined, base); oTL.stamp(mast.lo!, px - ox, gy, pz - oz, yaw, 1, 1, undefined, base); hit(mast, px, pz, yaw);
-        for (const hx of [-ar * .42, -ar * .82]) for (let i = 0; i < 3; i++) { const lx = hx, lz = .22, wx = px + lx * c + lz * sn, wz = pz - lx * sn + lz * c; glow(wx, gy + 5.35 + .33 - i * .33, wz, .26, [[3, .25, .15], [3, 2.1, .2], [.25, 3, .9]][i], 0, 1, 2, base + i); }
+        for (const hx of [-ar * .42, -ar * .82]) for (let i = 0; i < 3; i++) { const lx = hx, lz = .22, wx = px + lx * c + lz * sn, wz = pz - lx * sn + lz * c; glow(wx, gy + 5.35 + .33 - i * .33, wz, .3, [[3, .25, .15], [3, 2.1, .2], [.25, 3, .9]][i], 0, 1, 2, base + i); }
       }
       stats.signals++;
     }
@@ -488,7 +488,7 @@ export function createProps(ctx: Ctx): System {
     },
     offTile(t: TileData) { const r = recs.get(t.key); if (r) { drop(r); recs.delete(t.key); } },
     update() {
-      const p = ctx.player.pos, now = ctx.time, o = on(), night = ctx.uniforms.uNight.value;
+      const p = ctx.player.pos, now = ctx.time, o = on(), night = ctx.uniforms.uNight.value; mats.shared.uEye.value = ((ctx.env as { exposure?: number }).exposure ?? 1) / (1 + 1.2 * ctx.env.wet * night); // a wet road at night mirrors the signals: there the lamp may be stronger
       for (const r of recs.values()) {
         const dx = Math.max(r.x0 - p.x, 0, p.x - r.x0 - 256), dz = Math.max(r.z0 - p.z, 0, p.z - r.z0 - 256), d = Math.hypot(dx, dz);
         // tall things switch to a coarse model beyond about 100 m of their tile; small things and signs fade out sooner

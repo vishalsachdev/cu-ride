@@ -60,11 +60,11 @@ export function buildKinds() {
       g.pop();
     }
   }) };
-  // ---------- signal mast arms, arm along -x, heads face +z; bulb ids 0 red 1 yellow 2 green (+ per-node base)
+  // ---------- signal mast arms, arm along -x, heads face +z; bulb ids 0 red 1 yellow 2 green (+ per-node base); round 12 in lenses
   const head = (g: Geo, x: number, y: number) => {
     g.colour(BLACK, L.metal).box(.34, 1.05, .3, x, y, 0).box(.62, 1.35, .03, x, y, -.18);
     for (let i = 0; i < 3; i++) { const cy = y + .33 - i * .33; g.colour(BLACK, L.metal).emit(0).box(.3, .03, .16, x, cy + .17, .19);
-      g.colour([0xff2a1d, 0xffb81a, 0x31ff7a][i], L.glow).emit(EM.signal, i).box(.19, .19, .03, x, cy, .155); }
+      g.colour([0xff2a1d, 0xffa51a, 0x12ff78][i], L.glow).emit(EM.signal, i).disc(.14, 12, x, cy, .165); }
   };
   for (const A of [5, 6.5, 8, 10]) for (const green of [false, true]) {
     const metal = green ? 0x222428 : GALV, key = (green ? 'signal_green' : 'signal') + A;
