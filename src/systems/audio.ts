@@ -105,6 +105,48 @@ export function nearestRail(data: Data | undefined,x: number,z: number) {
   return {line,dir,base,age:0,dist:0};
 }
 
+// Generated sounds (public/audio, made with the Codex Sound tool). Each takes the place of one wave made in code, which plays until
+// the file is here and stays if the file is missing, damaged or not decodable. Written by tools/audio_pack.mjs.
+// name: [bytes, checksum, gain, seconds, loop]. A strike or call: its start, counted from the first loud sample of the file, and its length. A loop file runs on past both ends, so the cut may start anywhere in the first part.
+const FILES: Record<string,[number,number,number,number | [number,number][],boolean]> = {
+  bell: [5076,3515114883,3.715,[[-0.002,1.07]],false],
+  birds: [42084,1019586266,1.466,[[-0.0116,0.69],[0.8284,1.89],[2.8684,0.9],[3.9184,2.2],[6.2684,1.37],[7.7884,1.01],[8.9484,1.25]],false],
+  tower: [14868,2623742612,0.632,[[-0.0024,3.51]],false],
+  crash: [3636,3025014209,1.526,[[-0.001,0.71]],false],
+  gravel: [26532,1900669871,0.66,6,true],
+  crowd: [38484,3633801895,0.337,9,true],
+  helmet: [30564,2904492760,0.673,7,true],
+  insects: [30564,1116307389,0.132,7,true],
+};
+const PRE = .15; // seconds into the file where the cut of a loop starts
+type Decoder = { decodeAudioData(b: ArrayBuffer): Promise<AudioBuffer> };
+const louder = (w: Float32Array,gain: number) => { for (let i = 0; i < w.length; i++) w[i] *= gain; return w; };
+/** One file as the wave the mixer plays, or an error. The page thread only copies samples here; decoding runs in the browser's own thread. */
+export async function fetchWave(name: string, decoder: () => Decoder): Promise<Record<string,Float32Array | Float32Array[]>> {
+  const [size,sum,gain,sec,loop] = FILES[name];
+  const r = await fetch('audio/'+name+'.mp3?'+sum.toString(36),{priority:'low'} as RequestInit);
+  if (!r.ok) throw new Error('audio/'+name+' '+r.status);
+  const bytes = await r.arrayBuffer(), u = new Uint8Array(bytes); let h = 2166136261;
+  for (let i = 0; i < u.length; i++) h = Math.imul(h^u[i],16777619);
+  if (u.length !== size || h>>>0 !== sum) throw new Error('audio/'+name+' is damaged');
+  const buf = await decoder().decodeAudioData(bytes), rate = buf.sampleRate, x = buf.getChannelData(0);
+  if (rate !== 16000) throw new Error('audio/'+name+' decoded at '+rate);
+  if (loop) {
+    const a = Math.round(PRE*rate), n = Math.round((sec as number)*rate); if (x.length < a+n) throw new Error('audio/'+name+' is short');
+    return {[name]:louder(x.slice(a,a+n),gain)};
+  }
+  // Browsers differ in the silence they leave at the front, so times count from the first strike in the file.
+  let peak = 0, strike = 0; for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > peak) peak = v; }
+  while (strike < x.length && Math.abs(x[strike]) <= .1*peak) strike++;
+  const parts = (sec as [number,number][]).map(([at,len]) => {
+    const a = Math.max(0,strike+Math.round(at*rate)), n = Math.round(len*rate), w = louder(x.slice(a,a+n),gain);
+    if (peak < .1 || w.length < n-80) throw new Error('audio/'+name+' is short or silent');
+    for (let k = 0; k < 16; k++) { w[k] *= k/16; w[w.length-1-k] *= k/16; } return w;
+  });
+  if (parts.length > 1) return {[name]:parts};
+  return name === 'crash' ? {crash:parts[0],rattle:new Float32Array(16)} : {[name]:parts[0]}; // the new crash has its own clatter
+}
+
 export function createAudio(ctx: Ctx): System {
   const q = new URLSearchParams(location.search); if (q.get('audio') === '0') return { name: 'audio' };
   let ac: AudioContext | null = null, node: AudioWorkletNode | null = null, disposed = false;
@@ -228,6 +270,19 @@ export function createAudio(ctx: Ctx): System {
     level();
     if (!document.hidden) void ac.resume();
   }
+  // After three seconds of riding, one file at a time, so nothing here competes with the start or with the first tiles.
+  let riding = 0, asked = q.get('gensound') === '0'; const loaded: string[] = [];
+  async function generated() {
+    let decoder: Decoder | undefined;
+    for (const name of Object.keys(FILES)) {
+      if (disposed) return;
+      try {
+        const waves = await within(60000,() => fetchWave(name,() => decoder ??= new OfflineAudioContext(1,1,16000)));
+        if (disposed || !node) return;
+        node.port.postMessage({waves},Object.values(waves).flat().map(w => w.buffer as ArrayBuffer)); loaded.push(name);
+      } catch (e) { console.info('[audio] the sound made in code stays:',e); }
+    }
+  }
   const activation = latest();
   async function start() {
     if (ac || disposed || document.hidden) return;
@@ -263,7 +318,7 @@ export function createAudio(ctx: Ctx): System {
       vol[k] = clamp(v); if (k === 'master') level(); save(); ctx.emit('audio',{...vol,muted});
     },
     setMuted(m: boolean) { muted = m; level(); save(); ctx.emit('audio',{...vol,muted}); say(m ? 'Sound muted. Press M for sound.' : 'Sound on'); },
-    get state() { return {...vol,muted,started:!!node}; }, get engine() { return node; }, get zone() { return f; },
+    get state() { return {...vol,muted,started:!!node}; }, get engine() { return node; }, get zone() { return f; }, get generated() { return loaded; },
   };
   (window as any).CUAudio = api;
   ctx.on('key', (c: string) => { if (disposed) return; void start(); if (c === 'KeyM') api.setMuted(!muted); else if (c === 'Minus' || c === 'NumpadSubtract') { api.setVolume('master', vol.master - 0.1); say('Volume ' + Math.round(vol.master * 100) + '%'); } else if (c === 'Equal' || c === 'NumpadAdd') { api.setVolume('master', vol.master + 0.1); say('Volume ' + Math.round(vol.master * 100) + '%'); } });
@@ -302,6 +357,7 @@ export function createAudio(ctx: Ctx): System {
     update(dt) {
       if (!node || document.hidden || (elapsed += dt) < 1/30) return;
       dt = elapsed; elapsed = 0;
+      if (!asked && !muted && !ctx.paused && ctx.player.speed > 1 && (riding += dt) > 3) { asked = true; void generated(); }
       px = ctx.player.pos.x; pz = ctx.player.pos.z;
       const m = ctx.camera.matrixWorld.elements; rightX = m[0]; rightZ = m[2];
       f.hour = ctx.env.hour; f.night = ctx.env.night; f.heading = ctx.player.heading;

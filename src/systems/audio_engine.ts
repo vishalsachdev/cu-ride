@@ -15,7 +15,8 @@ export interface Frame extends RideState {
   towers: Source[]; paused: boolean; fx: number; amb: number;
 }
 export type EventName = 'bell' | 'shift' | 'bump' | 'kerb' | 'crash' | 'land' | 'hop' | 'thunder' | 'altgeld' | 'carillon' | 'horn';
-export type Message = { frame: Frame } | { event: EventName; strength: number; pan?: number; heavy?: boolean } | { level: number };
+type Bank = ReturnType<typeof bank>;
+export type Message = { frame: Frame } | { event: EventName; strength: number; pan?: number; heavy?: boolean } | { level: number } | { waves: Partial<Bank> };
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 const TAU = Math.PI * 2;
 const FIXED = 25; // 15 rider/city beds, freight rumble and 3 horn pipes, 3 pairs of tyre + motor
@@ -88,11 +89,14 @@ export class Engine {
     const b = this.B;
     return [b.air,b.pink,b.brown,b.gravel,b.helmet,b.hiss,b.thunder,b.crowd,b.insects,b.ratchet,b.chain].reduce((s,a)=>s+a.byteLength,0);
   }
+  /** Take over recorded or generated waves. A bed that is sounding fades out first (see bed); a hit under way ends with its old wave. */
+  private use(waves: Partial<Bank>) { Object.assign(this.B, waves); }
   private bed(i: number, data: Sample, gain: number, rate: number, hz: number, pan = 0, ambient = false) {
     const v = this.voices[i];
     if (v.data !== data) {
       // Motor waveforms share a period. Preserve phase across vehicle changes.
-      if (v.data && v.data.length === data.length) v.data = data;
+      if (v.data && v.data.length === data.length && data.length < 200) v.data = data;
+      else if (v.data && v.l + v.r > 1e-4) { v.ambient = ambient; v.aim(0, pan, rate, hz, this.sampleRate); return; }
       else {
         v.data = data; v.at = this.random() * data.length;
         v.step = rate * RATE / this.sampleRate;
@@ -116,6 +120,7 @@ export class Engine {
   }
   receive(msg: Message) {
     if ('frame' in msg) { this.frame = msg.frame; this.traffic(msg.frame); return; }
+    if ('waves' in msg) { this.use(msg.waves); return; }
     if ('level' in msg) {
       this.target = clamp(msg.level); this.fade = Math.ceil(.018 * this.sampleRate); return;
     }

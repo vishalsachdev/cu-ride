@@ -57,6 +57,11 @@ export class Geo {
     const cap = (yy: number, r: number, ny: number) => { if (r <= 0) return; const c0 = this.vert(x, yy, z, 0, ny, 0, 0, 0), s0 = this.pos.length / 3; for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; this.vert(x + Math.cos(a) * r, yy, z + Math.sin(a) * r, 0, ny, 0, Math.cos(a) * r, Math.sin(a) * r); } for (let i = 0; i < seg; i++) ny > 0 ? this.idx.push(c0, s0 + i + 1, s0 + i) : this.idx.push(c0, s0 + i, s0 + i + 1); };
     if (capTop) cap(y + h, r1, 1); if (capBot) cap(y, r0, -1); return this;
   }
+  /** flat round face looking along +z */
+  disc(r: number, seg: number, x: number, y: number, z: number) {
+    const p = Array.from({ length: seg }, (_, i) => { const a = ((i + .5) / seg) * Math.PI * 2; return this.vert(x + Math.cos(a) * r, y + Math.sin(a) * r, z, 0, 0, 1, .5, .5); });
+    for (let i = 1; i < seg - 1; i++) this.idx.push(p[0], p[i], p[i + 1]); return this;
+  }
   /** upper half sphere (or full when full is true), squashed by sy */
   dome(r: number, seg = 8, x = 0, y = 0, z = 0, sy = 1, full = false) {
     const rows = Math.max(3, seg >> 1), b = this.pos.length / 3, y0 = full ? -rows : 0;

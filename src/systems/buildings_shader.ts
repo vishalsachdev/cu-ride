@@ -135,7 +135,7 @@ else if(kind==8&&vI.x>.5){ // lettering of the fronts: vI.z = sheet units per me
  if(vI.x>1.5){vec2 pr=vec2(-dot(vd,Tu),vd.y)/max(.2,-dot(vd,N0))*vI.z*vec2(.5,1.)*.05;float sd8=0.;for(int k=1;k<5;k++)sd8=max(sd8,texture(tF,q+pr*float(k)*.25).r);sd8=smoothstep(.4,.6,sd8);if(max(cov,sd8)<.5)discard;c=mix(c*.32,c,cov);bE+=vColor.rgb*uNight*.3*cov;}
  else{if(cov<.5)discard;bE+=vColor.rgb*uNight*.12;}}
 else if(kind==4){c=vColor.rgb;if(vI.x>99.&&vI.x<149.)c*=mix(1.,.5,step(.5,fract(vU.x/.3)))*(.9+.2*fbm(vU*4.));if(vI.x>149.)bE+=vec3(1.,.6,.26)*uNight*.55*step(.3,fract(sd*13.));bN=vec3(0,0,1);bR=.55;bAO=1.;}
-else if(kind==8){float sl=vW.w;vec2 uvS=vec2((mod(sl,4.)+vU.x)/4.,1.-(floor(sl/4.)+1.-vU.y)/42.);vec4 sg=texture(tS,uvS);if(sg.a<.45)discard;c=vColor.rgb;bN=vec3(0,0,1);bR=.5;bAO=1.;bE+=vColor.rgb*uNight*.22*step(.3,fract(sd*13.));}
+else if(kind==8){float sl=vW.w;vec2 uvS=vec2((mod(sl,4.)+vU.x)/4.,1.-(floor(sl/4.)+1.-vU.y)/42.);float sg=texture(tS,uvS).r;if(sg<.45)discard;c=vColor.rgb;bN=vec3(0,0,1);bR=.5;bAO=1.;bE+=vColor.rgb*uNight*.22*step(.3,fract(sd*13.));}
 else if(kind==5){c=vColor.rgb*(.8+.4*fbm(vU*3.));bN=vec3(0,0,1);bR=.45;bAO=1.;float rib=step(.5,fract(vU.x*5.));c*=.85+.15*rib;}
 else if(kind==7){c=g*vec3(1.1)*vColor.rgb*1.4;bN*=vec3(.5,.5,1.);}
 else if(kind==9){float nn;c=foundation(vU.x,vU.y,sd,g,(int(vW.z+.5)&7)==3,farK,nn);bN=vec3(0,-.3*nn,1.);bR=.93;bAO=1.-.3*nn;}

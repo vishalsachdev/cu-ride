@@ -1,0 +1,13 @@
+// node tools/landmark_look.mjs out "name:x,y,z,tx,ty,tz[,fov]@9,15,21" ...   pictures of landmarks from free cameras (y and ty above the ground), all in one page load -> shots/<out>_<name>_<hour>.jpg
+// HERO=folder serves public/landmarks/hero from another folder (an older copy: the "before" picture of the same place and hour). EXTRA=&wx=rain adds parameters. A place "r" before the name puts the rider there and keeps his own camera: "name:r,x,z,heading@9".
+import { open } from './lib.mjs'; import { existsSync, mkdirSync, readFileSync } from 'node:fs'; mkdirSync('shots', { recursive: true }); process.env.CU_VSYNC ??= '1';
+const [out, ...specs] = process.argv.slice(2), V = specs.map((s) => { const [, n, c, h] = s.match(/^(\w+):([^@]+)@(.+)$/), r = c.startsWith('r,'); return { n, r, c: c.replace('r,', '').split(',').map(Number), h: h.split(',').map(Number) }; });
+const before = async (page) => { if (process.env.HERO) await page.route('**/landmarks/hero/**', (r) => { const f = process.env.HERO + '/' + new URL(r.request().url()).pathname.split('/hero/')[1]; if (!existsSync(f)) return r.fulfill({ status: 404, body: '' }); const b = readFileSync(f), g = (r.request().headers().range ?? '').match(/bytes=(\d+)-(\d+)/);
+  return g ? r.fulfill({ status: 206, headers: { 'content-range': `bytes ${g[1]}-${g[2]}/${b.length}` }, body: b.subarray(+g[1], +g[2] + 1) }) : r.fulfill({ body: b, contentType: f.endsWith('.json') ? 'application/json' : 'application/octet-stream' }); }); };
+const { browser, page, errors } = await open(`x=${V[0].c[0]}&z=${V[0].r ? V[0].c[1] : V[0].c[2]}&a=0&h=12&raw=1&hud=0&q=high&audio=0&off=traffic,people` + (process.env.EXTRA ?? ''), { w: 1280, h: 800, before });
+await page.evaluate(() => { const k = CU.ctx.render, H = CU.ctx.heights; window.__cam = null; CU.ctx.render = (t) => { const c = window.__cam; if (c) { CU.camera.position.set(c[0], H.at(c[0], c[2]) + c[1], c[2]); CU.camera.lookAt(c[3], H.at(c[3], c[5]) + c[4], c[5]); CU.camera.fov = c[6] ?? 60; CU.camera.updateProjectionMatrix(); CU.camera.updateMatrixWorld(); } k(t); }; });
+for (const v of V) {
+  await page.evaluate(([c, r]) => { window.__cam = r ? null : c; CU.goto(c[0], r ? c[1] : c[2], r ? c[2] : 0); }, [v.c, v.r]); await page.waitForTimeout(3000); await page.waitForFunction(() => CU.warm.idle && !CU.ctx.heroPending, null, { timeout: 60000 }).catch(() => errors.push(v.n + ' not complete')); await page.waitForTimeout(1500);
+  for (const h of v.h) { await page.evaluate((h) => { CU.ctx.env.hour = h; }, h); await page.waitForTimeout(1800); const f = `shots/${out}_${v.n}_${h}.jpg`; await page.screenshot({ path: f, type: 'jpeg', quality: 88 }); console.log(f); }
+}
+console.log('errors', errors.slice(0, 4)); await browser.close();

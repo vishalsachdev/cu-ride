@@ -194,11 +194,11 @@ if(!rev) {
   assert.deepEqual(violations,[0,0,0]);
   // Compare with the original code on the same campus tiles.
   if(radius===1) assert.deepEqual({walls,furniture,assist,parking:signatures.parking},
-    {walls:3152556719,furniture:684688222,assist:827201855,parking:3254616376});
+    {walls:3152556719,furniture:1793015531,assist:827201855,parking:3254616376});
   if(radius===2) {
     assert.deepEqual(__traffic.stops(),[93,10]);
     assert.deepEqual({walls,furniture,assist,parking:signatures.parking},
-      {walls:2238907088,furniture:3090596533,assist:827201855,parking:3204370020});
+      {walls:2238907088,furniture:1744828565,assist:827201855,parking:3204370020});
   } else {
     assert.deepEqual(__traffic.stops(),[22,6]);
     if(!phone) assert.deepEqual([signatures.traffic,signatures.people],[2131183698,1671696487]);

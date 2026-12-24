@@ -61,6 +61,7 @@
     "altstone_trim": {"tex": "stucco", "tile": 3.2, "tint": [0.98, 0.79, 0.56], "rgb": "#aa937b", "rough": [1, 0.05], "metal": 0, "ns": 0.8},
     "brick_krannert": {"tex": "brick2", "tile": 1.8, "tint": [0.98, 0.53, 0.50], "rgb": "#4a2a22", "rough": [1, 0.0], "metal": 0, "ns": 1.0},
     "bronze_dark": {"tex": null, "tile": 1, "tint": [1, 1, 1], "rgb": "#40332a", "rough": [0, 0.5], "metal": 0.3, "ns": 0},
+    "bronze_statue": {"tex": null, "tile": 1, "tint": [1, 1, 1], "rgb": "#614d3c", "rough": [0, 0.4], "metal": 0.6, "ns": 0},
     "limestone_beige": {"tex": "limestone", "tile": 3.0, "tint": [1.436, 1.345, 1.43], "rgb": "#a99d86", "rough": [1, 0.0], "metal": 0, "ns": 0.8},
   "brick_quad": {"tex": "brick", "tile": 2.0, "tint": [0.568, 0.554, 0.734], "rgb": "#885c4d", "rough": [1, 0.0], "metal": 0, "ns": 1.0},
   "brick_quad_low": {"tex": "brick", "tile": 2.0, "tint": [0.418, 0.364, 0.507], "rgb": "#764b40", "rough": [1, 0.0], "metal": 0, "ns": 1.0},

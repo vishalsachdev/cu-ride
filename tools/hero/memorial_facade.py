@@ -2,6 +2,10 @@
 the west suite block as it is today, gate numbers on the east side, the Grange statue (position from OSM node 1579076639). Facts: memorial.md, round 5."""
 from memorial_common import *
 from live_ground import ground
+from kit import Chunk
+from grange_figure import figure
+
+FIGURE_TRIS = (5600, 350)                          # near, middle
 
 _c, _s = math.cos(math.radians(YAW)), math.sin(math.radians(YAW))
 def gy(a, b):
@@ -97,37 +101,36 @@ def wall_details(m, sgn, gates):
         if abs(b) < CB - 3: slab_out(m, 'white_smooth', sgn, 0, .3, Y_STR - 1.05, Y_STR - .7, b - .25, b + .25, bevel=.02); slab_out(m, 'lamp', sgn, .04, .26, Y_STR - 1.07, Y_STR - 1.04, b - .2, b + .2)
 
 
-def limb(m, slot, pts, rad, segs=9):
-    """tapered tube through points, closed ends"""
-    P = [V3(p) for p in pts]; n = len(P); R = []
-    for i, p in enumerate(P):
-        t = unit(P[min(i + 1, n - 1)] - P[max(i - 1, 0)]); u = unit(np.cross(t, (0.13, 0.21, 1.0))); w = np.cross(t, u); r = rad[i]; r = (r, r) if np.isscalar(r) else r
-        R.append([p + u * r[0] * math.cos(a) + w * r[1] * math.sin(a) for a in np.linspace(0, 2 * math.pi, segs, endpoint=False)])
-    V = [q for r in R for q in r] + [P[0], P[-1]]; F = []
-    for i in range(n - 1):
-        for j in range(segs): a, b, c, d = i * segs + j, i * segs + (j + 1) % segs, (i + 1) * segs + (j + 1) % segs, (i + 1) * segs + j; F += [(a, b, c), (a, c, d)]
-    for j in range(segs): F += [(len(V) - 2, (j + 1) % segs, j), (len(V) - 1, (n - 1) * segs + j, (n - 1) * segs + (j + 1) % segs)]
-    m.mesh(slot, np.array(V), np.array(F), crease=60, fix=True)
-
-
 def grange(m):
-    """Red Grange statue, 12 ft, 2009 (source 2): a running figure, ball under the left arm, right arm stretched out, on a round pale drum behind a brick wall with a stone coping
-    (photograph of the west front). Place: OSM node 1579076639. Own figure from limbs: a likeness is not attempted."""
-    a, b = -112.7, -.4; g = min(gy(a + x, b + z) for x in (-2, 0, 2) for z in (-7, 0, 7)); w0, w1 = a - 1.9, a - 1.5
+    """Red Grange statue, 12 ft, 2009 (source 2), on a round pale drum behind a brick wall with a stone coping (photograph of the west front). Place: OSM node 1579076639.
+    He faces west, away from the stadium; pose, clothing and the photographs it was read from: grange_figure.py. An own figure, a likeness is not attempted."""
+    a, b = -112.7, -.4; g = min(gy(a + x, b + z) for x in (-2, 0, 2) for z in (-7, 0, 7)); w0, w1 = a - 1.9, a - 1.5; proxy = m.name.endswith('shadow'); T = 'bronze_statue'
     with m.part('grange'):
-        m.box(BRICK, w0, g - .5, b - 7.5, w1, g + 1.75, b + 7.5); m.box(LIME, w0 - .08, g + 1.75, b - 7.6, w1 + .08, g + 1.95, b + 7.6, bevel=.02)
-        for s_ in (-1, 1): z0, z1 = lohi(b + s_ * 7.1, b + s_ * 7.5); m.box(BRICK, w1, g - .5, z0, a + 1.4, g + 1.75, z1); z0, z1 = z0 - .08, z1 + .08; m.box(LIME, w1, g + 1.75, z0, a + 1.5, g + 1.95, z1, bevel=.02)
-        m.box('bronze_dark', w0 - .05, g + .75, b - 1.5, w0 + .02, g + 1.3, b + 1.5, bevel=.015)
-        m.lathe(LIME, [(0, g - .5), (1.5, g - .5), (1.5, g + 2.05), (1.4, g + 2.15), (1.4, g + 2.6), (0, g + 2.6)], centre=(a, 0, b), segs=m.q(28)); S = 2.0; T = 'bronze_dark'
-        m.lathe(T, [(0, g + 2.6), (.95, g + 2.6), (.9, g + 2.74), (0, g + 2.76)], centre=(a, 0, b), segs=m.q(18))
-        if m.lod: limb(m, T, [(a, g + 2.7, b - .3), (a, g + 4.7, b), (a, g + 6.3, b + .4)], (.3, .42, .2), 6); return
-        with m.at((a, g + 2.74, b), yaw=-90, scale=S):                       # local +x = running direction (south), z = side
-            limb(m, T, [(-.03, .9, 0), (0, 1.02, 0), (.05, 1.2, 0), (.1, 1.38, 0), (.13, 1.5, 0), (.15, 1.56, 0)], [(.13, .17), (.14, .18), (.12, .16), (.14, .21), (.12, .2), (.06, .08)], 12)
-            limb(m, T, [(.15, 1.52, 0), (.18, 1.62, 0)], (.06, .06)); limb(m, T, [(.14, 1.62, 0), (.17, 1.66, 0), (.2, 1.75, 0), (.19, 1.83, 0), (.17, 1.86, 0)], (.06, .1, .125, .09, .03), 12)
-            limb(m, T, [(0, .98, .1), (.2, .86, .11), (.4, .76, .1), (.34, .58, .1), (.24, .36, .1)], (.11, .1, .075, .07, .045)); limb(m, T, [(.2, .36, .1), (.3, .31, .1), (.42, .27, .1)], (.05, .055, .03))
-            limb(m, T, [(0, .98, -.1), (.0, .74, -.1), (-.02, .52, -.1), (-.14, .32, -.1), (-.24, .1, -.1)], (.11, .095, .07, .068, .045)); limb(m, T, [(-.27, .05, -.1), (-.14, .04, -.1), (0, .02, -.1)], (.05, .05, .035))
-            limb(m, T, [(.12, 1.46, .19), (.3, 1.4, .27), (.46, 1.42, .3), (.62, 1.5, .31), (.74, 1.55, .31), (.84, 1.6, .31)], (.075, .062, .05, .045, .032, .03))
-            limb(m, T, [(.12, 1.46, -.19), (-.02, 1.3, -.29), (-.12, 1.18, -.32), (.02, 1.13, -.3), (.18, 1.12, -.22)], (.075, .062, .05, .045, .03)); limb(m, T, [(-.12, 1.21, -.24), (-.05, 1.22, -.24), (.05, 1.23, -.24), (.15, 1.24, -.24), (.22, 1.25, -.24)], (.02, .07, .088, .07, .02), 10)
+        bv = lambda v: 0 if proxy else v
+        m.box(BRICK, w0, g - .5, b - 7.5, w1, g + 1.75, b + 7.5); m.box(LIME, w0 - .08, g + 1.75, b - 7.6, w1 + .08, g + 1.95, b + 7.6, bevel=bv(.02))
+        if proxy: m.box(LIME, a - 1.3, g, b - 1.3, a + 1.3, g + 2.7, b + 1.3)
+        else:
+            for s_ in (-1, 1): z0, z1 = lohi(b + s_ * 7.1, b + s_ * 7.5); m.box(BRICK, w1, g - .5, z0, a + 1.4, g + 1.75, z1); z0, z1 = z0 - .08, z1 + .08; m.box(LIME, w1, g + 1.75, z0, a + 1.5, g + 1.95, z1, bevel=.02)
+            m.box(T, w0 - .05, g + .75, b - 1.5, w0 + .02, g + 1.3, b + 1.5, bevel=.015)
+            m.lathe(LIME, [(0, g - .5), (1.5, g - .5), (1.5, g + 2.05), (1.4, g + 2.15), (1.4, g + 2.6), (0, g + 2.6)], centre=(a, 0, b), segs=m.q(28))
+            m.lathe(T, [(0, g + 2.6), (.95, g + 2.6), (.9, g + 2.74), (0, g + 2.76)], centre=(a, 0, b), segs=m.q(18))
+        P, N, F, A = figure(100 if proxy else FIGURE_TRIS[m.lod]); P = P - (.02, 0, -.10)                       # the middle of the figure over the middle of the drum
+        with m.at((a, g + 2.75, b), yaw=180, scale=2.0): W, M = m._xf(P, N)
+        c = Chunk(T, W, M, np.zeros((len(W), 2)), A.copy(), np.zeros(len(W)), F.copy(), 'grange figure')
+        if m.lod or proxy: m.chunks.append(c)
+        else: late(m, c)
+
+
+def wall_backing(m, sgn):
+    """A plain sheet inside the thickness of the wall, behind the deepest reveal. The outer skin has T joints (openings, vertices for the ambient shade) and heights are stored in whole
+    centimetres, so single pixels of the wall stay open; they showed the bright sky as white dots. Now they show brick."""
+    x = sgn * (AO_ - .66); y0, y1, c = G_EW - .3, Y_STR - .3, CB - .3; P = np.array([(x, y0, -c), (x, y0, c), (x, y1, c), (x, y1, -c)], float); F = np.array([(0, 1, 2), (0, 2, 3)]) if sgn < 0 else np.array([(0, 2, 1), (0, 3, 2)])
+    W, N = m._xf(P, np.tile((sgn, 0, 0), (4, 1))); late(m, Chunk(BRICK, W, N, P[:, [2, 1]] * (1, -1), np.full(4, .5), np.zeros(4), F, 'wall backing'))
+
+
+def late(m, c):
+    """pieces that bring their own ambient shade and need no more vertices: put into the model after subdivide() and bake_ao()"""
+    m.__dict__.setdefault('late', []).append(c)
 
 
 def west_suites(m):

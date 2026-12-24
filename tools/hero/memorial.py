@@ -135,7 +135,7 @@ def outer_wall(m, sgn):
         # water table (limestone) and the string course under the gallery
         q = side_path(sgn, a + sgn * 0.0)
         if m.lod: m.sweep(LIME, rect_section(0.0, 0.14, -1.0, G_EW + 0.9), q)
-        else: FC.base_course(m, sgn, GATE_B); FC.terrace(m, sgn, GATE_B); FC.wall_details(m, sgn, GATE_B)
+        else: FC.base_course(m, sgn, GATE_B); FC.terrace(m, sgn, GATE_B); FC.wall_details(m, sgn, GATE_B); FC.wall_backing(m, sgn)
         m.sweep(LIME, [(0, 0), (0.38, 0), (0.38, 0.28), (0.16, 0.42), (0.16, 0.55), (0, 0.55)], q, y=Y_STR - 0.55)
         if m.lod == 0:
             for i, b in enumerate(GATE_B): FC.gate(m, sgn, b, 9 + 2 * i if sgn > 0 else None)      # east gates: odd numbers, 23 at the south end (photograph)
@@ -201,7 +201,10 @@ if __name__ == '__main__':
         bake_ao(m1, max_edge=0); bake_ao(m2, max_edge=0)
         # Keep the aisle boundaries on the hand-built far rake.
         assert m2.tris() <= 3754 * 1.3
-        subdivide(m, 3.0, max_tris=190000); bake_ao(m, max_edge=0); lv = levels(m, mid=m1, far=m2, bake=False); info = SITE.info(); info['radius'] = 125.0
+        subdivide(m, 3.0, max_tris=189000); bake_ao(m, max_edge=0); m.chunks += m.late; lv = levels(m, mid=m1, far=m2, bake=False)
+        sh = lv['shadow']
+        with sh.at((OFF[0], 0, OFF[1]), yaw=YAW): FC.grange(sh)                                # the statue and its wall throw a shadow
+        info = SITE.info(); info['radius'] = 125.0
         export('memorial', lv, info=info)
         import json; p = os.path.join(OUTDIR, 'memorial.json'); d = json.load(open(p)); x, z = OW[0] - 114.0, OW[1] + 1.5; d['collideLines'] = [[x, z - 7.5, x, z + 7.5]]; d['circles'] = [[-757.2, 1173.6, 1.6]]      # Grange wall and statue
         json.dump(d, open(p, 'w'), indent=1); import subprocess; subprocess.run([sys.executable, os.path.join(HERE, 'build_index.py')], check=True, capture_output=True)

@@ -1,3 +1,4 @@
+import { unpack } from './columns.ts';
 /** Also bounds a stalled body reader, image decoder or worker module. */
 export async function within<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const controller = new AbortController();
@@ -19,24 +20,27 @@ export async function within<T>(ms: number, run: (signal: AbortSignal) => Promis
 /** Hook for a smaller copy of a file (src/core/phone_assets.ts sets it on a phone). Not imported here: the ground and skyline workers import this file for `within`, and a worker has no matchMedia for device.ts. */
 let phoneUrl: (url: string) => string = (url) => url;
 export function setUrlRewrite(rewrite: (url: string) => string) { phoneUrl = rewrite; }
-/** Big .bin files that the host sends as they are: tools/pack_bins.mjs keeps a gzip copy beside each as <file>.pk */
-const PACKED = /\/(models\/(rider\/rider5|cars\/bus|trees\/trees|people\/(p\/)?people)|landmarks\/alma_(near|mid|far))\.bin$/;
+/** The error screen offers a reload: nothing is asked for again behind it. A worker has no __boot. */
+const over = () => !!(globalThis as any).__boot?.error;
+/** Big files that the host sends as they are: tools/pack_bins.mjs keeps a packed copy beside each as <file>.pk (gzip, most of them by column: src/core/columns.ts). far.cut has one too; only its worker reads it (src/core/cut.ts). */
+const PACKED = /\/(data\/(graph|heights)\.cut|(models\/(rider\/rider5|cars\/(bus|more)|trees\/(p\/)?trees|people\/(p\/)?people)|landmarks\/alma_(near|mid|far))\.bin)$/;
 export function assetFetch(native: typeof fetch): typeof fetch {
   const plain = assetFetchPlain(native);
   // A phone asks for the smaller copy of a file (src/core/phone_assets.ts); if that is missing, for the original.
   return async (input,init) => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : '', small = url && init?.cache !== 'reload' ? phoneUrl(url) : url; // 'reload' = the smaller copy was damaged: the original
-    if (url && (!init || init.cache === 'reload') && PACKED.test(url.split('?')[0])) { // the gzip copy, inflated here; without it the file itself
+    if (url && (!init || init.cache === 'reload' && !/\.cut(\?|$)/.test(url)) && PACKED.test(url.split('?')[0])) { /* 'reload' = the reader could not use what came: for the city data the plain file is there; the models exist only packed */ // the packed copy, inflated and restored here; without it the file itself
       // A cut file can arrive with status 200: inflate it here, so that it is asked for once more past the stored copy.
-      for (const again of [false,true]) try {
-        const z = await (again ? readAll(native,url + '.pk',{cache:'reload'}) : plain(url + '.pk',init));
+      // A phone copy that is only there packed (the trees) comes first, then the packed original.
+      for (const name of PACKED.test(small.split('?')[0]) && small !== url ? [small,url] : [url]) for (const again of [false,true]) try {
+        const z = await (again ? readAll(native,name + '.pk',{cache:'reload'}) : plain(name + '.pk',init));
         if (!z.ok || !z.body) break;
-        return new Response(await new Response(z.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), { status: 200 });
-      } catch { /* damaged or cut */ }
+        return new Response(await unpack(z.body), { status: 200 });
+      } catch (e) { if (over()) throw e; /* else damaged or cut */ }
     }
     if (small === url) return plain(input,init);
-    const r = await plain(small,init).catch(() => null);
-    return r?.ok ? r : plain(input,init);
+    const r = await plain(small,init).catch(e => { if (over()) throw e; return null; });
+    return r?.ok || over() ? r! : plain(input,init);
   };
 }
 /** The whole file. The limit is for a connection that stands still (15 s without a byte), not for a slow one: the trees need 21 s at 1 Mbit/s. */
@@ -74,8 +78,9 @@ function assetFetchPlain(native: typeof fetch): typeof fetch {
       try {
         const r = await read(wait > 300);
         if (r.ok && !page(r)) return r;
-      } catch { /* transient interruption, including the body */ }
+      } catch (e) { if (over()) throw e; /* else a transient interruption, including the body */ }
       await new Promise(resolve=>setTimeout(resolve,wait));
+      if (over()) throw new Error('Stopped');
     }
     const last = await read(true);
     return page(last) ? new Response(null,{status:404,statusText:'Not Found'}) : last;
@@ -88,14 +93,18 @@ type ImageLoad = { load(url: string, done?: (image: HTMLImageElement) => void, p
 export function retryImages(loader: { prototype: ImageLoad }) {
   const load = loader.prototype.load;
   loader.prototype.load = function (url,done,progress,failed) {
-    const original = url; // a phone loads the smaller copy of a picture; after a failure the retry below asks window.fetch for the original, which tries the smaller copy first and then the original
+    const original = url; // a phone loads the smaller copy of a picture. After a failure window.fetch asks for that copy again, or for the original when it is missing; if those bytes are damaged too, 'reload' asks for the original itself
     return load.call(this,phoneUrl(url),done,progress,error => {
       void (async () => {
-        const r = await fetch(original);
-        if (!r.ok) throw error;
-        const copy = URL.createObjectURL(await r.blob()), free = () => URL.revokeObjectURL(copy);
-        load.call(this,copy,image => { free(); done?.(image); },undefined,e => { free(); failed?.(e); });
-      })().catch(() => failed?.(error));
+        const again = async (init?: RequestInit) => {
+          if (over()) throw error;
+          const r = await fetch(original,init);
+          if (!r.ok) throw error;
+          const copy = URL.createObjectURL(await r.blob());
+          return new Promise<HTMLImageElement>((shown,bad) => load.call(this,copy,shown,undefined,bad)).finally(() => URL.revokeObjectURL(copy));
+        };
+        return again().catch(() => again({cache:'reload'}));
+      })().then(image => done?.(image),() => failed?.(error));
     });
   };
 }

@@ -71,12 +71,13 @@ export async function loadModel(url: string, onSlice?: (ms: number) => void): Pr
 
 export const VARY = 'varying vec3 vCol; varying vec3 vLocal; varying vec2 vUvA; flat varying vec4 vInfo; varying float vFade;';
 const VARY_G = 'vec3 vCol; vec3 vLocal; vec2 vUvA; vec4 vInfo; float vFade;';
+const HAIRC = 'const vec3 HAIRC[8] = vec3[8](vec3(.018, .015, .014), vec3(.040, .026, .018), vec3(.095, .055, .030), vec3(.155, .050, .022), vec3(.38, .25, .12), vec3(.27, .26, .25), vec3(.60, .59, .57), vec3(.010, .010, .011));';
 const SKIN_HEAD = /* glsl */ `
 attribute vec4 aBone; attribute vec4 aCol; attribute vec2 aUv;
 attribute vec4 aPose; attribute vec4 aBody; attribute vec4 aC0; attribute vec4 aC1; attribute vec4 aC2; attribute vec4 aC3;
 uniform float uTime; uniform highp sampler2D uAnim; uniform float uRow0; uniform float uPeriod[${NCLIP}]; uniform vec3 uHeadC; uniform vec3 uSkull; __VARY__
 const float FRn = ${FR}.;
-const vec3 HAIRC[8] = vec3[8](vec3(.018, .015, .014), vec3(.040, .026, .018), vec3(.095, .055, .030), vec3(.155, .050, .022), vec3(.38, .25, .12), vec3(.27, .26, .25), vec3(.60, .59, .57), vec3(.010, .010, .011));
+${HAIRC}
 const vec3 SHOEC[6] = vec3[6](vec3(1.), vec3(.42), vec3(.75, .78, .85), vec3(1.05, .82, .62), vec3(.55, .62, .85), vec3(.95, .85, .72));
 const vec3 HELM[6] = vec3[6](vec3(.62, .62, .60), vec3(.03, .03, .035), vec3(.05, .12, .30), vec3(.42, .06, .05), vec3(.10, .22, .14), vec3(.30, .31, .33));
 float gReg = 0.;
@@ -105,7 +106,7 @@ void poseSkin(inout vec3 p, inout vec3 n) {
   n = normalize(n); p.xz *= aBody.xy;
   // colour by region: skin, eyes, shoes come in colour; cloth and hair multiply a grey detail value (mean one half) by the instance colour
   int hc = int(aC0.w + .5) & 7, pat = int(aC3.w + .5) & 7; float br = 1. + (fract(rnd * 3.77) - .5) * .2;
-  if (reg == 0) { float k = aC2.w / 7.; vCol = mix(vec3(1.06, 1.05, 1.04), vec3(.70, .66, .63), k); vInfo.y = .52; }
+  if (reg == 0) { float k = aC2.w / 7.; vCol = mix(vec3(1.06, 1.05, 1.04), vec3(.70, .66, .63), k); vInfo.y = .52; vInfo.w = float(hc) + .98 * fract(rnd * 11.7); }
   else if (reg == 1) { vCol = HAIRC[hc] * 2.; vInfo.y = .58; }
   else if (reg == 2) { vCol = srgb(aC0.rgb) * 2. * br; }
   else if (reg == 3) { vCol = srgb(aC1.rgb) * 2. * br; vInfo.y = .92; }
@@ -127,16 +128,26 @@ const FRAG_PARS = /* glsl */ `
 ${VARY}
 uniform float uLift; uniform vec4 uArm;
 #if ATLAS
-uniform sampler2D uTexC; uniform sampler2D uTexN;
+uniform sampler2D uTexC; uniform sampler2D uTexN; uniform vec3 uHeadC; uniform vec3 uSkull;
+/** eye: distance from the middle, height, front */ uniform vec3 uFace; uniform vec3 uTint; /** tight curls 0 or 1, beard shadow 0 or 1 */ uniform vec2 uHair; uniform float uNight;
+${HAIRC}
 #endif
 float h12(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vn(vec2 p) { vec2 i = floor(p), f = p - i; f = f * f * (3. - 2. * f); return mix(mix(h12(i), h12(i + vec2(1., 0.)), f.x), mix(h12(i + vec2(0., 1.)), h12(i + 1.), f.x), f.y); }
 `;
 const FRAG_COLOR = /* glsl */ `
   int reg = int(vInfo.x + .5); float ign = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (vFade < .97 && vFade <= ign) discard; // dithered cross-fade between detail levels
 #if ATLAS
-  vec4 at = texture2D(uTexC, vUvA); if (reg == 1 || reg == 9) { if (at.a < .30 + .3 * ign) discard; }
-  vec3 base = at.rgb;
+  float under = 0., strand = 0.; vec4 at = texture2D(uTexC, vUvA); vec3 base = at.rgb; vec2 uvx = dFdx(vUvA), uvy = dFdy(vUvA); float dist = length(vViewPosition);
+  if (reg == 1) { // strands run down from the crown (tight curls: small clumps); the edge of the hair breaks up into them
+    vec3 hd = vLocal - uHeadC; float an = atan(hd.x, hd.z), near1 = 1. - smoothstep(5., 13., dist), n;
+    if (uHair.x > .5) n = vn(vec2(an * 26., hd.y * 260.)) * .6 + vn(vec2(an * 55. + 7., hd.y * 520.)) * .4;
+    else n = vn(vec2(an * 24., hd.y * 14.)) * .5 + vn(vec2(an * 62. + 9., hd.y * 24.)) * .5;
+    vec2 ts = vec2(textureSize(uTexC, 0)); float lod = max(log2(max(length(uvx * ts), length(uvy * ts)) + 1e-6), ts.x > 600. ? 2.6 : 1.), soft = textureLod(uTexC, vUvA, lod).a, up = smoothstep(.12, .4, length(hd.xz) / uSkull.x);
+    if (at.a < .30 + .3 * ign || soft < .36 + (n - .5) * .55 * near1) discard;
+    strand = (n - .5) * near1 * up; base *= 1. + strand * 1.1;
+  } else if (reg == 9 && at.a < .30 + .3 * ign) discard;
 #else
   vec3 base = pow(vBase, vec3(2.2));
 #endif
@@ -144,9 +155,17 @@ const FRAG_COLOR = /* glsl */ `
   if (grey) base = pow(base, vec3(1. / 2.2)); // stored as plain grey, mean one half
   diffuseColor.rgb = base * vCol;
 #if ATLAS
+  if (reg == 0) { // skin: the painted colour of the darker skins is redder than skin is; brows and the shade of a shaved beard take the hair's colour
+    diffuseColor.rgb *= uTint; vec3 q = vec3(abs(vLocal.x) - uFace.x, vLocal.yz - uFace.yz);
+    diffuseColor.rgb = mix(diffuseColor.rgb, min(HAIRC[int(vInfo.w)] * .8 + diffuseColor.rgb * .15, diffuseColor.rgb * .6), .85 * smoothstep(.078, .100, q.y)); // where thin hair lets the scalp through, it is not a red patch
+    if (dist < 14. && q.z > -.05 && abs(q.y) < .13) { float who = fract(vInfo.w); vec3 sk = diffuseColor.rgb, hairc = min(HAIRC[int(vInfo.w)] * .8 + sk * .15, sk * .6);
+      float bx = clamp(q.x / .022, -1., 1.), by = q.y - (.0160 + .003 * who) - .003 * (1. - bx * bx) - .0015 * bx, th = (.0031 + .0013 * uHair.y) * (1. - .5 * max(bx, 0.)), br = (1. - smoothstep(th * .5, th * 1.6, abs(by))) * (1. - smoothstep(.017, .026, abs(q.x + .001)));
+      sk = mix(sk, hairc, br * (.6 + .3 * vn(vec2(q.x * 900. + q.y * 500., q.y * 260.))) * .8);
+      if (uHair.y > .5) sk = mix(sk, hairc, .3 * (1. - smoothstep(-.062, -.040, q.y - abs(vLocal.x) * .25)) * smoothstep(-.035, -.005, q.z) * smoothstep(.25, .75, who));
+      float brow = smoothstep(.034, .075, q.y); under = brow; diffuseColor.rgb = sk * (1. - .28 * brow); } // the hair shades the top of the forehead
+  }
   if (!gl_FrontFacing && reg != 1) diffuseColor.rgb *= .7; // the inside of a sleeve or hood lies in shade
 #endif
-  float dist = length(vViewPosition);
 #if ATLAS
   if (vInfo.z > .5) { int pat = int(vInfo.z + .5); float aa = clamp(dist * .0016, .0004, .02); vec2 sa = vec2(abs(vLocal.x), vLocal.y) - uArm.xy; float al = dot(sa, uArm.zw), ac = sa.x * uArm.w - sa.y * uArm.z; vec2 vPat = al > .03 && sa.x > .004 && ac < .10 ? vec2(ac + vLocal.z * .7, al + .017) : vec2(vLocal.x, vLocal.y); // plain woven patterns follow the sleeve; the change of direction is the armhole seam
     if (pat == 1 || pat == 5) { float w = pat == 1 ? .052 : .03, y = abs(fract(vPat.y / w) - .5) * w; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(pat == 1 ? .55 : .02) * base * 1.6, smoothstep(w * .32 - aa, w * .32 + aa, y) * .9 * (1. - smoothstep(.2, .6, aa / w))); }
@@ -157,32 +176,44 @@ const FRAG_COLOR = /* glsl */ `
 `;
 const FRAG_NORMAL = /* glsl */ `
 #if ATLAS
-  if (reg == 1) normal = normalize(vNormal); else if (dist < 22.) { vec3 tn = texture2D(uTexN, vUvA).xyz * 2. - 1.; tn.xy *= vec2(1., -1.) * (reg == 1 ? .6 : reg == 0 ? .8 : 1.1) * uFold; vec3 vp = -vViewPosition, q0 = dFdx(vp), q1 = dFdy(vp), N = normal; vec2 s0 = dFdx(vUvA), s1 = dFdy(vUvA); vec3 q1p = cross(q1, N), q0p = cross(N, q0), T = q1p * s0.x + q0p * s1.x, Bt = q1p * s0.y + q0p * s1.y; float det = max(dot(T, T), dot(Bt, Bt)), sc = det == 0. ? 0. : inversesqrt(det);
+  if (reg == 1) { normal = normalize(vNormal); normal = normalize(normal + normalize(cross((viewMatrix * vec4(0., 1., 0., 0.)).xyz, normal) + 1e-4) * strand * 1.3); } else if (dist < 22.) { vec3 tn = texture2D(uTexN, vUvA).xyz * 2. - 1.; tn.xy *= vec2(1., -1.) * (reg == 1 ? .6 : reg == 0 ? .8 : 1.1) * uFold; vec3 vp = -vViewPosition, q0 = dFdx(vp), q1 = dFdy(vp), N = normal; vec2 s0 = dFdx(vUvA), s1 = dFdy(vUvA); vec3 q1p = cross(q1, N), q0p = cross(N, q0), T = q1p * s0.x + q0p * s1.x, Bt = q1p * s0.y + q0p * s1.y; float det = max(dot(T, T), dot(Bt, Bt)), sc = det == 0. ? 0. : inversesqrt(det);
     normal = normalize(T * (tn.x * sc) + Bt * (tn.y * sc) + N * max(tn.z, .2)); }
 #endif
 `;
-export interface SkinShared { uTime: { value: number }; anim: THREE.Texture; lift: { value: number } }
-export interface SkinOpts { row0: number; arch: Arch; tex?: { c: THREE.Texture; n: THREE.Texture } }
+export interface SkinShared { uTime: { value: number }; anim: THREE.Texture; lift: { value: number }; night: { value: number } }
+export interface SkinOpts { row0: number; arch: Arch; tex?: { c: THREE.Texture; n: THREE.Texture }; /** see uFace and uHair */ face?: THREE.Vector3; tint?: THREE.Vector3; hair?: THREE.Vector2 }
 const PERIODS = { value: PERIOD.slice() };
 const armOf = (a: Arch) => { const s = a.pivots[6], w = a.pivots[8], d = [w[0] - s[0], w[1] - s[1]], l = Math.hypot(d[0], d[1]) || 1; return new THREE.Vector4(s[0], s[1], d[0] / l, d[1] / l); };
 const setPose = (s: any, sh: SkinShared, o: SkinOpts) => { s.uniforms.uTime = sh.uTime; s.uniforms.uAnim = { value: sh.anim }; s.uniforms.uRow0 = { value: o.row0 }; s.uniforms.uPeriod = PERIODS; s.uniforms.uHeadC = { value: new THREE.Vector3(...o.arch.headc) }; s.uniforms.uSkull = { value: new THREE.Vector3(...o.arch.skull) }; s.uniforms.uArm = { value: armOf(o.arch) }; };
+/** where the eyes of a body are: mean distance from the middle, height and front (region 8 of the mesh) */
+export function eyesOf(g: THREE.BufferGeometry) {
+  const p = g.getAttribute('position').array, b = g.getAttribute('aBone').array; let n = 0, x = 0, y = 0, z = 0;
+  for (let i = 0; i * 3 < p.length; i++) if (Math.floor(b[4 * i] / 8192) === 8) { n++; x += Math.abs(p[3 * i]); y += p[3 * i + 1]; z += p[3 * i + 2]; }
+  return n ? new THREE.Vector3(x / n, y / n, z / n) : new THREE.Vector3(9, 9, 9);
+}
 /** MeshStandardMaterial whose vertex stage skins from the bone texture; with an atlas it also cuts out hair and bends the normal by the fold map */
 export function makeSkinMaterial(sh: SkinShared, o: SkinOpts) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, side: o.tex ? THREE.DoubleSide : THREE.FrontSide }), A = o.tex ? 1 : 0;
   mat.defines!.AIR_LAMPS = 1.2; mat.onBeforeCompile = (s) => {
-    setPose(s, sh, o); s.uniforms.uLift = sh.lift; if (o.tex) { s.uniforms.uTexC = { value: o.tex.c }; s.uniforms.uTexN = { value: o.tex.n }; s.uniforms.uFold = { value: 1.0 }; }
+    setPose(s, sh, o); s.uniforms.uLift = sh.lift; if (o.tex) { s.uniforms.uNight = sh.night; s.uniforms.uTexC = { value: o.tex.c }; s.uniforms.uTexN = { value: o.tex.n }; s.uniforms.uFold = { value: 1.0 }; s.uniforms.uFace = { value: o.face ?? new THREE.Vector3(9, 9, 9) }; s.uniforms.uTint = { value: o.tint ?? new THREE.Vector3(1, 1, 1) }; s.uniforms.uHair = { value: o.hair ?? new THREE.Vector2() }; }
     const extra = A ? '' : 'varying vec3 vBase;\n';
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + extra + SKIN_HEAD.replace('__VARY__', VARY)).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(normal.xyz); vec3 pP = position; poseSkin(pP, objectNormal);' + (A ? '' : ' vBase = aCol.rgb;')).replace('#include <begin_vertex>', 'vec3 transformed = pP;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#define ATLAS ${A}\n${extra}uniform float uFold;\n#include <common>\n` + FRAG_PARS).replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vInfo.y;').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FRAG_NORMAL)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#define ATLAS ${A}\n${extra}uniform float uFold;\n#include <common>\n` + FRAG_PARS).replace('#include <color_fragment>', FRAG_COLOR).replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = vInfo.y;\n#if ATLAS\n roughnessFactor += .3 * under - strand * .5;\n#endif').replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FRAG_NORMAL)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   { // the headlight gives about 6 units 6 m ahead: pale clothes clip to white. Compress strong direct light, keep its hue.
     vec3 dl = reflectedLight.directDiffuse; float dm = max(dl.r, max(dl.g, dl.b)); reflectedLight.directDiffuse = dl / (1. + max(0., dm - .8) * .9);
     vec3 ds = reflectedLight.directSpecular; float sm = max(ds.r, max(ds.g, ds.b)); reflectedLight.directSpecular = ds / (1. + max(0., sm - .4) * 2.);
     if (reg == 0) { float lu = dot(reflectedLight.directDiffuse, vec3(.33)) / max(.02, dot(diffuseColor.rgb, vec3(.33))); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(.10, .025, .012) * smoothstep(0., .25, lu) * (1. - smoothstep(.25, .9, lu)); } // light that bleeds into skin at the edge of the shade
-    else if (reg != 7 && reg != 8) { float rim = 1. - saturate(dot(normal, normalize(vViewPosition))); reflectedLight.indirectDiffuse *= 1. + rim * rim * rim * (reg == 1 ? .9 : .45); } // fibres that stand off the cloth catch light at the outline
+#if ATLAS
+    if (reg == 0 && uNight > 0.) { // lamps at night: the lamp code gives matt light only, and skin has a sheen that does not depend on how dark it is. Kept small: every tone must stay the tone it has by day. Pale faces under a lamp are held back so that they do not burn out
+      float E = dot(reflectedLight.directDiffuse, vec3(.33)) / max(.004, dot(diffuseColor.rgb, vec3(.33))), fr = 1. - saturate(dot(normal, normalize(vViewPosition)));
+      reflectedLight.directDiffuse /= 1. + max(0., max(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g) - .2) * 1.7 * uNight;
+      reflectedLight.directSpecular += vec3(1., .86, .68) * min(E, .8) * (.003 + .014 * fr * fr) * uNight; reflectedLight.indirectDiffuse += (diffuseColor.rgb * .6 + vec3(.010, .008, .007)) * uLift; }
+#endif
+    if (reg != 0 && reg != 7 && reg != 8) { float rim = 1. - saturate(dot(normal, normalize(vViewPosition))); reflectedLight.indirectDiffuse *= 1. + rim * rim * rim * (reg == 1 ? .9 : .45); } // fibres that stand off the cloth catch light at the outline
     reflectedLight.indirectDiffuse += diffuseColor.rgb * uLift; } // a little sky light at night so dark coats are not black cut-outs`);
   };
-  mat.customProgramCacheKey = () => 'people6-skin-' + A;
+  mat.customProgramCacheKey = () => 'people7-skin-' + A;
   return mat;
 }
 export function makeSkinDepth(sh: SkinShared, o: SkinOpts) {

@@ -80,3 +80,4 @@ Photographs (Commons, none stored): "StateFarmCenter", "Assembly Hall", "Assembl
 - The deck edge has a shadow gap, a pale low band and a rail; the wall under it stands back. Ramp feet and skirts follow the live ground.
 
 Still open: glazing pattern and entrances after the 2016 rebuild, hatches on the dome, the grass banks.
+- Plaza: its edge, the west lobby and the east block are collision lines (`wall_lines.py`); before, a rider passed through the plaza wall and rode under the deck. The deck floor is in `floors.dat` all round.

@@ -47,8 +47,8 @@ const CLEAR = new Set(['bollard', 'hydrant', 'blue_phone', 'vending', 'water_tap
 const OWN_MODEL = /^(Alma Mater|Red Grange)$/i;
 /** light buffer strength per lamp head: city cobra heads at 9 m, campus globes at 4 m */
 const LAMP_W = { city: 9.5, campus: 4.6 };
-let segT = 0, segMax = 0; /** yield to the next frame and record how long the slice since the last yield took (debug: PROPS.seg) */
-const tick = () => { const n = performance.now(); segMax = Math.max(segMax, n - segT); (window as any).PROPS && ((window as any).PROPS.seg = segMax); return new Promise<void>((r) => requestAnimationFrame(() => { segT = performance.now(); r(); })); };
+let segT = 0, segMax = 0; /** yield to the next frame (at most 0.1 s: a computer without a graphics card needs seconds for a picture, and the street would wait for five of them) and record how long the slice since the last yield took (debug: PROPS.seg) */
+const tick = () => { const n = performance.now(); segMax = Math.max(segMax, n - segT); (window as any).PROPS && ((window as any).PROPS.seg = segMax); return new Promise<void>((r) => { const go = () => { cancelAnimationFrame(f); clearTimeout(late); segT = performance.now(); r(); }, f = requestAnimationFrame(go), late = setTimeout(go, 100); }); };
 const yawOf = (nx: number, nz: number) => Math.atan2(nx, nz);
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 interface Rec { tall: THREE.Mesh | null; tallLo: THREE.Mesh | null; small: THREE.Mesh | null; signs: THREE.Mesh | null; clear: THREE.Mesh | null; fx: THREE.Mesh | null; lamps: Float32Array; names: string[]; x0: number; z0: number }
@@ -284,7 +284,7 @@ export function createProps(ctx: Ctx): System {
           }
         }
         oT.stamp(mast.main, px - ox, gy, pz - oz, yaw, 1, 1, undefined, base); oTL.stamp(mast.lo!, px - ox, gy, pz - oz, yaw, 1, 1, undefined, base); hit(mast, px, pz, yaw);
-        for (const hx of [-ar * .42, -ar * .82]) for (let i = 0; i < 3; i++) { const lx = hx, lz = .22, wx = px + lx * c + lz * sn, wz = pz - lx * sn + lz * c; glow(wx, gy + 5.35 + .33 - i * .33, wz, .26, [[3, .25, .15], [3, 2.1, .2], [.25, 3, .9]][i], 0, 1, 2, base + i); }
+        for (const hx of [-ar * .42, -ar * .82]) for (let i = 0; i < 3; i++) { const lx = hx, lz = .22, wx = px + lx * c + lz * sn, wz = pz - lx * sn + lz * c; glow(wx, gy + 5.35 + .33 - i * .33, wz, .3, [[3, .25, .15], [3, 2.1, .2], [.25, 3, .9]][i], 0, 1, 2, base + i); }
       }
       stats.signals++;
     }
@@ -488,7 +488,7 @@ export function createProps(ctx: Ctx): System {
     },
     offTile(t: TileData) { const r = recs.get(t.key); if (r) { drop(r); recs.delete(t.key); } },
     update() {
-      const p = ctx.player.pos, now = ctx.time, o = on(), night = ctx.uniforms.uNight.value;
+      const p = ctx.player.pos, now = ctx.time, o = on(), night = ctx.uniforms.uNight.value; mats.shared.uEye.value = ((ctx.env as { exposure?: number }).exposure ?? 1) / (1 + 1.2 * ctx.env.wet * night); // a wet road at night mirrors the signals: there the lamp may be stronger
       for (const r of recs.values()) {
         const dx = Math.max(r.x0 - p.x, 0, p.x - r.x0 - 256), dz = Math.max(r.z0 - p.z, 0, p.z - r.z0 - 256), d = Math.hypot(dx, dz);
         // tall things switch to a coarse model beyond about 100 m of their tile; small things and signs fade out sooner

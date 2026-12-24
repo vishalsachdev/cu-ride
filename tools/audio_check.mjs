@@ -63,6 +63,7 @@ const vehicles = Array.from({length:120},(_,i)=>({id:i,t:{bus:i===1}}));
 Object.assign(globalThis,{...events,AudioContext,AudioWorkletNode,window:app,location:{search:''},
   document:{...events,hidden:false,documentElement:{classList:{contains:()=>true}}},
   localStorage:{getItem:()=>stored,setItem:(_,v)=>stored=v},fetch:async path=>{
+    if (/^audio\/\w+\.mp3\?\w+$/.test(path)) return {ok:false,status:404}; // the generated sounds are missing: the ones made in code stay
     assert.equal(path,'data/places.json'); return {json:()=>places};
   },__traffic:{vehicles:()=>vehicles},__people:{ags:Array.from({length:260},(_,i)=>({x:i,z:i,on:true}))}});
 const tiles = new Map();

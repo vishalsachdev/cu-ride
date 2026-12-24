@@ -18,6 +18,8 @@ export interface Appr { /** unit vector leaving the junction along this road */ 
 export interface Lamp { x: number; z: number; /** unit vector from the pole towards where the head points */ nx: number; nz: number; campus: boolean; arm: boolean; /** along a street (not a campus path or a corner) */ street?: boolean }
 export interface SpeedSign { x: number; z: number; nx: number; nz: number; v: number }
 export interface NamePost { x: number; z: number; names: string[]; dirs: number[]; node: number }
+/** Main Quad: the park in OpenStreetMap (way 138183447), its border walks, and the lawn down to the terrace of Foellinger Auditorium; xmin, xmax, zmin, zmax in metres. The map has no lamps there, a student reported that there are none (public issue #9), and photos show none, so the rule adds none */
+const QUAD = [52, 152, 104, 532];
 export interface Seeds { lamps: Lamp[]; speeds: SpeedSign[]; posts: NamePost[] }
 
 const key = (a: number, b: number) => (a + 2048) * 4096 + (b + 2048);
@@ -144,6 +146,7 @@ export function buildNet(cut: { meta: any }, places: any[]) {
     return best;
   }
   /** lamps, speed signs and name posts whose position falls inside tile (tx,tz) */
+  const unlit = (x: number, z: number) => x > QUAD[0] && x < QUAD[1] && z > QUAD[2] && z < QUAD[3];
   function seed(tx: number, tz: number): Seeds {
     const out: Seeds = { lamps: [], speeds: [], posts: [] }, ox = tx * T, oz = tz * T, inT = (x: number, z: number) => x >= ox && x < ox + T && z >= oz && z < oz + T, o = { x: 0, z: 0, tx: 0, tz: 0 };
     for (const ei of tileEdges.get(key(tx, tz)) ?? []) {
@@ -157,7 +160,7 @@ export function buildNet(cut: { meta: any }, places: any[]) {
       for (let s = one ? e.len / 2 : step * (.35 + .4 * hash(ei, 2)); s < e.len; s += one ? 1e9 : step * (.92 + .16 * hash(ei, 3, i)), i++) {
         if (road && (s < 11 || s > e.len - 11) && deg(e.a) >= 3 && deg(e.b) >= 3) continue; if (s < 6 || s > e.len - 6) continue;
         from = at(e, s, o, 0); const sd = side0 * (i % 2 ? -1 : 1), rx = -o.tz, rz = o.tx, off = road ? w / 2 + 1.5 + (rank >= 4 ? .7 : 0) : Math.max(2.1, w / 2 + 1.2);
-        const x = o.x + rx * off * sd, z = o.z + rz * off * sd; if (!inT(x, z)) continue;
+        const x = o.x + rx * off * sd, z = o.z + rz * off * sd; if (!inT(x, z) || unlit(x, z)) continue;
         out.lamps.push({ x, z, nx: -rx * sd, nz: -rz * sd, campus: camp, arm: road && !camp, street: road });
       }
       void from;
@@ -173,7 +176,7 @@ export function buildNet(cut: { meta: any }, places: any[]) {
     for (let a = Math.floor(ox / 64); a < (ox + T) / 64; a++) for (let b = Math.floor(oz / 64); b < (oz + T) / 64; b++) for (const n of jgrid.get(key(a, b)) ?? []) {
       if (deg(n) < 3 || !inT(nodes[n][0], nodes[n][1])) continue;
       const c = corner(n, 0), c2 = corner(n, 1); if (!c) continue; const camp = isCampus(nodes[n][0], nodes[n][1]);
-      if (hash(n, 5) < (camp ? .9 : .75)) out.lamps.push({ x: c.x, z: c.z, nx: nodes[n][0] - c.x, nz: nodes[n][1] - c.z, campus: camp, arm: !camp }), (() => { const l = out.lamps[out.lamps.length - 1], d = Math.hypot(l.nx, l.nz) || 1; l.nx /= d; l.nz /= d; })();
+      if (hash(n, 5) < (camp ? .9 : .75) && !unlit(c.x, c.z)) out.lamps.push({ x: c.x, z: c.z, nx: nodes[n][0] - c.x, nz: nodes[n][1] - c.z, campus: camp, arm: !camp }), (() => { const l = out.lamps[out.lamps.length - 1], d = Math.hypot(l.nx, l.nz) || 1; l.nx /= d; l.nz /= d; })();
       const cc = c2 && c2 !== c ? c2 : c, names = [cc.a.name, cc.b.name]; if (!names[0] && !names[1]) continue;
       out.posts.push({ x: cc.x, z: cc.z, names, dirs: [Math.atan2(-cc.a.uz, cc.a.ux), Math.atan2(-cc.b.uz, cc.b.ux)], node: n });
     }
@@ -227,6 +230,14 @@ export function buildNet(cut: { meta: any }, places: any[]) {
       let near = false; for (let i = 0; i < data.length && !near; i += 2) near = (data[i] - l.x) ** 2 + (data[i + 1] - l.z) ** 2 < 196; if (near) continue;
       if (l.street) for (const o of out) if (o.street && (o.x - l.x) ** 2 + (o.z - l.z) ** 2 < 289 && o.nx * l.nx + o.nz * l.nz > 0) { near = true; break; } if (near) continue;
       const a = place(tk, env, l.x, l.z, taken, 5, 9), q = a ?? (l.street ? kerbSpot(tk, env, l.x, l.z, taken) : null); if (q) { out.push({ ...l, x: q[0], z: q[1], paved: !a }); continue; }
+      // a corner of a main street that is paved all over (First and Green): the lamp goes to the kerb strip like a street lamp, unless another lamp stands within 14 m of that spot
+      if (!l.street) {
+        const m = nearest(tk, l.x, l.z, 25, true); if (!m || (RANK[edges[m.e].h] ?? 0) < 3) continue;
+        const c = kerbSpot(tk, env, l.x, l.z, taken); if (!c) continue;
+        let lit = false; for (const o of out) if ((o.x - c[0]) ** 2 + (o.z - c[1]) ** 2 < 196) { lit = true; break; }
+        for (let i = 0; i < data.length && !lit; i += 2) lit = (data[i] - c[0]) ** 2 + (data[i + 1] - c[1]) ** 2 < 196;
+        if (lit) taken.length -= 2; else out.push({ ...l, x: c[0], z: c[1], paved: true }); continue;
+      }
       // no room on this side: the other side of the street
       const n = l.street ? nearest(tk, l.x, l.z, 25, true) : null, r = n && kerbSpot(tk, env, 2 * n.x - l.x, 2 * n.z - l.z, taken); if (r) out.push({ ...l, x: r[0], z: r[1], nx: -l.nx, nz: -l.nz, paved: true });
     }

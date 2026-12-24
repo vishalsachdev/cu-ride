@@ -64,5 +64,13 @@ Output `shots/perf.json` plus a line in `shots/perf_history.jsonl`. `verdict` co
 
 - `node tools/feel_ride.mjs measure`: speeds, stopping distances, turning circles, camera limits. `robot`: rides and counts stops and bumps (wide limits, catches gross faults only). `film`: pictures of sprint, bend, skid, crash.
 - `node tools/audio_skid.mjs`: a locked rear wheel on four grounds. `node tools/audio_check.mjs`: start rule and all sources. `node tools/audio_live.mjs`: the same in a browser.
+- `node tools/audio_files_check.mjs`, `node tools/audio_gen_live.mjs decode` and `node tools/audio_gen_live.mjs ride dist`: the eight generated sounds. The first two need `CU_PY=<python with scipy>` in a worktree. `?gensound=0` leaves only the sound made in code.
 - `node tools/layers_check.mjs`: activities. The medal times in `src/layers/checkpoint/index.ts` come from its nine replays: measure them again whenever the bike's speed changes.
 - `node tools/start_time.mjs`: time until Start can be pressed. `node tools/hero_wait.mjs "x=..&z=.."`: how long nearby landmarks take.
+
+## Checks added on 12-23 (evening)
+
+- Needs a server (`CU_URL`): `signal_check` (which lamp is lit), `statue_check`, `flora_calm` and `cam_calm` (Reduce motion), `deckend_sky "x=..&z=.."` (sky at bridge ends), `people5_pops`, `people_space` (companions, walls), `people_dog`, `people_row` (the same faces in two versions), `cars_watch`, `cars_lines`.
+- Needs no server: `landmark_holes` (walls one can ride into), `end_gaps`, `deadline_check`, `pack_check`, `phone_fallback <dist> ride,ride` (all 16 rides at once pass the 150 s limit only on a free Mac: name three or four).
+- `cam_behind`, `cam_banks` and other checks that read `world.json.gz` stop with two different fingerprints after any change of the tiles. That is an old test world, not a fault: build it again with `tools/ways_world.mjs`, started in a folder that links `src`, `tools`, `public`, `node_modules` and `raw/osm.json`.
+- Vite allows one `vite preview` per folder. To compare two builds, serve the old one from another worktree.

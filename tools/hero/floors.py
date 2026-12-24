@@ -34,9 +34,10 @@ for f in sorted(glob.glob(os.path.join(D, '*.json'))):
     H = np.full(w * h, np.nan); G = np.zeros(w * h)
     for i, l in enumerate(cells):
         if not l or solid.flat[i]: continue
-        g = G[i] = ground(float(X.flat[i]), float(Z.flat[i])); l.sort()
+        g = G[i] = ground(float(X.flat[i]), float(Z.flat[i])); l.sort(); shell = 0      # shell: how many solid parts the column is in, counted from below
         for j, (y, k) in enumerate(l):
-            if k < -.5 and y > g + 1.9: break                              # an underside high over the ground: a canopy, one walks below it
+            if k < -.5 and y > g + 1.9 and shell <= 0: break                              # an underside high over the ground: a canopy, one walks below it
+            shell += int(k < 0) - int(k > 0)
             if k < .7 or y < g - .3: continue
             if y > g + 9: break
             if all(q[0] < y + .06 or q[0] > y + 2 for q in l[j + 1:]): H[i] = y if y > g + .04 else np.nan; break

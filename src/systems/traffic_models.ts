@@ -165,7 +165,7 @@ const timed = <T,>(f: () => T, tag = ''): T => { const t0 = performance.now(), r
 export interface Extra { driver?: THREE.BufferGeometry; topper?: THREE.BufferGeometry }
 /** Own models (pipeline/cars_make.py): bus, pickup, vans, trucks, motorcycle. The bus takes the place of the older procedural one. */
 async function loadMore(url: string, types: CarType[], wheels: THREE.BufferGeometry[]): Promise<Extra> {
-  const r = await fetch(url); if (!r.ok || !r.body) throw new Error('no more.bin'); const buf = await new Response(r.body.pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), hl = new DataView(buf).getUint32(0, true), base = 4 + hl;
+  const r = await fetch(url); if (!r.ok) throw new Error('no more.bin'); const z = await r.arrayBuffer(), buf = new Uint8Array(z, 0, 1)[0] !== 0x78 ? z /* more.bin.pk, already inflated by src/core/deadline.ts */ : await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer(), hl = new DataView(buf).getUint32(0, true), base = 4 + hl;
   const head = timed(() => JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl))), 'more json') as { slots: string[]; types: any[]; wheels: Record<string, MeshRec>; extra: Record<string, MeshRec> };
   const make = async (m: MeshRec, tag: string, attrs = true) => { const g = timed(() => meshOf(buf, base, m), tag); await tick(); if (attrs) { timed(() => meshAttrs(g, buf, base, m, head.slots), tag + ' attrs'); await tick(); } return g; };
   const styles: Record<string, number> = {}, made: CarType[] = []; const ws: THREE.BufferGeometry[] = []; for (const k in head.wheels) { styles[k] = wheels.length + ws.length; ws.push(await make(head.wheels[k], 'wheel ' + k)); }

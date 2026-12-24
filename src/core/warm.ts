@@ -1,11 +1,14 @@
 import * as THREE from 'three';
 import type { Ctx } from './types';
+import { phone } from './device';
 /**
  * No first sight of anything may cost a frame. Two steps for every object that enters the scene, behind the title and later while riding:
  *  1. compile: its shader program (and the one of its shadow) is requested in the background, with the scene's own render target set. The target decides the output colour space, which is part of
  *     the program key: without it three builds a second set for the canvas that is never used. Until the program is ready the object is not drawn (layer mask 0), so no frame waits for the compiler.
  *  2. touch: it is drawn once in the real pass and the real shadow map, a few per frame, wherever the camera looks. That uploads its buffers and textures and makes the graphics driver build the
  *     pipeline, which compileAsync does not do. Objects outside the view stay outside it; hidden ones and empty instance lists are drawn into one corner pixel.
+ * On a phone a first visitor waits for the shader compiler more than for the network (110 programs, tools/shader_cost.mjs). There the start needs only the kinds that are in view or beside the rider;
+ * the others wait in `later`, hidden, and follow one kind at a time once nothing urgent is left, or at once when one of them comes into view.
  * Programs are never released: one set for the whole ride.
  */
 type Obj = THREE.Mesh & { count?: number; isInstancedMesh?: boolean; isPoints?: boolean; isLine?: boolean; isSprite?: boolean };
@@ -13,7 +16,7 @@ interface Held { o: Obj; mask: number }
 export interface Warm {
   /** before the draw: find new objects, compile, choose what to touch */ before(title: boolean): void;
   /** after the draw: put everything back */ after(): void;
-  /** nothing left to compile or touch */ readonly idle: boolean; readonly stats: { compiled: number; touched: number; held: number; left: number; ms: number };
+  /** nothing left to compile or touch */ readonly idle: boolean; readonly stats: { compiled: number; touched: number; held: number; left: number; /** phone: objects of kinds that are not needed yet */ later: number; ms: number };
   /** the state of the target changed (sample count): draw one object of every kind once more */ again(): void;
   /** kinds first met while riding: each one costs a frame; give it a hidden stand-in at the start [seconds, x, z, kind] */ readonly late: [number, number, number, string][];
 }
@@ -26,7 +29,7 @@ export function createWarm(ctx: Ctx, target: () => THREE.WebGLRenderTarget | nul
   const discovered = new WeakMap<Obj, number>();
   ctx.uploads = { ready: o => drawn.has(o), get frame() { return frame; }, get through() { return through; } };
   const list = (m: THREE.Material | THREE.Material[]) => (Array.isArray(m) ? m : [m]);
-  const stats = { compiled: 0, touched: 0, held: 0, left: 0, ms: 0 };
+  const stats = { compiled: 0, touched: 0, held: 0, left: 0, later: 0, ms: 0 };
   /** casts a shadow now, or may start to when the rider comes near (several systems switch castShadow by distance) */
   const caster = (o: Obj) => !!o.isMesh && (o.castShadow || (o.receiveShadow && !list(o.material).some((m) => m.transparent)));
   const blank = (t: THREE.Texture | null | undefined) => { if (!t) return null; const b = new THREE.Texture(); b.channel = t.channel; return b; };
@@ -39,8 +42,34 @@ export function createWarm(ctx: Ctx, target: () => THREE.WebGLRenderTarget | nul
   const kindOf = (o: Obj) => { const g = o.geometry; let s = `${o.isInstancedMesh ? 'i' : ''}${(o as any).instanceColor ? 'c' : ''}${caster(o) ? 's' : ''}`; for (const m of list(o.material)) s += '|' + m.customProgramCacheKey() + m.type + m.side + m.blending + +m.transparent + +m.alphaToCoverage + +m.vertexColors + (m as any).alphaTest + +!!(m as any).map + +!!(m as any).normalMap + +!!(m as any).roughnessMap; for (const n in g?.attributes ?? {}) { const a: any = g.attributes[n]; s += ',' + n + a.itemSize + (a.array ?? a.data?.array)?.constructor?.name + +!!a.normalized; } return s; };
   const shown = (o: Obj) => { if (o.isInstancedMesh && !o.count) return false; for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible) return false; return true; };
   const release = (h: Held) => { if (h.o.layers.mask === 0) h.o.layers.mask = h.mask; stats.held--; };
+  // ---- phone: what the opening view needs, and what can wait
+  const known = new WeakSet<object>(), later = new Map<Obj, { kind: string; mask: number }>(), asked = new Set<string>(), frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere();
+  const hero = (o: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.name === 'landmarks_hero') return true; return false; };
+  const urgent = (o: Obj) => {
+    if (hero(o)) return true; // landmarks_hero.ts swaps a level in only when it is on the graphics card
+    if (o.name === 'alma stand-in') return Math.hypot(camera.position.x, camera.position.z) < 150; // the statue changes its material when its maps arrive: it must not vanish for a second in front of the rider
+    const seen = shown(o); if (seen && !o.frustumCulled) return true;
+    if (!seen && (o.isInstancedMesh || o.name.endsWith('stand-in'))) return false;
+    const own = (o as any).boundingSphere as THREE.Sphere | null | undefined; if (o.isInstancedMesh && !own) return true; /* the sphere of the geometry is that of one copy at the origin */ const bs = own ?? o.geometry?.boundingSphere; if (!bs || !(bs.radius >= 0)) return seen;
+    ball.copy(bs).applyMatrix4(o.matrixWorld); const d = ball.distanceToPoint(camera.position), inView = frustum.intersectsSphere(ball);
+    return seen ? d < 40 || inView : d < 70 && inView; // hidden but close: the detailed body of a landmark shows as soon as its tile is done, and must not leave a gap then
+  };
+  /** splits the new objects: returns those to prepare now, the rest goes to `later`; brings back what has become urgent, or one more kind when there is nothing else to do */
+  function choose(found: Obj[]): Obj[] {
+    camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    for (const o of found) { const l = later.get(o); if (l) { later.delete(o); if (o.layers.mask === 0) o.layers.mask = l.mask; } } // a new material while it waited: judge it again, with its own mask
+    for (const [o, l] of later) { let root: THREE.Object3D = o; while (root.parent) root = root.parent; if (root !== scene) { later.delete(o); last.delete(o); if (o.layers.mask === 0) o.layers.mask = l.mask; } } // its tile has gone: do not keep it; found again if it comes back
+    const now: Obj[] = [], wait: [Obj, string][] = []; for (const o of found) { const k = kindOf(o); if (asked.has(k) || urgent(o)) { asked.add(k); now.push(o); } else wait.push([o, k]); }
+    for (const [o, kind] of wait) if (asked.has(kind)) now.push(o); else { later.set(o, { kind, mask: o.layers.mask }); o.layers.mask = 0; }
+    if (!later.size) return now;
+    for (const [o, l] of later) if (!asked.has(l.kind) && urgent(o)) asked.add(l.kind);
+    if (!now.length && !queue.length && !batches.length && quiet > 3 && !(ctx as any).levelOpen /* post.ts is timing frames */ && (ctx.awaitingStart || Math.abs(ctx.player.speed) < .3) /* each new kind costs a hitch: not while riding */) { const next = later.values().next().value!; asked.add(next.kind); }
+    for (const [o, l] of later) if (asked.has(l.kind)) { later.delete(o); if (o.layers.mask === 0) o.layers.mask = l.mask; let root: THREE.Object3D = o; while (root.parent) root = root.parent; if (root === scene) now.push(o); }
+    return now;
+  }
   function gather() {
     fresh = []; scene.traverse((q) => { const o = q as Obj; if (!(o.isMesh || o.isPoints || o.isLine || o.isSprite) || !o.material || last.get(o) === o.material) return; last.set(o, o.material); if (!drawn.has(o) && !discovered.has(o)) discovered.set(o, frame); fresh.push(o); });
+    if (phone) { fresh = choose(fresh); for (const o of fresh) if (!drawn.has(o)) discovered.set(o, frame); stats.later = later.size; }
     if (!fresh.length) return;
     // one compile call for all of them: it sets the lights up once
     const shadows: any[] = [], group = (l: any[]) => ({ traverse: (f: (o: any) => void) => l.forEach(f), traverseVisible() { /* no lights in here */ } }) as any;
@@ -48,7 +77,10 @@ export function createWarm(ctx: Ctx, target: () => THREE.WebGLRenderTarget | nul
     const prev = renderer.getRenderTarget(), programs = renderer.info.programs as any[], n0 = programs.length;
     renderer.setRenderTarget(target()); try { renderer.compile(group(fresh), camera, scene); if (shadows.length) renderer.compile(group(shadows), camera, bare); } finally { renderer.setRenderTarget(prev); }
     const made = programs.slice(n0); for (const p of programs) if (!kept.has(p)) { kept.add(p); p.usedTimes++; } stats.compiled += made.length;
-    if (made.length) { const held = fresh.filter(o => !drawn.has(o)).map((o) => ({ o, mask: o.layers.mask })); for (const h of held) h.o.layers.mask = 0; stats.held += held.length; batches.push({ held, programs: made, t: performance.now() }); }
+    // an object may bring no new program but share one that an earlier batch still compiles: its first draw would wait for the compiler just the same
+    const open = new Set(batches.flatMap((b) => b.programs)), waits = new Set<Obj>(), busy = (m: any) => { const ps = (renderer as any).properties.get(m).programs as Map<string, any> | undefined; if (ps) for (const p of ps.values()) if (open.has(p)) return true; return false; };
+    if (!made.length && open.size) { for (const o of fresh) if (list(o.material).some(busy)) waits.add(o); for (const d of shadows) if (busy(d.material)) waits.add(Object.getPrototypeOf(d)); }
+    if (made.length || waits.size) { const held = fresh.filter(o => !drawn.has(o) && (made.length || waits.has(o))).map((o) => ({ o, mask: o.layers.mask })); for (const h of held) h.o.layers.mask = 0; stats.held += held.length; batches.push({ held, programs: made, t: performance.now() }); }
     const queued = new Set(queue);
     for (const o of fresh) if (!queued.has(o)) queue.push(o);
   }
@@ -81,6 +113,8 @@ export function createWarm(ctx: Ctx, target: () => THREE.WebGLRenderTarget | nul
       frame++; if (!scene.environment) { through = frame; return; } const t0 = performance.now(); gather();
       // the first use of a program asks the driver a question, and the answer waits behind every compile still in the queue: release nothing until all are ready
       for (const b of batches) if (b.programs.length) b.programs = b.programs.filter((p) => !p.isReady()); const quietNow = batches.every((b) => !b.programs.length);
+      // Phone: ask for the inputs of all new programs now, in one go. Asked at the first draw, each answer waits until the driver has built the pipelines of the draws before it (60 ms each in Safari), and the main thread with it.
+      if (phone && quietNow && batches.length) for (const p of renderer.info.programs as any[]) if (!known.has(p) && p.isReady()) { known.add(p); p.getUniforms(); p.getAttributes(); }
       for (let i = batches.length - 1; i >= 0; i--) if (quietNow || performance.now() - batches[i].t > 4000) { batches[i].held.forEach(release); batches.splice(i, 1); }
       const waiting = new Set<Obj>(); for (const b of batches) for (const h of b.held) waiting.add(h.o);
       const light = scene.children.find((c: any) => c.isLight && c.castShadow); let mb = 0, n = 0, newKinds = 0; const rest: Obj[] = [];
@@ -98,7 +132,8 @@ export function createWarm(ctx: Ctx, target: () => THREE.WebGLRenderTarget | nul
         hold(o);
         through = Math.min(through, (discovered.get(o) ?? frame) - 1);
       }
-      queue = rest; stats.left = queue.length; quiet = queue.length || batches.length || fresh.length ? 0 : quiet + 1; stats.ms = performance.now() - t0;
+      queue = rest; stats.left = queue.length; const news = phone ? fresh.some((o) => o.name !== 'far buildings') /* the skyline comes piece by piece, one a frame for some seconds: the start does not wait for it */ : fresh.length > 0;
+      quiet = queue.length || batches.length || news ? 0 : quiet + 1; stats.ms = performance.now() - t0;
     },
     after() { while (undo.length) undo.pop()!(); },
     again() { kinds.clear(); const have = new Set(queue); scene.traverse((q) => { const o = q as Obj; if (last.has(o) && !have.has(o)) { const k = kindOf(o); if (!kinds.has(k)) { kinds.add(k); queue.push(o); } } }); kinds.clear(); quiet = 0; },
